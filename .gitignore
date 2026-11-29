@@ -1,0 +1,7 @@
+# Test binaries and coverage
+*.test
+*.out
+
+# Local workspaces: depend on a tagged version instead
+go.work
+go.work.sum
