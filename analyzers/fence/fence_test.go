@@ -226,7 +226,7 @@ func TestFenceFailsWhenGoListFails(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if _, err := listDeps(fake, t.TempDir(), "./cmd/app", linuxRelease, nil); err == nil {
+	if _, err := listDeps(fake, t.TempDir(), "./cmd/app", linuxRelease); err == nil {
 		t.Error("listDeps took the output of a go list that exited 1")
 	}
 }
@@ -236,6 +236,65 @@ func TestFenceRefusesOutputItCannotRead(t *testing.T) {
 	if _, err := decodeList(strings.NewReader(stream)); err == nil {
 		t.Error("decodeList took a list cut short")
 	}
+}
+
+func TestFenceEnv(t *testing.T) {
+	refused := []struct{ name, entry string }{
+		{"should refuse a flag the release must name", "GOFLAGS=-modcacherw"},
+		{"should refuse a target", "GOOS=windows"},
+		{"should refuse an architecture level", "GOAMD64=v3"},
+		{"should refuse a go env file", "GOENV=/elsewhere/env"},
+		{"should refuse a key in another case", "goflags=-tags=sneaky"},
+		{"should refuse a key with spaces around it", " GOFLAGS =-tags=sneaky"},
+		{"should refuse an entry with no value", "GOPROXY"},
+	}
+	for _, c := range refused {
+		t.Run(c.name, func(t *testing.T) {
+			if got, err := buildEnv(linuxRelease, []string{c.entry}); err == nil {
+				t.Errorf("buildEnv took %q, giving %q", c.entry, got)
+			}
+		})
+	}
+
+	t.Run("should let the release win over env, key by key", func(t *testing.T) {
+		got, err := buildEnv([]string{"GOTOOLCHAIN=local"}, []string{"GOTOOLCHAIN=auto", "GOPROXY=off"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		for key, want := range map[string]string{"GOTOOLCHAIN": "local", "GOPROXY": "off", "GOENV": "off"} {
+			if v := lastValue(got, key); v != want {
+				t.Errorf("%s = %q, want %q", key, v, want)
+			}
+		}
+	})
+
+	t.Run("should drop a graph key from the caller's environment", func(t *testing.T) {
+		t.Setenv("GOEXPERIMENT", "sneaky")
+
+		got, err := buildEnv(linuxRelease, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if v, ok := lookupLast(got, "GOEXPERIMENT"); ok {
+			t.Errorf("GOEXPERIMENT = %q, want it dropped", v)
+		}
+	})
+}
+
+func lastValue(env []string, key string) string {
+	v, _ := lookupLast(env, key)
+
+	return v
+}
+
+func lookupLast(env []string, key string) (string, bool) {
+	for i := len(env) - 1; i >= 0; i-- {
+		if k, v, _ := strings.Cut(env[i], "="); k == key {
+			return v, true
+		}
+	}
+
+	return "", false
 }
 
 const fixtureGoMod = "module example.invalid/app\n\ngo 1.27\n"
@@ -336,6 +395,65 @@ func TestFenceControls(t *testing.T) {
 		assertFence(t, dir, env, nil, "example.invalid/helper is from example.invalid/helper")
 	})
 
+	sneaky := map[string]string{
+		"go.mod":                  fixtureGoMod,
+		"cmd/app/main.go":         cleanMain,
+		"cmd/app/release.go":      "//go:build linux && amd64 && !cgo && !sneaky\n\npackage main\n\nimport \"example.invalid/helper\"\n\nvar _ = helper.Name()\n",
+		"internal/greet/greet.go": greet,
+	}
+	noFlags := []string{"CGO_ENABLED=0", "GOOS=linux", "GOARCH=amd64", "GOWORK=off"}
+
+	t.Run("should refuse env that sets the build's tags", func(t *testing.T) {
+		dir, env := fixtureModule(t, proxy, sneaky, true)
+
+		found, err := Check(dir, "./cmd/app", linuxRelease, append(env, "GOFLAGS=-mod=readonly -tags=sneaky"), nil)
+		if err == nil || !strings.Contains(err.Error(), "sets what the release build decides") {
+			t.Errorf("fence took env that sets the build's tags: violations %q, error %v", found, err)
+		}
+	})
+
+	t.Run("should drop the caller's flags when the release names none", func(t *testing.T) {
+		dir, env := fixtureModule(t, proxy, sneaky, true)
+		t.Setenv("GOFLAGS", "-tags=sneaky")
+
+		assertFenceUnder(t, noFlags, dir, env, nil, "example.invalid/helper is from example.invalid/helper")
+	})
+
+	t.Run("should drop the flags of a go env file", func(t *testing.T) {
+		dir, env := fixtureModule(t, proxy, sneaky, true)
+		goEnv := filepath.Join(t.TempDir(), "env")
+		writeFile(t, goEnv, "GOFLAGS=-tags=sneaky\n")
+		t.Setenv("GOFLAGS", "")
+		t.Setenv("GOENV", goEnv)
+
+		assertFenceUnder(t, noFlags, dir, env, nil, "example.invalid/helper is from example.invalid/helper")
+	})
+
+	t.Run("should drop the flags of the user's go env -w file", func(t *testing.T) {
+		dir, env := fixtureModule(t, proxy, sneaky, true)
+		config := t.TempDir()
+		t.Setenv("XDG_CONFIG_HOME", config)
+		if userConfig, err := os.UserConfigDir(); err != nil || userConfig != config {
+			t.Skipf("go env -w writes under %q here, not under XDG_CONFIG_HOME", userConfig)
+		}
+		writeFile(t, filepath.Join(config, "go", "env"), "GOFLAGS=-tags=sneaky\n")
+		t.Setenv("GOFLAGS", "")
+
+		assertFenceUnder(t, noFlags, dir, env, nil, "example.invalid/helper is from example.invalid/helper")
+	})
+
+	t.Run("should drop an architecture level the release doesn't name", func(t *testing.T) {
+		dir, env := fixtureModule(t, proxy, map[string]string{
+			"go.mod":                  fixtureGoMod,
+			"cmd/app/main.go":         cleanMain,
+			"cmd/app/release.go":      "//go:build !amd64.v3\n\npackage main\n\nimport \"example.invalid/helper\"\n\nvar _ = helper.Name()\n",
+			"internal/greet/greet.go": greet,
+		}, true)
+		t.Setenv("GOAMD64", "v3")
+
+		assertFence(t, dir, env, nil, "example.invalid/helper is from example.invalid/helper")
+	})
+
 	packing := "package main\n\nimport \"example.invalid/packer\"\n\nfunc main() { println(packer.Name()) }\n"
 
 	t.Run("should pass an allowed module at its version", func(t *testing.T) {
@@ -372,7 +490,13 @@ func TestFenceControls(t *testing.T) {
 func assertFence(t *testing.T, dir string, env []string, allowed map[string]Rule, want ...string) {
 	t.Helper()
 
-	found, err := Check(dir, "./cmd/app", linuxRelease, env, allowed)
+	assertFenceUnder(t, linuxRelease, dir, env, allowed, want...)
+}
+
+func assertFenceUnder(t *testing.T, release []string, dir string, env []string, allowed map[string]Rule, want ...string) {
+	t.Helper()
+
+	found, err := Check(dir, "./cmd/app", release, env, allowed)
 	if err != nil {
 		t.Fatal(err)
 	}
