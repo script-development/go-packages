@@ -35,6 +35,13 @@ func (m *Manager) save(r *http.Request, s *Session) error {
 	if addr := m.clientIP(r); addr != "" && len(addr) <= 45 {
 		ip = addr
 	}
+	if s.loaded {
+		_, err = m.db.ExecContext(r.Context(), `
+UPDATE sessions SET user_id = $2, ip_address = $3, user_agent = $4, payload = $5, last_activity = $6 WHERE id = $1`,
+			s.id, user, ip, userAgent(r), sealed, m.now().Unix())
+
+		return err
+	}
 	_, err = m.db.ExecContext(r.Context(), `
 INSERT INTO sessions (id, user_id, ip_address, user_agent, payload, last_activity) VALUES ($1, $2, $3, $4, $5, $6)
 ON CONFLICT (id) DO UPDATE SET user_id = EXCLUDED.user_id, ip_address = EXCLUDED.ip_address,
