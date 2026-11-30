@@ -78,7 +78,11 @@ func (c *Conn) authenticate() error {
 			if !slices.Contains(mechanisms, scramSHA256) {
 				return errNoSCRAM
 			}
-			s = newSCRAM("", c.cfg.Password, newNonce())
+			password, err := saslPrep(c.cfg.Password)
+			if err != nil {
+				return err
+			}
+			s = newSCRAM("", password, newNonce())
 			first := s.clientFirst()
 			c.startMessage('p')
 			c.putCString(scramSHA256)

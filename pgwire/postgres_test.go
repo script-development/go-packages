@@ -79,9 +79,13 @@ func randomBytes(n int) []byte {
 }
 
 func adminRun(statements ...string) error {
+	return runAs(testServer.admin, statements...)
+}
+
+func runAs(cfg Config, statements ...string) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
-	c, err := Connect(ctx, testServer.admin)
+	c, err := Connect(ctx, cfg)
 	if err != nil {
 		return err
 	}
@@ -179,6 +183,92 @@ func TestWrongPasswordIsRefused(t *testing.T) {
 	var e *Error
 	if !errors.As(err, &e) || e.Code != "28P01" {
 		t.Fatalf("got %v, want SQLSTATE 28P01", err)
+	}
+}
+
+// createRole has the server build pgwire_test_prepared's SCRAM verifier, from the database named
+// or else the admin's.
+func createRole(t *testing.T, database, password string) Config {
+	t.Helper()
+	admin := roleConfig(t, testServer.admin.User, testServer.admin.Password)
+	if database != "" {
+		admin.Database = database
+	}
+	literal := "E'"
+	for _, b := range []byte(password) {
+		if b < 0x20 || b >= 0x7F || b == '\'' || b == '\\' {
+			literal += fmt.Sprintf("\\%03o", b)
+		} else {
+			literal += string(b)
+		}
+	}
+	if err := runAs(admin,
+		"SET password_encryption = 'scram-sha-256'",
+		"DROP ROLE IF EXISTS pgwire_test_prepared",
+		"CREATE ROLE pgwire_test_prepared LOGIN PASSWORD "+literal+"'",
+	); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := adminRun("DROP ROLE pgwire_test_prepared"); err != nil {
+			t.Error(err)
+		}
+	})
+
+	return roleConfig(t, "pgwire_test_prepared", password)
+}
+
+func TestSCRAMPreparesThePasswordAsPostgresDoes(t *testing.T) {
+	if testServer.admin.User == "" {
+		t.Skip(testURLVariable + " is unset")
+	}
+	// A UTF8 database refuses a password that isn't UTF-8, and a SQL_ASCII one takes its bytes as they are.
+	if err := adminRun(
+		"DROP DATABASE IF EXISTS pgwire_test_bytes",
+		"CREATE DATABASE pgwire_test_bytes TEMPLATE template0 ENCODING 'SQL_ASCII' LOCALE 'C'",
+	); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := adminRun("DROP DATABASE pgwire_test_bytes"); err != nil {
+			t.Error(err)
+		}
+	})
+
+	cases := []struct{ name, database, password string }{
+		{"should map a no-break space to a space", "", "pear\u00a0tree"},
+		{"should drop a soft hyphen", "", "pear\u00adtree"},
+		{"should map a zero-width space to a space", "", "pear\u200btree"},
+		{"should map every code point of both tables", "", "a" + tableC12 + tableB1 + "b"},
+		{"should keep an ASCII control character", "", "pear\x01tree"},
+		{"should keep a password that maps to nothing", "", "\u00ad\ufeff"},
+		{"should keep a password with a control character beside a mapped one", "", "pear\x01\u00a0tree"},
+		{"should keep a password that isn't UTF-8", "pgwire_test_bytes", "pear\xfftree"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			cfg := createRole(t, tc.database, tc.password)
+			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+			defer cancel()
+			c, err := Connect(ctx, cfg)
+			if err != nil {
+				t.Fatal(err)
+			}
+			got := rowsOf(t, c, "SELECT system_user")
+			_ = c.Close()
+			if len(got) != 1 || got[0][0] != "scram-sha-256:pgwire_test_prepared" {
+				t.Fatalf("system_user is %v", got)
+			}
+		})
+	}
+}
+
+func TestSCRAMRefusesAPasswordThatNeedsNFKC(t *testing.T) {
+	cfg := createRole(t, "", "pear\ufb01tree")
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	if _, err := Connect(ctx, cfg); !errors.Is(err, errSCRAMPassword) {
+		t.Fatalf("got %v, want the SASLprep refusal", err)
 	}
 }
 

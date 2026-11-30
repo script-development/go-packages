@@ -9,6 +9,7 @@ import (
 	"errors"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 )
 
 const (
@@ -20,6 +21,8 @@ const (
 var (
 	errSCRAMNonce     = errors.New("pgwire: the server's SCRAM nonce doesn't extend the client's")
 	errSCRAMSignature = errors.New("pgwire: the server's SCRAM signature is wrong, so it doesn't know the password")
+	errSCRAMPassword  = errors.New("pgwire: SCRAM needs the password prepared by SASLprep, and this client prepares only " +
+		"one that is ASCII once non-ASCII spaces become spaces and the characters SASLprep maps to nothing are dropped")
 )
 
 type scram struct {
@@ -107,4 +110,61 @@ func mac(key []byte, msg string) []byte {
 	h.Write([]byte(msg))
 
 	return h.Sum(nil)
+}
+
+// saslPrep returns the password as Postgres prepares it for SCRAM. Postgres hashes the password as
+// it is when it isn't UTF-8 or SASLprep refuses it, as it refuses an empty result and an ASCII
+// control character. NFKC and the bidirectional rules leave an ASCII result as it is; any other
+// result needs NFKC, which this client doesn't have.
+func saslPrep(password string) (string, error) {
+	if !utf8.ValidString(password) {
+		return password, nil
+	}
+	prepared := make([]byte, 0, len(password))
+	ascii := true
+	for _, r := range password {
+		switch {
+		case nonASCIISpace(r):
+			prepared = append(prepared, ' ')
+		case mappedToNothing(r):
+		case r < 0x20 || r == 0x7F:
+			return password, nil
+		case r >= utf8.RuneSelf:
+			ascii = false
+		default:
+			prepared = append(prepared, byte(r))
+		}
+	}
+	if !ascii {
+		return "", errSCRAMPassword
+	}
+	if len(prepared) == 0 {
+		return password, nil
+	}
+
+	return string(prepared), nil
+}
+
+// nonASCIISpace reports whether r is in RFC 3454's table C.1.2. U+200B is in table B.1 too, and
+// Postgres maps it to a space.
+func nonASCIISpace(r rune) bool {
+	switch r {
+	case 0x00A0, 0x1680, 0x2000, 0x2001, 0x2002, 0x2003, 0x2004, 0x2005, 0x2006, 0x2007, 0x2008,
+		0x2009, 0x200A, 0x200B, 0x202F, 0x205F, 0x3000:
+		return true
+	}
+
+	return false
+}
+
+// mappedToNothing reports whether r is in RFC 3454's table B.1.
+func mappedToNothing(r rune) bool {
+	switch r {
+	case 0x00AD, 0x034F, 0x1806, 0x180B, 0x180C, 0x180D, 0x200B, 0x200C, 0x200D, 0x2060, 0xFE00,
+		0xFE01, 0xFE02, 0xFE03, 0xFE04, 0xFE05, 0xFE06, 0xFE07, 0xFE08, 0xFE09, 0xFE0A, 0xFE0B,
+		0xFE0C, 0xFE0D, 0xFE0E, 0xFE0F, 0xFEFF:
+		return true
+	}
+
+	return false
 }

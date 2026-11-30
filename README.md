@@ -27,6 +27,10 @@ go run github.com/script-development/go-packages/analyzers/cmd/containment@vX.Y.
 
 `analyzers/fence` lists what a binary's release build links, with `go list -deps`, and names every package that is neither standard, the app's own, nor from a module the app allows at a version its rule admits. A module that an allowed one pulls in must be allowed too.
 
+## pgwire
+
+`pgwire` signs in by SCRAM-SHA-256, or by a cleartext password over TLS. SCRAM hashes the password as Postgres prepares it with SASLprep, without the Unicode normalization: it takes a password that is ASCII once non-ASCII spaces become spaces and the characters SASLprep maps to nothing, such as the soft hyphen, are dropped, and one that Postgres hashes as it is, because it isn't UTF-8 or SASLprep refuses it. It refuses any other password when the server asks for SCRAM, before it answers.
+
 ## Versions
 
 Releases are tags on `main`, `vX.Y.Z` for the root module and `analyzers/vX.Y.Z` for the analyzers. Depend on a tagged version, never on a pseudo-version or through a `replace`. To change this module and an app together, use a local `go.work`, which `.gitignore` keeps out of the repo.
