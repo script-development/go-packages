@@ -1,5 +1,10 @@
 // Package compress gzips HTTP answers as Caddy's encode directive does with gzip. Caddy's zstd and
 // br have no encoder in Go's standard library.
+//
+// An answer of a compressible type says Vary: Accept-Encoding at any size, and so does its 304. A
+// 304 often names no type, as http.ServeContent's doesn't, and one that names none says Vary too:
+// for an answer whose type isn't compressible, that extra Vary splits cache entries, and never
+// serves the wrong body.
 package compress
 
 import (
@@ -123,15 +128,20 @@ func (w *writer) out(p []byte) (int, error) {
 func (w *writer) decide(large bool) {
 	w.decided = true
 	h := w.ResponseWriter.Header()
-	if w.status == http.StatusNotModified && w.accepts {
-		echoGzipTag(h, w.asked)
+	if w.status == http.StatusNotModified {
+		if w.accepts {
+			echoGzipTag(h, w.asked)
+		}
+		if h.Get("Content-Encoding") == "" && (h.Get("Content-Type") == "" || Compressible(h.Get("Content-Type"))) {
+			addVary(h)
+		}
 	}
-	eligible := large && bodyAllowed(w.status) && w.status != http.StatusPartialContent &&
+	varies := bodyAllowed(w.status) && w.status != http.StatusPartialContent &&
 		h.Get("Content-Encoding") == "" && Compressible(h.Get("Content-Type"))
-	if eligible {
+	if varies {
 		addVary(h)
 	}
-	if eligible && w.accepts {
+	if varies && large && w.accepts {
 		h.Del("Content-Length")
 		h.Set("Content-Encoding", "gzip")
 		if tag := h.Get("ETag"); strings.HasPrefix(tag, `"`) && strings.HasSuffix(tag, `"`) && len(tag) >= 2 {
