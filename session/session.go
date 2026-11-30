@@ -72,6 +72,9 @@ type Session struct {
 	cookie string
 	id     string
 	data   payload
+	// loaded says this request read the session's row, so saving it only updates that row: a row
+	// another request deleted meanwhile, at a logout or a revocation, stays deleted.
+	loaded bool
 	failed error
 }
 
@@ -118,6 +121,7 @@ func (s *Session) SignIn(ctx context.Context, userID int64) error {
 		return err
 	}
 	s.cookie, s.id = s.m.fresh()
+	s.loaded = false
 	s.data.CSRF = newCSRF()
 	s.data.UserID = &userID
 
@@ -131,6 +135,7 @@ func (s *Session) end(ctx context.Context) error {
 		return err
 	}
 	s.cookie, s.id = s.m.fresh()
+	s.loaded = false
 	s.data = payload{CSRF: newCSRF()}
 
 	return nil
@@ -205,7 +210,7 @@ func (m *Manager) load(r *http.Request) (*Session, error) {
 		}
 		if found {
 			if p, err := m.sealer.open(id, stored); err == nil {
-				return &Session{m: m, cookie: c.Value, id: id, data: p}, nil
+				return &Session{m: m, cookie: c.Value, id: id, data: p, loaded: true}, nil
 			}
 		}
 	}
