@@ -29,10 +29,10 @@ jobs:
           go-version-file: go.mod
           cache: false
 
-      # pgwire's and session's tests target Postgres 17, and ubuntu-24.04 ships 16, so the server comes from
-      # PGDG's archive, which keeps every version, each package pinned by its SHA-256 and unpacked
-      # here, not installed. Without the testdata hba file every host sign-in is trusted, and
-      # pgwire's SCRAM tests fail.
+      # pgwire's and session's tests target Postgres 17, and ubuntu-24.04 ships 16, so the server
+      # comes from PGDG's archive, which keeps every version, each package pinned by its SHA-256 and
+      # unpacked here, not installed. Without the testdata hba file every host sign-in is trusted,
+      # and pgwire's SCRAM tests fail.
       - name: Start Postgres 17
         id: postgres
         run: |
