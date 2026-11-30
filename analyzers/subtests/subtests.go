@@ -20,11 +20,7 @@ var Analyzer = &analysis.Analyzer{
 	Run:  run,
 }
 
-func runsSubtest(pass *analysis.Pass, call *ast.CallExpr) bool {
-	sel, ok := ast.Unparen(call.Fun).(*ast.SelectorExpr)
-	if !ok || len(call.Args) != 2 {
-		return false
-	}
+func subtestRun(pass *analysis.Pass, sel *ast.SelectorExpr) bool {
 	fn, ok := pass.TypesInfo.Uses[sel.Sel].(*types.Func)
 	if !ok || fn.Pkg() == nil || fn.Pkg().Path() != "testing" || fn.Name() != "Run" {
 		return false
@@ -38,6 +34,24 @@ func runsSubtest(pass *analysis.Pass, call *ast.CallExpr) bool {
 	return ok && named.Obj().Name() == "T"
 }
 
+// nameArg gives the argument a call of (*testing.T).Run names its subtest with: nil when one call's
+// results are all its arguments.
+func nameArg(pass *analysis.Pass, call *ast.CallExpr) (ast.Expr, bool) {
+	sel, ok := ast.Unparen(call.Fun).(*ast.SelectorExpr)
+	if !ok || !subtestRun(pass, sel) {
+		return nil, false
+	}
+	at, n := 0, 2
+	if s := pass.TypesInfo.Selections[sel]; s != nil && s.Kind() == types.MethodExpr {
+		at, n = 1, 3
+	}
+	if len(call.Args) != n {
+		return nil, true
+	}
+
+	return call.Args[at], true
+}
+
 func run(pass *analysis.Pass) (any, error) {
 	if scope.Path(pass) == "" {
 		return nil, nil
@@ -46,12 +60,25 @@ func run(pass *analysis.Pass) (any, error) {
 		if !scope.IsTest(pass, f) {
 			continue
 		}
+		called := map[ast.Expr]bool{}
 		walk(f, func(n ast.Node, outer []ast.Node) {
+			if sel, ok := n.(*ast.SelectorExpr); ok && !called[sel] && subtestRun(pass, sel) {
+				pass.Reportf(sel.Pos(), "a subtest name the rule can't read: call (*testing.T).Run, don't hold it as a value")
+			}
 			call, ok := n.(*ast.CallExpr)
-			if !ok || !runsSubtest(pass, call) {
+			if !ok {
 				return
 			}
-			names, readable := subtestName(pass, call.Args[0], outer)
+			called[ast.Unparen(call.Fun)] = true
+			arg, ok := nameArg(pass, call)
+			if !ok {
+				return
+			}
+			var names []string
+			readable := false
+			if arg != nil {
+				names, readable = subtestName(pass, arg, outer)
+			}
 			if !readable {
 				pass.Reportf(call.Pos(), "a subtest name the rule can't read: use a literal or a constant, one first, or a table's field")
 			}
