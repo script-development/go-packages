@@ -102,6 +102,7 @@ type harness struct {
 	m      *Manager
 	clock  *clock
 	server *httptest.Server
+	held   chan chan struct{}
 }
 
 func newHarness(t *testing.T) *harness {
@@ -118,7 +119,7 @@ func newHarness(t *testing.T) *harness {
 		t.Fatal(err)
 	}
 
-	h := &harness{t: t, db: db, clock: &clock{}}
+	h := &harness{t: t, db: db, clock: &clock{}, held: make(chan chan struct{})}
 	h.clock.set(time.Date(2026, 11, 29, 2, 0, 0, 0, time.UTC))
 	var err error
 	h.m, err = New(Options{
@@ -154,6 +155,11 @@ func newHarness(t *testing.T) *harness {
 	})
 	mux.HandleFunc("/logout", func(w http.ResponseWriter, r *http.Request) {
 		h.m.End(w, r)
+	})
+	mux.HandleFunc("/slow", func(w http.ResponseWriter, r *http.Request) {
+		resume := make(chan struct{})
+		h.held <- resume
+		<-resume
 	})
 	h.server = httptest.NewServer(h.m.Around(mux))
 	t.Cleanup(h.server.Close)
@@ -193,14 +199,54 @@ func (b *browser) get(path string, header ...string) *http.Response {
 		b.h.t.Fatal(err)
 	}
 	b.h.t.Cleanup(func() { _ = res.Body.Close() })
-	// The jar keeps no cookie for Domain=.example.test on 127.0.0.1, so the test carries it itself.
-	for _, c := range res.Cookies() {
-		if c.Name == testCookieName {
-			b.client.Jar.SetCookies(req.URL, []*http.Cookie{{Name: c.Name, Value: c.Value}})
-		}
-	}
+	b.keep(res)
 
 	return res
+}
+
+// keep carries the answer's session cookie itself: the jar keeps no cookie for Domain=.example.test
+// on 127.0.0.1.
+func (b *browser) keep(res *http.Response) {
+	for _, c := range res.Cookies() {
+		if c.Name == testCookieName {
+			b.client.Jar.SetCookies(res.Request.URL, []*http.Cookie{{Name: c.Name, Value: c.Value}})
+		}
+	}
+}
+
+// meanwhile sends /slow, runs during while the handler holds it, and keeps the slow answer's cookie
+// last, as a browser does with the answer that arrives last.
+func (b *browser) meanwhile(during func()) {
+	b.h.t.Helper()
+	type answer struct {
+		res *http.Response
+		err error
+	}
+	answered := make(chan answer, 1)
+	req, _ := http.NewRequest(http.MethodGet, b.h.server.URL+"/slow", nil)
+	go func() {
+		res, err := b.client.Do(req)
+		answered <- answer{res, err}
+	}()
+	var resume chan struct{}
+	select {
+	case resume = <-b.h.held:
+	case a := <-answered:
+		b.h.t.Fatalf("/slow answered before its handler ran: %v", a.err)
+	}
+	func() {
+		defer close(resume)
+		during()
+	}()
+	a := <-answered
+	if a.err != nil {
+		b.h.t.Fatal(a.err)
+	}
+	_ = a.res.Body.Close()
+	if a.res.StatusCode != http.StatusOK {
+		b.h.t.Fatalf("/slow answered %d", a.res.StatusCode)
+	}
+	b.keep(a.res)
 }
 
 func (b *browser) visit() visitor {
@@ -340,6 +386,73 @@ func TestSessions(t *testing.T) {
 		}
 		if v := laptop.visit(); !v.SignedIn || v.User != 7 {
 			t.Fatalf("signing out on the phone ended the laptop's session: %+v", v)
+		}
+	})
+
+	t.Run("should keep a session ended during a slower request on it ended", func(t *testing.T) {
+		h := newHarness(t)
+		b := h.browser()
+		b.get("/signin?user=7")
+		ended := b.cookie()
+		var next string
+		b.meanwhile(func() {
+			b.get("/logout")
+			next = b.cookie()
+		})
+
+		if _, _, _, _, _, found := h.row(rowID(ended)); found {
+			t.Fatalf("the slower request wrote the ended session's row back: %v", h.rows())
+		}
+		if _, _, _, _, _, found := h.row(rowID(next)); !found {
+			t.Fatalf("the session the logout started has no row: %v", h.rows())
+		}
+		if b.cookie() != ended {
+			t.Fatal("the browser doesn't hold the slower answer's cookie")
+		}
+		if v := b.visit(); v.SignedIn {
+			t.Fatalf("the ended session's cookie signs the user in again: %+v", v)
+		}
+	})
+
+	t.Run("should keep a guest row replaced by a sign-in during a slower request on it gone", func(t *testing.T) {
+		h := newHarness(t)
+		b := h.browser()
+		b.visit()
+		guest := b.cookie()
+		var signedIn string
+		b.meanwhile(func() {
+			b.get("/signin?user=7")
+			signedIn = b.cookie()
+		})
+
+		if _, _, _, _, _, found := h.row(rowID(guest)); found {
+			t.Fatalf("the slower request wrote the replaced guest row back: %v", h.rows())
+		}
+		if user, _, _, _, _, found := h.row(rowID(signedIn)); !found || user.Int64 != 7 {
+			t.Fatalf("the signed-in row is %v, found %v", user, found)
+		}
+		if v := b.visit(); v.SignedIn || b.cookie() == guest {
+			t.Fatalf("the replaced guest cookie read as %+v, kept %v", v, b.cookie() == guest)
+		}
+	})
+
+	t.Run("should keep a session pruned during a slower request on it gone", func(t *testing.T) {
+		h := newHarness(t)
+		b := h.browser()
+		b.get("/signin?user=7")
+		pruned := b.cookie()
+		b.meanwhile(func() {
+			h.clock.add(lifetime + time.Second)
+			if n, err := h.m.Prune(context.Background()); err != nil || n != 1 {
+				t.Fatalf("pruned %d, %v", n, err)
+			}
+		})
+
+		if _, _, _, _, _, found := h.row(rowID(pruned)); found {
+			t.Fatalf("the slower request wrote the pruned row back: %v", h.rows())
+		}
+		if v := b.visit(); v.SignedIn || b.cookie() == pruned {
+			t.Fatalf("the pruned session's cookie read as %+v", v)
 		}
 	})
 

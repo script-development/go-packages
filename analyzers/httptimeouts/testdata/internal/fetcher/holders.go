@@ -25,9 +25,16 @@ var (
 	spared     spares // want `a zero http.Client has no Timeout`
 	owned      own    // want `a zero http.Client has no Timeout`
 	none       [0]http.Client
-	_          = new([2]http.Client)                                    // want `a zero http.Client has no Timeout`
-	_          = new(pool)                                              // want `a zero http.Client has no Timeout`
-	_          = new(own)                                               // want `new\(http.Client\) has no Timeout`
+	_          = new([2]http.Client) // want `a zero http.Client has no Timeout`
+	_          = new(pool)           // want `a zero http.Client has no Timeout`
+	_          = new(own)            // want `new\(http.Client\) has no Timeout`
+	safe       = [1]http.Client{{Timeout: time.Second}}
+	_          = new(safe)
+	_          = new([1]http.Client{{Timeout: time.Second}})
+	_          = new(pool{{Timeout: time.Second}, {Timeout: time.Minute}})
+	_          = new(http.Client{Timeout: time.Second})
+	_          = new([1]http.Client{})                                  // want `a zero http.Client has no Timeout`
+	_          = new(http.Client{})                                     // want `an http.Client without a Timeout`
 	_          = [2]http.Client{{Timeout: time.Second}}                 // want `a zero http.Client has no Timeout`
 	_          = [...]http.Client{1: {Timeout: time.Second}}            // want `a zero http.Client has no Timeout`
 	_          = []http.Client{2: {Timeout: time.Second}}               // want `a zero http.Client has no Timeout`

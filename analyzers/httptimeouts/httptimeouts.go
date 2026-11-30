@@ -72,6 +72,8 @@ func run(pass *analysis.Pass) (any, error) {
 				b, ok := pass.TypesInfo.Uses[calleeIdent(n.Fun)].(*types.Builtin)
 				switch {
 				case !ok || len(n.Args) == 0:
+				case b.Name() == "new" && !pass.TypesInfo.Types[n.Args[0]].IsType():
+					// new(value) copies a value, which is judged where it is built.
 				case b.Name() == "new" && isClient(pass.TypesInfo.TypeOf(n.Args[0])):
 					pass.Reportf(n.Pos(), "new(http.Client) has no Timeout")
 				case b.Name() == "new" && holdsClient(pass.TypesInfo.TypeOf(n.Args[0])),
