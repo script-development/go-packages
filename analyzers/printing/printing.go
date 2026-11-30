@@ -46,6 +46,13 @@ func name(obj types.Object) string {
 }
 
 func terminal(pass *analysis.Pass, e ast.Expr) (string, bool) {
+	for {
+		conv, ok := ast.Unparen(e).(*ast.CallExpr)
+		if !ok || len(conv.Args) != 1 || !pass.TypesInfo.Types[conv.Fun].IsType() {
+			break
+		}
+		e = conv.Args[0]
+	}
 	var id *ast.Ident
 	switch e := ast.Unparen(e).(type) {
 	case *ast.Ident:
@@ -71,11 +78,16 @@ func run(pass *analysis.Pass) (any, error) {
 		if scope.IsTest(pass, f) {
 			continue
 		}
+		called := map[*ast.Ident]bool{}
 		ast.Inspect(f, func(n ast.Node) bool {
 			switch n := n.(type) {
 			case *ast.Ident:
-				if obj := pass.TypesInfo.Uses[n]; obj != nil && prints(obj) {
+				obj := pass.TypesInfo.Uses[n]
+				if obj != nil && prints(obj) {
 					pass.Reportf(n.Pos(), "%s outside package main", name(obj))
+				}
+				if fn, ok := obj.(*types.Func); ok && !called[n] && fn.Pkg() != nil && fn.Pkg().Path() == "fmt" && strings.HasPrefix(fn.Name(), "Fprint") {
+					pass.Reportf(n.Pos(), "fmt.%s as a value outside package main: call it, so its writer can be read", fn.Name())
 				}
 			case *ast.CallExpr:
 				fun := ast.Unparen(n.Fun)
@@ -83,6 +95,9 @@ func run(pass *analysis.Pass) (any, error) {
 					fun = sel.Sel
 				}
 				id, ok := fun.(*ast.Ident)
+				if ok {
+					called[id] = true
+				}
 				if !ok || len(n.Args) == 0 {
 					break
 				}
