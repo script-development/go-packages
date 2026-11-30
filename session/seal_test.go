@@ -136,3 +136,23 @@ func TestTheLabel(t *testing.T) {
 		}
 	})
 }
+
+// Known answers for the key of 1s and the label "example": a change to how the keys are derived, or
+// to what a payload is bound to, opens no session sealed before it.
+func TestTheSealStaysPut(t *testing.T) {
+	s := testSealer(t, 1)
+	csrf := strings.Repeat("c", csrfLength)
+
+	t.Run("should open a payload sealed before", func(t *testing.T) {
+		p, err := s.open("row-a", "/hzoTWBRaJ0MTV0p+NqVJROai3DAEw9e0Hkgn7cyQgQ1KJcTp/wY+/xBjGW4JBMwkUu1mWOBu83OSBJkabXr0KWwZMlRyWd008cLCeQxZHsM2EeBlQ==")
+		if err != nil || p.CSRF != csrf {
+			t.Errorf("opened %+v, %v", p, err)
+		}
+	})
+
+	t.Run("should give the XSRF cookie it gave before", func(t *testing.T) {
+		if got := s.xsrf(csrf); got != "3TFjgz6d1VFj1aMPqKwCez3kPR3F0mInx3avaqc2Hs4" {
+			t.Errorf("xsrf %s", got)
+		}
+	})
+}
