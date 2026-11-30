@@ -4,13 +4,36 @@ Shared Go packages from Script.
 
 The module `github.com/script-development/go-packages` uses the standard library only. Its `go.mod` requires nothing, and the gate fails if that changes.
 
+## The analyzers
+
+`github.com/script-development/go-packages/analyzers` is a second module, requiring `golang.org/x/tools` alone. An app runs it from its gate and never links it into a binary. It holds six `go/analysis` analyzers:
+
+| Analyzer | Reports | Its flags |
+|---|---|---|
+| `layers` | a package the layer table doesn't place, and an import of the module's own packages that its layer may not make | `-layers.table`: a JSON file with `module`, each package's layer under `packages`, and under `may` the other layers each layer may import. A package is named relative to `module`, or by its full import path when it is outside the module: an import of such a package is judged as one of the module's own, and an import of one not placed is free |
+| `environment` | `os.Getenv` and `os.LookupEnv` outside the listed packages, test files aside | `-environment.allow`: comma-separated import paths |
+| `httptimeouts` | an `http.Client` without a positive `Timeout`, and every use of the default client | |
+| `transactions` | `database/sql`'s `Begin` and `BeginTx` outside the listed packages, test files aside | `-transactions.allow`: comma-separated import paths |
+| `printing` | `print`, `println`, `fmt.Print*`, `log.Print*`, `log.Fatal*`, `log.Panic*`, and `fmt.Fprint*` to `os.Stdout` or `os.Stderr`, outside package `main` and test files | |
+| `subtests` | a `(*testing.T).Run` whose name doesn't start with `should `, or can't be read | |
+
+`cmd/containment` runs all six, as `go tool`, `go run …@version` or `go vet -vettool`, on the packages it is given:
+
+```sh
+go run github.com/script-development/go-packages/analyzers/cmd/containment@vX.Y.Z \
+  -layers.table=layers.json -environment.allow=example.test/app/internal/config \
+  -transactions.allow=example.test/app/internal/service ./...
+```
+
+`analyzers/fence` lists what a binary's release build links, with `go list -deps`, and names every package that is neither standard, the app's own, nor from a module the app allows at a version its rule admits. A module that an allowed one pulls in must be allowed too.
+
 ## Versions
 
-Releases are tags on `main`, `vX.Y.Z`. Depend on a tagged version, never on a pseudo-version or through a `replace`. To change this module and an app together, use a local `go.work`, which `.gitignore` keeps out of the repo.
+Releases are tags on `main`, `vX.Y.Z` for the root module and `analyzers/vX.Y.Z` for the analyzers. Depend on a tagged version, never on a pseudo-version or through a `replace`. To change this module and an app together, use a local `go.work`, which `.gitignore` keeps out of the repo.
 
 ## The gate
 
-`scripts/gate.sh` runs gofmt, `go vet`, staticcheck, `go test -race`, and the check that `go.mod` requires and replaces nothing. CI runs it on every pull request and every push to `main`.
+`scripts/gate.sh` runs gofmt, `go vet`, staticcheck, `go test -race`, and the check that `go.mod` requires and replaces nothing. In the analyzers module it runs the same, and checks that `go.mod` requires `golang.org/x/tools` alone and that nothing is imported from outside `golang.org/x/tools`, `x/mod` and `x/sync`. CI runs it on every pull request and every push to `main`.
 
 `pgwire`'s tests need a Postgres at `PGWIRE_TEST_URL`, as a role that may create roles, started with `pgwire/testdata/pg_hba.conf` as its `hba_file`. Without one they skip, unless `CI` is set: then they fail. CI starts a Postgres 17 for them, and `pgwire/testdata/tlscert` says how to start one with TLS.
 
