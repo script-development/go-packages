@@ -1,6 +1,9 @@
 // Package phpjson writes JSON as PHP's json_encode does with no flags, which is what Eloquent's
 // array cast stores in a json column and what Laravel's JsonResponse sends: "/" escaped, non-ASCII
 // as \u escapes, and floats as serialize_precision=-1 writes them.
+//
+// The caller gives String valid UTF-8. json_encode refuses a string that isn't and returns false,
+// where String writes each invalid byte as \ufffd, so the two agree only on valid UTF-8.
 package phpjson
 
 import (
