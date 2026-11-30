@@ -102,8 +102,7 @@ type harness struct {
 	m      *Manager
 	clock  *clock
 	server *httptest.Server
-	held   chan struct{}
-	resume chan struct{}
+	held   chan chan struct{}
 }
 
 func newHarness(t *testing.T) *harness {
@@ -120,7 +119,7 @@ func newHarness(t *testing.T) *harness {
 		t.Fatal(err)
 	}
 
-	h := &harness{t: t, db: db, clock: &clock{}, held: make(chan struct{}), resume: make(chan struct{})}
+	h := &harness{t: t, db: db, clock: &clock{}, held: make(chan chan struct{})}
 	h.clock.set(time.Date(2026, 11, 29, 2, 0, 0, 0, time.UTC))
 	var err error
 	h.m, err = New(Options{
@@ -158,8 +157,9 @@ func newHarness(t *testing.T) *harness {
 		h.m.End(w, r)
 	})
 	mux.HandleFunc("/slow", func(w http.ResponseWriter, r *http.Request) {
-		h.held <- struct{}{}
-		<-h.resume
+		resume := make(chan struct{})
+		h.held <- resume
+		<-resume
 	})
 	h.server = httptest.NewServer(h.m.Around(mux))
 	t.Cleanup(h.server.Close)
@@ -228,13 +228,16 @@ func (b *browser) meanwhile(during func()) {
 		res, err := b.client.Do(req)
 		answered <- answer{res, err}
 	}()
+	var resume chan struct{}
 	select {
-	case <-b.h.held:
+	case resume = <-b.h.held:
 	case a := <-answered:
 		b.h.t.Fatalf("/slow answered before its handler ran: %v", a.err)
 	}
-	during()
-	b.h.resume <- struct{}{}
+	func() {
+		defer close(resume)
+		during()
+	}()
 	a := <-answered
 	if a.err != nil {
 		b.h.t.Fatal(a.err)
@@ -441,7 +444,7 @@ func TestSessions(t *testing.T) {
 		b.meanwhile(func() {
 			h.clock.add(lifetime + time.Second)
 			if n, err := h.m.Prune(context.Background()); err != nil || n != 1 {
-				t.Errorf("pruned %d, %v", n, err)
+				t.Fatalf("pruned %d, %v", n, err)
 			}
 		})
 
