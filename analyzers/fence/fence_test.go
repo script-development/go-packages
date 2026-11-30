@@ -535,8 +535,10 @@ func TestFenceControls(t *testing.T) {
 			"cmd/app/main.go": "package main\n\nimport \"example.invalid/missing\"\n\nfunc main() { println(missing.Name()) }\n",
 		}, false)
 
-		if found, err := Check(dir, "./cmd/app", linuxRelease, env, nil); err == nil {
-			t.Errorf("fence passed a binary go list cannot build, with violations %q", found)
+		// Any failure of go list is an error, so the control holds only when the error is this import's.
+		found, err := Check(dir, "./cmd/app", linuxRelease, env, nil)
+		if err == nil || !strings.Contains(err.Error(), "cannot find module providing package example.invalid/missing") {
+			t.Errorf("fence didn't fail on the import go list cannot resolve: violations %q, error %v", found, err)
 		}
 	})
 }
