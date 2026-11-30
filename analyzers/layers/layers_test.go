@@ -32,6 +32,9 @@ func TestTheTableIsChecked(t *testing.T) {
 		{"should refuse a layer with no entry under may", `{"module": "example.test/m", "packages": {"a": "x"}, "may": {}}`, `layer "x", which has no entry under may`},
 		{"should refuse an import of a layer that doesn't exist", `{"module": "example.test/m", "packages": {"a": "x"}, "may": {"x": ["y"]}}`, `may import "y", which isn't a layer`},
 		{"should refuse a field it doesn't know", `{"module": "example.test/m", "packages": {"a": "x"}, "may": {"x": []}, "allow": {}}`, "unknown field"},
+		{"should refuse a package named from the module's directory", `{"module": "example.test/m", "packages": {"../kit/sqlkit": "x"}, "may": {"x": []}}`, "../kit/sqlkit: name a package relative to the module, as internal/ui, or by its full import path"},
+		{"should refuse a package named with ./", `{"module": "example.test/m", "packages": {"./internal/a": "x"}, "may": {"x": []}}`, "./internal/a: name a package"},
+		{"should refuse the module's own package by its full path", `{"module": "example.test/m", "packages": {"example.test/m/internal/a": "x"}, "may": {"x": []}}`, "example.test/m/internal/a is the module's own: name it relative to the module, as internal/a"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

@@ -1,6 +1,7 @@
 // Package layers holds a module's packages to the layers its own table gives them. Every package of
-// the module must be placed in a layer, and a package may import the module's own packages only in
-// its own layer or in a layer the table says it may import. No table is built in.
+// the module must be placed in a layer, and a package may import the module's own packages, and the
+// packages outside it that the table places, only in its own layer or in a layer the table says it
+// may import. No table is built in.
 package layers
 
 import (
@@ -32,7 +33,9 @@ func init() {
 }
 
 // Table is the layer table's file. Packages are named relative to Module, "." for the module's
-// root package. May lists, for each layer, the other layers it may import.
+// root package, or by their full import path when they are outside it: an import of a package
+// placed that way is judged as one of the module's own, and an import of one not placed is free.
+// May lists, for each layer, the other layers it may import.
 type Table struct {
 	Module   string              `json:"module"`
 	Packages map[string]string   `json:"packages"`
@@ -80,6 +83,9 @@ func (t *Table) validate() error {
 		return errors.New("the table places no package")
 	}
 	for pkg, layer := range t.Packages {
+		if err := t.checkKey(pkg); err != nil {
+			return err
+		}
 		if _, ok := t.May[layer]; !ok {
 			return fmt.Errorf("%s is in layer %q, which has no entry under may: give it an empty list if it imports no other layer", pkg, layer)
 		}
@@ -90,6 +96,27 @@ func (t *Table) validate() error {
 				return fmt.Errorf("layer %q may import %q, which isn't a layer", layer, other)
 			}
 		}
+	}
+
+	return nil
+}
+
+// external reports whether a packages key is a full import path, its first element a domain.
+func external(key string) bool {
+	first, _, _ := strings.Cut(key, "/")
+
+	return strings.Contains(first, ".") && first != "." && first != ".."
+}
+
+func (t *Table) checkKey(key string) error {
+	if key == "." {
+		return nil
+	}
+	if strings.HasPrefix(key, "./") || strings.HasPrefix(key, "../") || strings.HasPrefix(key, "/") || strings.Contains(key, `\`) {
+		return fmt.Errorf("%s: name a package relative to the module, as internal/ui, or by its full import path", key)
+	}
+	if rel, inside := t.relative(key); external(key) && inside {
+		return fmt.Errorf("%s is the module's own: name it relative to the module, as %s", key, rel)
 	}
 
 	return nil
@@ -128,7 +155,10 @@ func run(pass *analysis.Pass) (any, error) {
 			}
 			to, own := t.relative(path)
 			if !own {
-				continue
+				if !external(path) {
+					continue
+				}
+				to = path
 			}
 			other, placed := t.Packages[to]
 			if !placed || other == layer || slices.Contains(t.May[layer], other) {

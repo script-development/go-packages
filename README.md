@@ -10,7 +10,7 @@ The module `github.com/script-development/go-packages` uses the standard library
 
 | Analyzer | Reports | Its flags |
 |---|---|---|
-| `layers` | a package the layer table doesn't place, and an import of the module's own packages that its layer may not make | `-layers.table`: a JSON file with `module`, each package's layer under `packages`, and under `may` the other layers each layer may import |
+| `layers` | a package the layer table doesn't place, and an import of the module's own packages that its layer may not make | `-layers.table`: a JSON file with `module`, each package's layer under `packages`, and under `may` the other layers each layer may import. A package is named relative to `module`, or by its full import path when it is outside the module: an import of such a package is judged as one of the module's own, and an import of one not placed is free |
 | `environment` | `os.Getenv` and `os.LookupEnv` outside the listed packages, test files aside | `-environment.allow`: comma-separated import paths |
 | `httptimeouts` | an `http.Client` without a positive `Timeout`, and every use of the default client | |
 | `transactions` | `database/sql`'s `Begin` and `BeginTx` outside the listed packages, test files aside | `-transactions.allow`: comma-separated import paths |
