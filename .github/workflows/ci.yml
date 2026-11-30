@@ -29,8 +29,53 @@ jobs:
           go-version-file: go.mod
           cache: false
 
+      # pgwire's tests target Postgres 17, and ubuntu-24.04 ships 16, so the server comes from
+      # PGDG's archive, which keeps every version, each package pinned by its SHA-256 and unpacked
+      # here, not installed. Without the testdata hba file every host sign-in is trusted, and
+      # pgwire's SCRAM tests fail.
+      - name: Start Postgres 17
+        id: postgres
+        run: |
+          set -euo pipefail
+          pg="$RUNNER_TEMP/pg"
+          mkdir -p "$pg/debs"
+          while read -r sha url; do
+            deb="$pg/debs/${url##*/}"
+            curl -fsSL --retry 3 --max-time 120 -o "$deb" "$url"
+            echo "$sha  $deb" | sha256sum -c -
+            dpkg-deb -x "$deb" "$pg/root"
+          done <<'DEBS'
+          b514c145a5bab6a984ffb9c457f590fce79d574a68e7b8672c6511030f803428 https://apt-archive.postgresql.org/pub/repos/apt/pool/main/p/postgresql-17/postgresql-17_17.12-1.pgdg24.04+1_amd64.deb
+          c982d16d81c3dacba5b85797af37c5e6b34a73e20ddbbf41a61098276db53a3d https://apt-archive.postgresql.org/pub/repos/apt/pool/main/p/postgresql-18/libpq5_18.7-1.pgdg24.04+2_amd64.deb
+          DEBS
+          bin="$pg/root/usr/lib/postgresql/17/bin"
+          export LD_LIBRARY_PATH="$pg/root/usr/lib/x86_64-linux-gnu"
+          version=$("$bin/postgres" --version) || { echo "::error::the unpacked Postgres doesn't run"; exit 1; }
+          case "$version" in
+            *" 17."*) ;;
+            *) echo "::error::Postgres is not 17: $version"; exit 1 ;;
+          esac
+          port=$((49152 + RANDOM % 16000))
+          password=$(od -An -tx1 -N24 /dev/urandom | tr -d ' \n')
+          echo "::add-mask::$password"
+          (umask 077 && printf '%s\n' "$password" > "$pg/pwfile")
+          "$bin/initdb" -D "$pg/data" -U postgres -A trust --pwfile="$pg/pwfile" --no-sync
+          rm "$pg/pwfile"
+          "$bin/pg_ctl" -D "$pg/data" -l "$pg/server.log" \
+            -o "-k $pg -c listen_addresses=127.0.0.1 -p $port -c fsync=off -c hba_file=$GITHUB_WORKSPACE/pgwire/testdata/pg_hba.conf" \
+            start -w
+          echo "PGWIRE_TEST_URL=postgres://postgres:$password@127.0.0.1:$port/postgres" >> "$GITHUB_ENV"
+
       - name: Run the gate
         run: scripts/gate.sh
+
+      - name: Stop Postgres
+        if: always() && steps.postgres.outcome != 'skipped'
+        run: |
+          data="$RUNNER_TEMP/pg/data"
+          if [ -f "$data/postmaster.pid" ]; then
+            LD_LIBRARY_PATH="$RUNNER_TEMP/pg/root/usr/lib/x86_64-linux-gnu" "$RUNNER_TEMP/pg/root/usr/lib/postgresql/17/bin/pg_ctl" -D "$data" stop -m fast
+          fi
 
   # Admits only `success`, so a failed, cancelled or skipped job, or none at all, turns it red.
   ci-passed:
