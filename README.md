@@ -10,7 +10,7 @@ The module `github.com/script-development/go-packages` uses the standard library
 
 | Analyzer | Reports | Its flags |
 |---|---|---|
-| `layers` | a package the layer table doesn't place, and an import of the module's own packages that its layer may not make | `-layers.table`: a JSON file with `module`, each package's layer under `packages`, and under `may` the other layers each layer may import. A package is named relative to `module`, or by its full import path when it is outside the module: an import of such a package is judged as one of the module's own, and an import of one not placed is free |
+| `layers` | a package the layer table doesn't place, and an import of the module's own packages that its layer may not make | `-layers.table`: a JSON file with `module`, each package's layer under `packages`, and under `may` the other layers each layer may import. A package is named relative to `module`, or by its full import path when it is outside the module: an import of such a package, standard ones included, is judged as one of the module's own, and an import of one not placed is free. A name without a domain places both the module's package at that path and the outside package with it, so place the module's own package under a name that isn't a standard one |
 | `environment` | `os.Getenv` and `os.LookupEnv` outside the listed packages, test files aside | `-environment.allow`: comma-separated import paths |
 | `httptimeouts` | an `http.Client` without a positive `Timeout`, made on its own, in an array or slice, or as a type defined over one, and every use of the default client | |
 | `transactions` | `database/sql`'s `Begin` and `BeginTx` outside the listed packages, test files aside | `-transactions.allow`: comma-separated import paths |
