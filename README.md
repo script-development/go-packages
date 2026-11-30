@@ -12,7 +12,7 @@ The module `github.com/script-development/go-packages` uses the standard library
 |---|---|---|
 | `layers` | a package the layer table doesn't place, and an import of the module's own packages that its layer may not make | `-layers.table`: a JSON file with `module`, each package's layer under `packages`, and under `may` the other layers each layer may import. A package is named relative to `module`, or by its full import path when it is outside the module: an import of such a package is judged as one of the module's own, and an import of one not placed is free |
 | `environment` | `os.Getenv` and `os.LookupEnv` outside the listed packages, test files aside | `-environment.allow`: comma-separated import paths |
-| `httptimeouts` | an `http.Client` without a positive `Timeout`, and every use of the default client | |
+| `httptimeouts` | an `http.Client` without a positive `Timeout`, made on its own, in an array or slice, or as a type defined over one, and every use of the default client | |
 | `transactions` | `database/sql`'s `Begin` and `BeginTx` outside the listed packages, test files aside | `-transactions.allow`: comma-separated import paths |
 | `printing` | `print`, `println`, `fmt.Print*`, `log.Print*`, `log.Fatal*`, `log.Panic*`, and `fmt.Fprint*` to `os.Stdout` or `os.Stderr`, outside package `main` and test files | |
 | `subtests` | a `(*testing.T).Run` whose name doesn't start with `should `, or can't be read | |
@@ -25,7 +25,7 @@ go run github.com/script-development/go-packages/analyzers/cmd/containment@vX.Y.
   -transactions.allow=example.test/app/internal/service ./...
 ```
 
-`analyzers/fence` lists what a binary's release build links, with `go list -deps`, and names every package that is neither standard, the app's own, nor from a module the app allows at a version its rule admits. A module that an allowed one pulls in must be allowed too.
+`analyzers/fence` lists what a binary's release build links, with `go list -deps`, and names every package that is neither standard, the app's own, nor from a module the app allows at a version its rule admits. A module that an allowed one pulls in must be allowed too. It lists under the release build's settings, which win over the extra `env` it is given, and which must set `CGO_ENABLED` to `0` or `1` and set `GOWORK`: left unset, those two depend on the machine's C compiler and on a `go.work` above the module. Neither `env`, nor the caller's environment, nor a `go env -w` file may change the build graph: `env` naming `GOFLAGS`, `GOOS`, `GOARCH` or another such variable is refused, and the others are dropped. A `GOPROXY` or `GOPRIVATE` set with `go env -w` is dropped with them, so pass one the build needs in `env`.
 
 ## pgwire
 
