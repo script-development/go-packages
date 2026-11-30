@@ -12,8 +12,9 @@ import (
 	"testing"
 )
 
-// The controls build for one fixed target, whatever the machine running them.
-var linuxRelease = []string{"CGO_ENABLED=0", "GOOS=linux", "GOARCH=amd64", "GOFLAGS=-mod=readonly", "GOWORK=off"}
+// The controls build for one fixed target, whatever the machine running them, and read no repository
+// that holds their temporary directory.
+var linuxRelease = []string{"CGO_ENABLED=0", "GOOS=linux", "GOARCH=amd64", "GOFLAGS=-mod=readonly -buildvcs=false", "GOWORK=off"}
 
 func TestFenceJudgesEveryPackage(t *testing.T) {
 	const own = "example.invalid/app"
@@ -423,6 +424,8 @@ func TestFenceControls(t *testing.T) {
 		"internal/greet/greet.go": greet,
 	}
 	noFlags := []string{"CGO_ENABLED=0", "GOOS=linux", "GOARCH=amd64", "GOWORK=off"}
+	// With no GOFLAGS to carry -buildvcs=false, a PATH without git makes go list skip the repository instead.
+	noGit := "PATH=/no-such-directory"
 
 	t.Run("should refuse env that sets the build's tags", func(t *testing.T) {
 		dir, env := fixtureModule(t, proxy, sneaky, true)
@@ -437,7 +440,7 @@ func TestFenceControls(t *testing.T) {
 		dir, env := fixtureModule(t, proxy, sneaky, true)
 		t.Setenv("GOFLAGS", "-tags=sneaky")
 
-		assertFenceUnder(t, noFlags, dir, env, nil, "example.invalid/helper is from example.invalid/helper")
+		assertFenceUnder(t, noFlags, dir, append(env, noGit), nil, "example.invalid/helper is from example.invalid/helper")
 	})
 
 	t.Run("should drop the flags of a go env file", func(t *testing.T) {
@@ -447,7 +450,7 @@ func TestFenceControls(t *testing.T) {
 		t.Setenv("GOFLAGS", "")
 		t.Setenv("GOENV", goEnv)
 
-		assertFenceUnder(t, noFlags, dir, env, nil, "example.invalid/helper is from example.invalid/helper")
+		assertFenceUnder(t, noFlags, dir, append(env, noGit), nil, "example.invalid/helper is from example.invalid/helper")
 	})
 
 	t.Run("should drop the flags of the user's go env -w file", func(t *testing.T) {
@@ -460,7 +463,7 @@ func TestFenceControls(t *testing.T) {
 		writeFile(t, filepath.Join(config, "go", "env"), "GOFLAGS=-tags=sneaky\n")
 		t.Setenv("GOFLAGS", "")
 
-		assertFenceUnder(t, noFlags, dir, env, nil, "example.invalid/helper is from example.invalid/helper")
+		assertFenceUnder(t, noFlags, dir, append(env, noGit), nil, "example.invalid/helper is from example.invalid/helper")
 	})
 
 	cgoOnly := map[string]string{
