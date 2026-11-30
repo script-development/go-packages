@@ -27,6 +27,10 @@ go run github.com/script-development/go-packages/analyzers/cmd/containment@vX.Y.
 
 `analyzers/fence` lists what a binary's release build links, with `go list -deps`, and names every package that is neither standard, the app's own, nor from a module the app allows at a version its rule admits. A module that an allowed one pulls in must be allowed too. It lists under the release build's settings, which win over the extra `env` it is given, and which must set `CGO_ENABLED` to `0` or `1` and set `GOWORK`: left unset, those two depend on the machine's C compiler and on a `go.work` above the module. Neither `env`, nor the caller's environment, nor a `go env -w` file may change the build graph: `env` naming `GOFLAGS`, `GOOS`, `GOARCH` or another such variable is refused, and the others are dropped. A `GOPROXY` or `GOPRIVATE` set with `go env -w` is dropped with them, so pass one the build needs in `env`.
 
+## pgwire
+
+`pgwire` signs in by SCRAM-SHA-256, or by a cleartext password over TLS. SCRAM prepares the password with SASLprep as Postgres does when the result is ASCII: non-ASCII spaces become spaces, and the characters SASLprep maps to nothing, such as the soft hyphen, are dropped. It hashes the password as it is when it isn't UTF-8, or when that result is empty or holds an ASCII control character, as Postgres does. It also hashes the password as it is when the result isn't ASCII, because the rest of SASLprep, its Unicode normalization included, isn't in this client. Postgres may have prepared such a password differently, so when the server refuses it, the error says that it may need that normalization.
+
 ## Versions
 
 Releases are tags on `main`, `vX.Y.Z` for the root module and `analyzers/vX.Y.Z` for the analyzers. Depend on a tagged version, never on a pseudo-version or through a `replace`. To change this module and an app together, use a local `go.work`, which `.gitignore` keeps out of the repo.
