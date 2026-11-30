@@ -274,6 +274,42 @@ func TestHandler(t *testing.T) {
 		}
 	})
 
+	t.Run("should keep the handler's Vary, and add Accept-Encoding to it once, where the answer varies", func(t *testing.T) {
+		for _, c := range []struct {
+			name   string
+			status int
+			n      int
+			accept string
+		}{
+			{"a large gzipped 200", http.StatusOK, 4096, "gzip"},
+			{"a large identity 200", http.StatusOK, 4096, ""},
+			{"a small 200", http.StatusOK, MinLength - 1, "gzip"},
+			{"a 304", http.StatusNotModified, 0, "gzip"},
+		} {
+			for preset, want := range map[string][]string{
+				"Origin":          {"Origin", "Accept-Encoding"},
+				"Accept-Encoding": {"Accept-Encoding"},
+				"*":               {"*"},
+			} {
+				if c.n == MinLength-1 && preset == "Origin" {
+					want = []string{"Origin"}
+				}
+				rec := serve(func(w http.ResponseWriter, r *http.Request) {
+					w.Header().Set("Vary", preset)
+					if c.status == http.StatusNotModified {
+						w.WriteHeader(c.status)
+
+						return
+					}
+					jsonOf(c.n)(w, r)
+				}, "Accept-Encoding", c.accept)
+				if rec.Code != c.status || !slices.Equal(rec.Header().Values("Vary"), want) {
+					t.Errorf("%s with Vary %q: %d, Vary %q, want %q", c.name, preset, rec.Code, rec.Header().Values("Vary"), want)
+				}
+			}
+		}
+	})
+
 	t.Run("should compress a 5 MiB body as it streams, whole", func(t *testing.T) {
 		body := strings.Repeat(`{"name":"example123","count":12,"note":"none"},`, 5<<20/48)
 		rec := serve(func(w http.ResponseWriter, _ *http.Request) {

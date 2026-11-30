@@ -1,9 +1,10 @@
 // Package compress gzips HTTP answers as Caddy's encode directive does with gzip. Caddy's zstd and
 // br have no encoder in Go's standard library.
 //
-// An answer says Vary: Accept-Encoding when it could be gzipped, by its type and size, and every 304
-// says it, as Caddy's do: a 304 can't know the size or type of the answer it stands for. So a 304
-// says Vary even where its 200 doesn't, which splits cache entries and never serves the wrong body.
+// An answer says Vary: Accept-Encoding when it could be gzipped, by its type and size. A 304 needs it
+// only where its 200 says it, but can't know the size or type of the answer it stands for, so every
+// 304 says it, as Caddy's do. A 304 can then say Vary where its 200 doesn't, which splits cache
+// entries and never serves the wrong body.
 package compress
 
 import (

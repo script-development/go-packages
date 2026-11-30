@@ -33,7 +33,7 @@ go run github.com/script-development/go-packages/analyzers/cmd/containment@vX.Y.
 
 ## compress and phpjson
 
-`compress` gzips answers as Caddy's encode directive does, and `phpjson` writes JSON as PHP's `json_encode` does with no flags. Each package's doc says what that leaves out: a 304 says `Vary: Accept-Encoding` even where its 200 doesn't, and `phpjson` takes valid UTF-8 only.
+`compress` gzips answers as Caddy's encode directive does, and `phpjson` writes JSON as PHP's `json_encode` does with no flags. Each package's doc says what a caller should know: a 304 says `Vary: Accept-Encoding` even where its 200 doesn't, as Caddy's does, and `phpjson` takes valid UTF-8 only.
 
 ## Versions
 
