@@ -1,7 +1,6 @@
 package pgwire
 
 import (
-	"errors"
 	"fmt"
 	"strings"
 	"testing"
@@ -47,17 +46,16 @@ func TestSASLPrep(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			got, err := saslPrep(tc.password)
-			if err != nil || got != tc.want {
-				t.Fatalf("got %q, %v, want %q", got, err, tc.want)
+			if got, prepared := saslPrep(tc.password); got != tc.want || !prepared {
+				t.Fatalf("got %q, %v, want %q, prepared", got, prepared, tc.want)
 			}
 		})
 	}
 
-	for _, password := range []string{"p\u00e9ar", "pear\ufb01tree", "pear\U0001f350", "\u00a0\u00e9"} {
-		t.Run(fmt.Sprintf("should refuse %+q, which needs NFKC", password), func(t *testing.T) {
-			if got, err := saslPrep(password); !errors.Is(err, errSCRAMPassword) || got != "" {
-				t.Fatalf("got %q, %v, want the refusal", got, err)
+	for _, password := range []string{"p\u00e9ar", "pear\u200etree", "pear\ufb01tree", "pear\U0001f350", "p\u00e9ar\u00a0tree"} {
+		t.Run(fmt.Sprintf("should keep %+q, which may need NFKC", password), func(t *testing.T) {
+			if got, prepared := saslPrep(password); got != password || prepared {
+				t.Fatalf("got %q, %v, want it as it is, unprepared", got, prepared)
 			}
 		})
 	}

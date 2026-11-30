@@ -19,10 +19,10 @@ const (
 )
 
 var (
-	errSCRAMNonce     = errors.New("pgwire: the server's SCRAM nonce doesn't extend the client's")
-	errSCRAMSignature = errors.New("pgwire: the server's SCRAM signature is wrong, so it doesn't know the password")
-	errSCRAMPassword  = errors.New("pgwire: SCRAM needs the password prepared by SASLprep, and this client prepares only " +
-		"one that is ASCII once non-ASCII spaces become spaces and the characters SASLprep maps to nothing are dropped")
+	errSCRAMNonce      = errors.New("pgwire: the server's SCRAM nonce doesn't extend the client's")
+	errSCRAMSignature  = errors.New("pgwire: the server's SCRAM signature is wrong, so it doesn't know the password")
+	errSCRAMUnprepared = errors.New("pgwire: the server refused the password, which may need the Unicode normalization " +
+		"of SASLprep that this client doesn't do")
 )
 
 type scram struct {
@@ -31,6 +31,7 @@ type scram struct {
 	clientFirstBare string
 	serverSignature []byte
 	verified        bool
+	unprepared      bool
 }
 
 // newSCRAM takes the user for RFC 7677's test vector only: Postgres reads the user from the
@@ -112,13 +113,14 @@ func mac(key []byte, msg string) []byte {
 	return h.Sum(nil)
 }
 
-// saslPrep returns the password as Postgres prepares it for SCRAM. Postgres hashes the password as
-// it is when it isn't UTF-8 or SASLprep refuses it, as it refuses an empty result and an ASCII
-// control character. NFKC and the bidirectional rules leave an ASCII result as it is; any other
-// result needs NFKC, which this client doesn't have.
-func saslPrep(password string) (string, error) {
+// saslPrep returns the password as Postgres prepares it for SCRAM, and whether that is certain.
+// Postgres hashes the password as it is when it isn't UTF-8 or SASLprep refuses it, as it refuses
+// an empty result and an ASCII control character. An ASCII result needs no NFKC. A result that
+// isn't ASCII needs SASLprep's other tables and NFKC, which this client doesn't have, so it gets
+// the password as it is: what Postgres hashes when SASLprep refuses it or leaves it unchanged.
+func saslPrep(password string) (string, bool) {
 	if !utf8.ValidString(password) {
-		return password, nil
+		return password, true
 	}
 	prepared := make([]byte, 0, len(password))
 	ascii := true
@@ -128,7 +130,7 @@ func saslPrep(password string) (string, error) {
 			prepared = append(prepared, ' ')
 		case mappedToNothing(r):
 		case r < 0x20 || r == 0x7F:
-			return password, nil
+			return password, true
 		case r >= utf8.RuneSelf:
 			ascii = false
 		default:
@@ -136,13 +138,13 @@ func saslPrep(password string) (string, error) {
 		}
 	}
 	if !ascii {
-		return "", errSCRAMPassword
+		return password, false
 	}
 	if len(prepared) == 0 {
-		return password, nil
+		return password, true
 	}
 
-	return string(prepared), nil
+	return string(prepared), true
 }
 
 // nonASCIISpace reports whether r is in RFC 3454's table C.1.2. U+200B is in table B.1 too, and

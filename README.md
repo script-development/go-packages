@@ -29,7 +29,7 @@ go run github.com/script-development/go-packages/analyzers/cmd/containment@vX.Y.
 
 ## pgwire
 
-`pgwire` signs in by SCRAM-SHA-256, or by a cleartext password over TLS. SCRAM hashes the password as Postgres prepares it with SASLprep, without the Unicode normalization: it takes a password that is ASCII once non-ASCII spaces become spaces and the characters SASLprep maps to nothing, such as the soft hyphen, are dropped, and one that Postgres hashes as it is, because it isn't UTF-8 or SASLprep refuses it. It refuses any other password when the server asks for SCRAM, before it answers.
+`pgwire` signs in by SCRAM-SHA-256, or by a cleartext password over TLS. SCRAM prepares the password with SASLprep as Postgres does when the result is ASCII: non-ASCII spaces become spaces, and the characters SASLprep maps to nothing, such as the soft hyphen, are dropped. It hashes the password as it is when it isn't UTF-8, or when that result is empty or holds an ASCII control character, as Postgres does. It also hashes the password as it is when the result isn't ASCII, because the rest of SASLprep, its Unicode normalization included, isn't in this client. Postgres may have prepared such a password differently, so when the server refuses it, the error says that it may need that normalization.
 
 ## compress and phpjson
 

@@ -37,6 +37,9 @@ func (c *Conn) authenticate() error {
 			if err != nil {
 				return err
 			}
+			if e.Code == invalidPassword && s != nil && s.unprepared {
+				return fmt.Errorf("%w: %w", errSCRAMUnprepared, e)
+			}
 
 			return e
 		}
@@ -78,11 +81,9 @@ func (c *Conn) authenticate() error {
 			if !slices.Contains(mechanisms, scramSHA256) {
 				return errNoSCRAM
 			}
-			password, err := saslPrep(c.cfg.Password)
-			if err != nil {
-				return err
-			}
+			password, prepared := saslPrep(c.cfg.Password)
 			s = newSCRAM("", password, newNonce())
+			s.unprepared = !prepared
 			first := s.clientFirst()
 			c.startMessage('p')
 			c.putCString(scramSHA256)
