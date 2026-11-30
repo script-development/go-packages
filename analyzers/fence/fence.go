@@ -58,12 +58,14 @@ type listedPackage struct {
 }
 
 // graphKeys are the variables of go help environment that change which packages a build takes in, and
-// GOENV, which the fence sets off so that none of them comes from a go env -w file either. A key that
-// release doesn't set takes the toolchain's default, as in a clean build. Left to the caller: GOTOOLCHAIN
-// and GOROOT, which pick the toolchain that lists rather than how it builds; GODEBUG; and CC and the
-// CGO_ variables, which change nothing go list sees. With GOENV off, a go env -w GOPROXY, GOPRIVATE or
-// GONOSUMDB is dropped too, and a module that needs one fails go list, and with it Check, until env
-// passes it.
+// GOENV, which the fence sets off so that none of them comes from a go env -w file either. Release must
+// set CGO_ENABLED to 0 or 1, and GOWORK, because their defaults read the machine: cgo goes off when CC
+// is unset and the C compiler isn't on the PATH, and an unset GOWORK finds a go.work above dir. Each
+// other key that release doesn't set takes a default the toolchain fixes, as in a clean build. With
+// CGO_ENABLED set, CC and the CGO_ variables change nothing go list sees. Left to the caller: GOTOOLCHAIN
+// and GOROOT, which pick the toolchain that lists, and with it those defaults; and GODEBUG. With GOENV
+// off, a go env -w GOPROXY, GOPRIVATE or GONOSUMDB is dropped too, and a module that needs one fails go
+// list, and with it Check, until env passes it.
 var graphKeys = []string{
 	"GOFLAGS", "GOOS", "GOARCH", "CGO_ENABLED", "GOEXPERIMENT", "GOFIPS140", "GOWORK", "GO111MODULE",
 	"GO386", "GOAMD64", "GOARM", "GOARM64", "GOMIPS", "GOMIPS64", "GOPPC64", "GORISCV64", "GOWASM",
@@ -110,6 +112,13 @@ func buildEnv(release, env []string) ([]string, error) {
 		}
 	}
 
+	if cgo := releaseValue(release, "CGO_ENABLED"); cgo != "0" && cgo != "1" {
+		return nil, errors.New("release sets no CGO_ENABLED of 0 or 1, so the machine's C compiler would decide it")
+	}
+	if work := releaseValue(release, "GOWORK"); work == "" || work == "auto" {
+		return nil, errors.New("release sets no GOWORK, so a go.work above dir would decide it")
+	}
+
 	cmdEnv := slices.DeleteFunc(os.Environ(), func(kv string) bool {
 		key, _, _ := strings.Cut(kv, "=")
 
@@ -118,6 +127,18 @@ func buildEnv(release, env []string) ([]string, error) {
 	cmdEnv = append(append(append(cmdEnv, env...), release...), "GOENV=off")
 
 	return cmdEnv, nil
+}
+
+// releaseValue is the value the go command sees: the last that release gives the key.
+func releaseValue(release []string, key string) string {
+	value := ""
+	for _, kv := range release {
+		if k, v, ok := strings.Cut(kv, "="); ok && k == key {
+			value = v
+		}
+	}
+
+	return value
 }
 
 func ownModule(dir string, cmdEnv []string) (string, error) {

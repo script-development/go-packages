@@ -257,7 +257,7 @@ func TestFenceEnv(t *testing.T) {
 	}
 
 	t.Run("should let the release win over env, key by key", func(t *testing.T) {
-		got, err := buildEnv([]string{"GOTOOLCHAIN=local"}, []string{"GOTOOLCHAIN=auto", "GOPROXY=off"})
+		got, err := buildEnv(append(slices.Clone(linuxRelease), "GOTOOLCHAIN=local"), []string{"GOTOOLCHAIN=auto", "GOPROXY=off"})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -267,6 +267,27 @@ func TestFenceEnv(t *testing.T) {
 			}
 		}
 	})
+
+	target := []string{"GOOS=linux", "GOARCH=amd64", "GOFLAGS=-mod=readonly"}
+	unpinned := []struct {
+		name    string
+		release []string
+	}{
+		{"should refuse a release without CGO_ENABLED", append(slices.Clone(target), "GOWORK=off")},
+		{"should refuse a release with CGO_ENABLED empty", append(slices.Clone(target), "GOWORK=off", "CGO_ENABLED=")},
+		{"should refuse a release with CGO_ENABLED neither 0 nor 1", append(slices.Clone(target), "GOWORK=off", "CGO_ENABLED=auto")},
+		{"should refuse a release whose last CGO_ENABLED is empty", append(slices.Clone(target), "GOWORK=off", "CGO_ENABLED=0", "CGO_ENABLED=")},
+		{"should refuse a release without GOWORK", append(slices.Clone(target), "CGO_ENABLED=0")},
+		{"should refuse a release with GOWORK empty", append(slices.Clone(target), "CGO_ENABLED=0", "GOWORK=")},
+		{"should refuse a release with GOWORK auto", append(slices.Clone(target), "CGO_ENABLED=0", "GOWORK=auto")},
+	}
+	for _, c := range unpinned {
+		t.Run(c.name, func(t *testing.T) {
+			if _, err := buildEnv(c.release, nil); err == nil {
+				t.Errorf("buildEnv took release %q", c.release)
+			}
+		})
+	}
 
 	t.Run("should drop a graph key from the caller's environment", func(t *testing.T) {
 		t.Setenv("GOEXPERIMENT", "sneaky")
@@ -440,6 +461,36 @@ func TestFenceControls(t *testing.T) {
 		t.Setenv("GOFLAGS", "")
 
 		assertFenceUnder(t, noFlags, dir, env, nil, "example.invalid/helper is from example.invalid/helper")
+	})
+
+	cgoOnly := map[string]string{
+		"go.mod":                  fixtureGoMod,
+		"cmd/app/main.go":         cleanMain,
+		"cmd/app/cgo.go":          "//go:build cgo\n\npackage main\n\nimport \"example.invalid/helper\"\n\nvar _ = helper.Name()\n",
+		"internal/greet/greet.go": greet,
+	}
+
+	t.Run("should refuse a release that leaves cgo to the machine", func(t *testing.T) {
+		dir, env := fixtureModule(t, proxy, cgoOnly, true)
+		release := []string{"GOOS=linux", "GOARCH=amd64", "GOWORK=off", "GOFLAGS=-buildvcs=false"}
+
+		found, err := Check(dir, "./cmd/app", release, append(env, "PATH=/no-such-directory"), nil)
+		if err == nil || !strings.Contains(err.Error(), "CGO_ENABLED") {
+			t.Errorf("fence took a release without CGO_ENABLED: violations %q, error %v", found, err)
+		}
+	})
+
+	t.Run("should report a cgo file's import with cgo on, with no C compiler to find", func(t *testing.T) {
+		dir, env := fixtureModule(t, proxy, cgoOnly, true)
+		release := []string{"CGO_ENABLED=1", "GOOS=linux", "GOARCH=amd64", "GOWORK=off", "GOFLAGS=-buildvcs=false"}
+
+		assertFenceUnder(t, release, dir, append(env, "PATH=/no-such-directory"), nil, "example.invalid/helper is from example.invalid/helper")
+	})
+
+	t.Run("should pass a cgo file's import with cgo off", func(t *testing.T) {
+		dir, env := fixtureModule(t, proxy, cgoOnly, true)
+
+		assertFence(t, dir, env, nil)
 	})
 
 	t.Run("should drop an architecture level the release doesn't name", func(t *testing.T) {
