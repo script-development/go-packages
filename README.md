@@ -31,6 +31,10 @@ go run github.com/script-development/go-packages/analyzers/cmd/containment@vX.Y.
 
 `pgwire` signs in by SCRAM-SHA-256, or by a cleartext password over TLS. SCRAM hashes the password as Postgres prepares it with SASLprep, without the Unicode normalization: it takes a password that is ASCII once non-ASCII spaces become spaces and the characters SASLprep maps to nothing, such as the soft hyphen, are dropped, and one that Postgres hashes as it is, because it isn't UTF-8 or SASLprep refuses it. It refuses any other password when the server asks for SCRAM, before it answers.
 
+## compress and phpjson
+
+`compress` gzips answers as Caddy's encode directive does, and `phpjson` writes JSON as PHP's `json_encode` does with no flags. Each package's doc says where it falls short of that: a 304 that names no type says `Vary: Accept-Encoding` even when its answer's type isn't compressible, and `phpjson` takes valid UTF-8 only.
+
 ## Versions
 
 Releases are tags on `main`, `vX.Y.Z` for the root module and `analyzers/vX.Y.Z` for the analyzers. Depend on a tagged version, never on a pseudo-version or through a `replace`. To change this module and an app together, use a local `go.work`, which `.gitignore` keeps out of the repo.
