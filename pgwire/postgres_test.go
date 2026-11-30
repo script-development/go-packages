@@ -181,8 +181,8 @@ func TestWrongPasswordIsRefused(t *testing.T) {
 	defer cancel()
 	_, err := Connect(ctx, roleConfig(t, "pgwire_test_scram", "not-"+testServer.password))
 	var e *Error
-	if !errors.As(err, &e) || e.Code != "28P01" {
-		t.Fatalf("got %v, want SQLSTATE 28P01", err)
+	if !errors.As(err, &e) || e.Code != "28P01" || errors.Is(err, errSCRAMUnprepared) {
+		t.Fatalf("got %v, want the server's SQLSTATE 28P01 alone", err)
 	}
 }
 
@@ -244,6 +244,9 @@ func TestSCRAMPreparesThePasswordAsPostgresDoes(t *testing.T) {
 		{"should keep a password that maps to nothing", "", "\u00ad\ufeff"},
 		{"should keep a password with a control character beside a mapped one", "", "pear\x01\u00a0tree"},
 		{"should keep a password that isn't UTF-8", "pgwire_test_bytes", "pear\xfftree"},
+		{"should keep a password that NFKC leaves as it is", "", "p\u00e9ar"},
+		{"should keep a password SASLprep refuses", "", "pear\u200etree"},
+		{"should keep a password SASLprep refuses, mapped characters and all", "", "pear\u200e\u00a0tree"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -263,12 +266,18 @@ func TestSCRAMPreparesThePasswordAsPostgresDoes(t *testing.T) {
 	}
 }
 
-func TestSCRAMRefusesAPasswordThatNeedsNFKC(t *testing.T) {
-	cfg := createRole(t, "", "pear\ufb01tree")
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
-	if _, err := Connect(ctx, cfg); !errors.Is(err, errSCRAMPassword) {
-		t.Fatalf("got %v, want the SASLprep refusal", err)
+func TestSCRAMSaysARefusedPasswordMayNeedNFKC(t *testing.T) {
+	for _, password := range []string{"pear\ufb01tree", "p\u00e9ar\u00a0tree"} {
+		t.Run(fmt.Sprintf("should say so for %+q", password), func(t *testing.T) {
+			cfg := createRole(t, "", password)
+			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+			defer cancel()
+			_, err := Connect(ctx, cfg)
+			var e *Error
+			if !errors.Is(err, errSCRAMUnprepared) || !errors.As(err, &e) || e.Code != "28P01" || strings.Contains(err.Error(), password) {
+				t.Fatalf("got %v, want the normalization named beside SQLSTATE 28P01", err)
+			}
+		})
 	}
 }
 
