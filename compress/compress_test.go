@@ -91,13 +91,13 @@ func gunzip(t *testing.T, b []byte) string {
 }
 
 func TestHandler(t *testing.T) {
-	t.Run("should gzip an answer of 512 bytes and leave one of 511 as it is, with Vary on both", func(t *testing.T) {
+	t.Run("should gzip an answer of 512 bytes and leave one of 511 as it is, with Vary only on the first", func(t *testing.T) {
 		big := serve(jsonOf(MinLength), "Accept-Encoding", "gzip")
 		if big.Header().Get("Content-Encoding") != "gzip" || big.Header().Get("Vary") != "Accept-Encoding" || len(gunzip(t, big.Body.Bytes())) != MinLength {
 			t.Fatalf("512 bytes: encoding %q, Vary %q", big.Header().Get("Content-Encoding"), big.Header().Get("Vary"))
 		}
 		small := serve(jsonOf(MinLength-1), "Accept-Encoding", "gzip")
-		if small.Header().Get("Content-Encoding") != "" || small.Header().Get("Vary") != "Accept-Encoding" || small.Body.Len() != MinLength-1 {
+		if small.Header().Get("Content-Encoding") != "" || small.Header().Get("Vary") != "" || small.Body.Len() != MinLength-1 {
 			t.Fatalf("511 bytes: encoding %q, Vary %q, %d bytes", small.Header().Get("Content-Encoding"), small.Header().Get("Vary"), small.Body.Len())
 		}
 	})
@@ -236,45 +236,77 @@ func TestHandler(t *testing.T) {
 	})
 
 	t.Run("should send a 304 the Vary its 200 sends, to a client that takes gzip and one that doesn't", func(t *testing.T) {
-		for _, n := range []int{4096, MinLength - 1} {
-			handler := func(w http.ResponseWriter, r *http.Request) {
-				w.Header().Set("ETag", `"page-7"`)
-				w.Header().Set("Content-Type", "application/json")
-				if slices.Contains(strings.Split(strings.ReplaceAll(r.Header.Get("If-None-Match"), " ", ""), ","), `"page-7"`) {
-					w.WriteHeader(http.StatusNotModified)
+		handler := func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("ETag", `"page-7"`)
+			w.Header().Set("Content-Type", "application/json")
+			if slices.Contains(strings.Split(strings.ReplaceAll(r.Header.Get("If-None-Match"), " ", ""), ","), `"page-7"`) {
+				w.WriteHeader(http.StatusNotModified)
 
-					return
-				}
-				jsonOf(n)(w, r)
+				return
 			}
-			for _, accept := range []string{"gzip", ""} {
-				first := serve(handler, "Accept-Encoding", accept)
-				again := serve(handler, "Accept-Encoding", accept, "If-None-Match", first.Header().Get("ETag"))
-				if again.Code != http.StatusNotModified || first.Header().Get("Vary") != "Accept-Encoding" || again.Header().Get("Vary") != "Accept-Encoding" {
-					t.Errorf("%d bytes, Accept-Encoding %q: 200 Vary %q, %d Vary %q", n, accept, first.Header().Get("Vary"), again.Code, again.Header().Get("Vary"))
-				}
+			jsonOf(4096)(w, r)
+		}
+		for _, accept := range []string{"gzip", ""} {
+			first := serve(handler, "Accept-Encoding", accept)
+			again := serve(handler, "Accept-Encoding", accept, "If-None-Match", first.Header().Get("ETag"))
+			if again.Code != http.StatusNotModified || first.Header().Get("Vary") != "Accept-Encoding" || again.Header().Get("Vary") != "Accept-Encoding" {
+				t.Errorf("Accept-Encoding %q: 200 Vary %q, %d Vary %q", accept, first.Header().Get("Vary"), again.Code, again.Header().Get("Vary"))
 			}
 		}
 	})
 
-	t.Run("should say Vary on a 304 that names no type, and on none for an answer it doesn't compress", func(t *testing.T) {
-		if rec := serve(stubETag, "If-None-Match", `"page-7"`); rec.Code != http.StatusNotModified || rec.Header().Get("Vary") != "Accept-Encoding" {
-			t.Errorf("no type: %d, Vary %q", rec.Code, rec.Header().Get("Vary"))
+	t.Run("should say Vary once on every 304, whatever its type and encoding", func(t *testing.T) {
+		for name, header := range map[string][]string{
+			"no type":        nil,
+			"a PNG":          {"Content-Type", "image/png"},
+			"precompressed":  {"Content-Type", "text/javascript; charset=utf-8", "Content-Encoding", "gzip"},
+			"already varied": {"Content-Type", "application/json", "Vary", "Accept-Encoding"},
+		} {
+			rec := serve(func(w http.ResponseWriter, _ *http.Request) {
+				for i := 0; i+1 < len(header); i += 2 {
+					w.Header().Set(header[i], header[i+1])
+				}
+				w.WriteHeader(http.StatusNotModified)
+			}, "Accept-Encoding", "gzip", "If-None-Match", `"page-7"`)
+			if rec.Code != http.StatusNotModified || !slices.Equal(rec.Header().Values("Vary"), []string{"Accept-Encoding"}) {
+				t.Errorf("%s: %d, Vary %q", name, rec.Code, rec.Header().Values("Vary"))
+			}
 		}
-		rec := serve(func(w http.ResponseWriter, _ *http.Request) {
-			w.Header().Set("Content-Type", "image/png")
-			w.WriteHeader(http.StatusNotModified)
-		}, "Accept-Encoding", "gzip", "If-None-Match", `"page-7"`)
-		if rec.Code != http.StatusNotModified || rec.Header().Get("Vary") != "" {
-			t.Errorf("a PNG: %d, Vary %q", rec.Code, rec.Header().Get("Vary"))
-		}
-		rec = serve(func(w http.ResponseWriter, _ *http.Request) {
-			w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
-			w.Header().Set("Content-Encoding", "gzip")
-			w.WriteHeader(http.StatusNotModified)
-		}, "Accept-Encoding", "gzip", "If-None-Match", `"page-7"`)
-		if rec.Code != http.StatusNotModified || rec.Header().Get("Vary") != "" {
-			t.Errorf("precompressed: %d, Vary %q", rec.Code, rec.Header().Get("Vary"))
+	})
+
+	t.Run("should keep the handler's Vary, and add Accept-Encoding to it once, where the answer varies", func(t *testing.T) {
+		for _, c := range []struct {
+			name   string
+			status int
+			n      int
+			accept string
+		}{
+			{"a large gzipped 200", http.StatusOK, 4096, "gzip"},
+			{"a large identity 200", http.StatusOK, 4096, ""},
+			{"a small 200", http.StatusOK, MinLength - 1, "gzip"},
+			{"a 304", http.StatusNotModified, 0, "gzip"},
+		} {
+			for preset, want := range map[string][]string{
+				"Origin":          {"Origin", "Accept-Encoding"},
+				"Accept-Encoding": {"Accept-Encoding"},
+				"*":               {"*"},
+			} {
+				if c.n == MinLength-1 && preset == "Origin" {
+					want = []string{"Origin"}
+				}
+				rec := serve(func(w http.ResponseWriter, r *http.Request) {
+					w.Header().Set("Vary", preset)
+					if c.status == http.StatusNotModified {
+						w.WriteHeader(c.status)
+
+						return
+					}
+					jsonOf(c.n)(w, r)
+				}, "Accept-Encoding", c.accept)
+				if rec.Code != c.status || !slices.Equal(rec.Header().Values("Vary"), want) {
+					t.Errorf("%s with Vary %q: %d, Vary %q, want %q", c.name, preset, rec.Code, rec.Header().Values("Vary"), want)
+				}
+			}
 		}
 	})
 
