@@ -15,7 +15,7 @@ The module `github.com/script-development/go-packages` uses the standard library
 | `httptimeouts` | an `http.Client` without a positive `Timeout`, made on its own, in an array or slice, or as a type defined over one, and every use of the default client | |
 | `transactions` | `database/sql`'s `Begin` and `BeginTx` outside the listed packages, test files aside | `-transactions.allow`: comma-separated import paths |
 | `printing` | `print`, `println`, `fmt.Print*`, `log.Print*`, `log.Fatal*`, `log.Panic*`, and `fmt.Fprint*` to `os.Stdout` or `os.Stderr`, converted or not, or held as a value, outside package `main` and test files. A writer held in a variable or a field, or passed in, isn't followed | |
-| `subtests` | a `(*testing.T).Run` whose name doesn't start with `should `, or can't be read | |
+| `subtests` | a `(*testing.T).Run` whose name doesn't start with `should `, or can't be read, as when `Run` is held as a value | |
 
 `cmd/containment` runs all six, as `go tool`, `go run …@version` or `go vet -vettool`, on the packages it is given:
 
