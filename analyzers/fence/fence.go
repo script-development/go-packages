@@ -1,8 +1,8 @@
 // Package fence lists what a binary's release build takes in, as go list -deps sees it, and names
 // every package that is neither standard, the module's own, nor from an allowed module at a version
 // its rule admits. The app gives the allowed modules: none is built in, and an empty list allows the
-// standard library alone. A module that an allowed one pulls in must be allowed too. An app's
-// fence tests use it, and no binary imports it.
+// standard library alone. A module that an allowed one pulls in must be allowed too, and a module
+// allowed but no longer linked is named as well. An app's fence tests use it, and no binary imports it.
 package fence
 
 import (
@@ -14,6 +14,7 @@ import (
 	"os"
 	"os/exec"
 	"regexp"
+	"slices"
 )
 
 // Rule says which versions of an allowed module may enter, and never one that is replaced.
@@ -133,13 +134,19 @@ func Judge(listJSON io.Reader, own string, allowed map[string]Rule) ([]string, e
 }
 
 func violations(pkgs []listedPackage, own string, allowed map[string]Rule) []string {
+	if len(pkgs) == 0 {
+		return []string{"go list gave no packages at all, so the fence judged nothing"}
+	}
+
 	var found []string
 	ownSeen := false
+	linked := map[string]bool{}
 	for _, p := range pkgs {
 		var rule Rule
 		isAllowed := false
 		if p.Module != nil {
 			rule, isAllowed = allowed[p.Module.Path]
+			linked[p.Module.Path] = true
 		}
 		switch {
 		case p.Error != nil:
@@ -163,6 +170,14 @@ func violations(pkgs []listedPackage, own string, allowed map[string]Rule) []str
 	if !ownSeen {
 		found = append(found, "the list holds no package of "+own)
 	}
+	// An allowance the build doesn't use would let its module come back unreviewed.
+	var stale []string
+	for module := range allowed {
+		if !linked[module] {
+			stale = append(stale, module+" is allowed, but the build takes in nothing from it")
+		}
+	}
+	slices.Sort(stale)
 
-	return found
+	return append(found, stale...)
 }

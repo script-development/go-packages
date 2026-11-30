@@ -30,7 +30,7 @@ func TestFenceJudgesEveryPackage(t *testing.T) {
 		{"should name a package of a lookalike module", `{"ImportPath":"example.invalid/app/extra","Module":{"Path":"example.invalid/app/extra"}}` + main, "example.invalid/app/extra is from example.invalid/app/extra"},
 		{"should name the own module replaced", `{"ImportPath":"example.invalid/app/cmd/app","Module":{"Path":"example.invalid/app","Replace":{"Path":"../elsewhere"}}}`, "example.invalid/app/cmd/app is replaced by ../elsewhere"},
 		{"should name a list without the own module", `{"ImportPath":"fmt","Standard":true}`, "the list holds no package of example.invalid/app"},
-		{"should name an empty list", ``, "the list holds no package of example.invalid/app"},
+		{"should name an empty list", ``, "go list gave no packages at all, so the fence judged nothing"},
 	}
 
 	for _, c := range cases {
@@ -70,7 +70,7 @@ func TestFenceHoldsAnAllowedModuleToItsVersion(t *testing.T) {
 		{"should pass the allowed module at its version", `{"ImportPath":"example.invalid/packer/zstd","Module":{"Path":"example.invalid/packer","Version":"v1.1.0"}}` + main, nil},
 		{"should name the allowed module at another version", `{"ImportPath":"example.invalid/packer/zstd","Module":{"Path":"example.invalid/packer","Version":"v1.0.0"}}` + main, []string{"example.invalid/packer/zstd is from example.invalid/packer v1.0.0, not v1.1.0"}},
 		{"should name the allowed module replaced", `{"ImportPath":"example.invalid/packer/zstd","Module":{"Path":"example.invalid/packer","Version":"v1.1.0","Replace":{"Path":"../packer"}}}` + main, []string{"example.invalid/packer/zstd is replaced by ../packer"}},
-		{"should name a lookalike of the allowed module", `{"ImportPath":"example.invalid/packer2","Module":{"Path":"example.invalid/packer2","Version":"v1.1.0"}}` + main, []string{"example.invalid/packer2 is from example.invalid/packer2"}},
+		{"should name a lookalike of the allowed module", `{"ImportPath":"example.invalid/packer2","Module":{"Path":"example.invalid/packer2","Version":"v1.1.0"}}` + main, []string{"example.invalid/packer2 is from example.invalid/packer2", "example.invalid/packer is allowed, but the build takes in nothing from it"}},
 	}
 
 	for _, c := range cases {
@@ -106,6 +106,67 @@ func TestFenceRefusesWhatAnAllowedModulePullsIn(t *testing.T) {
 
 	t.Run("should pass it once it is allowed too", func(t *testing.T) {
 		allowed := map[string]Rule{"example.invalid/packer": Exactly("v1.1.0"), "example.invalid/bits": Exactly("v0.3.0")}
+		found, err := Judge(strings.NewReader(stream), own, allowed)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(found) > 0 {
+			t.Errorf("violations = %q, want none", found)
+		}
+	})
+}
+
+func TestFenceNamesAStaleAllowance(t *testing.T) {
+	const own = "example.invalid/app"
+	main := `{"ImportPath":"example.invalid/app/cmd/app","Module":{"Path":"example.invalid/app"}}`
+	packer := `{"ImportPath":"example.invalid/packer/zstd","Module":{"Path":"example.invalid/packer","Version":"v1.1.0"}}`
+
+	cases := []struct {
+		name    string
+		stream  string
+		allowed map[string]Rule
+		want    []string
+	}{
+		{"should name an allowed module the build no longer takes in", main,
+			map[string]Rule{"example.invalid/packer": Exactly("v1.1.0")},
+			[]string{"example.invalid/packer is allowed, but the build takes in nothing from it"}},
+		{"should pass once that entry is removed", main, map[string]Rule{}, nil},
+		{"should name only the allowance that went stale", packer + main,
+			map[string]Rule{"example.invalid/packer": Exactly("v1.1.0"), "example.invalid/bits": Exactly("v0.3.0")},
+			[]string{"example.invalid/bits is allowed, but the build takes in nothing from it"}},
+		{"should pass an allowance the build takes in", packer + main, map[string]Rule{"example.invalid/packer": Exactly("v1.1.0")}, nil},
+	}
+
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			found, err := Judge(strings.NewReader(c.stream), own, c.allowed)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !slices.Equal(found, c.want) {
+				t.Errorf("violations = %q, want %q", found, c.want)
+			}
+		})
+	}
+}
+
+func TestFenceNamesAnEmptyList(t *testing.T) {
+	const own = "example.invalid/app"
+	allowed := map[string]Rule{"example.invalid/packer": Exactly("v1.1.0")}
+
+	t.Run("should name a list with no packages at all as that, and nothing else", func(t *testing.T) {
+		found, err := Judge(strings.NewReader(""), own, allowed)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if want := []string{"go list gave no packages at all, so the fence judged nothing"}; !slices.Equal(found, want) {
+			t.Errorf("violations = %q, want %q", found, want)
+		}
+	})
+
+	t.Run("should pass once the list holds the build's packages", func(t *testing.T) {
+		stream := `{"ImportPath":"example.invalid/packer/zstd","Module":{"Path":"example.invalid/packer","Version":"v1.1.0"}}` +
+			`{"ImportPath":"example.invalid/app/cmd/app","Module":{"Path":"example.invalid/app"}}`
 		found, err := Judge(strings.NewReader(stream), own, allowed)
 		if err != nil {
 			t.Fatal(err)
