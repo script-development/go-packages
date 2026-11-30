@@ -10,12 +10,12 @@ The module `github.com/script-development/go-packages` uses the standard library
 
 | Analyzer | Reports | Its flags |
 |---|---|---|
-| `layers` | a package the layer table doesn't place, and an import of the module's own packages that its layer may not make | `-layers.table`: a JSON file with `module`, each package's layer under `packages`, and under `may` the other layers each layer may import. A package is named relative to `module`, or by its full import path when it is outside the module: an import of such a package is judged as one of the module's own, and an import of one not placed is free |
+| `layers` | a package the layer table doesn't place, and an import of the module's own packages that its layer may not make | `-layers.table`: a JSON file with `module`, each package's layer under `packages`, and under `may` the other layers each layer may import. A package is named relative to `module`, or by its full import path when it is outside the module: an import of such a package, standard ones included, is judged as one of the module's own, and an import of one not placed is free. A name without a domain places both the module's package at that path and the outside package with it, so place the module's own package under a name that isn't a standard one |
 | `environment` | `os.Getenv` and `os.LookupEnv` outside the listed packages, test files aside | `-environment.allow`: comma-separated import paths |
 | `httptimeouts` | an `http.Client` without a positive `Timeout`, made on its own, in an array or slice, or as a type defined over one, and every use of the default client | |
 | `transactions` | `database/sql`'s `Begin` and `BeginTx` outside the listed packages, test files aside | `-transactions.allow`: comma-separated import paths |
-| `printing` | `print`, `println`, `fmt.Print*`, `log.Print*`, `log.Fatal*`, `log.Panic*`, and `fmt.Fprint*` to `os.Stdout` or `os.Stderr`, outside package `main` and test files | |
-| `subtests` | a `(*testing.T).Run` whose name doesn't start with `should `, or can't be read | |
+| `printing` | `print`, `println`, `fmt.Print*`, `log.Print*`, `log.Fatal*`, `log.Panic*`, and `fmt.Fprint*` to `os.Stdout` or `os.Stderr`, converted or not, or held as a value, outside package `main` and test files. A writer held in a variable or a field, or passed in, isn't followed | |
+| `subtests` | a `(*testing.T).Run` whose name doesn't start with `should `, or can't be read, as when `Run` is held as a value | |
 
 `cmd/containment` runs all six, as `go tool`, `go run …@version` or `go vet -vettool`, on the packages it is given:
 
