@@ -26,9 +26,10 @@ go test -race ./...
 
 # With nothing required, nothing outside the standard library can be imported.
 step "go.mod requires and replaces nothing"
-if go mod edit -json | grep -Eq '"(Require|Replace)":'; then
+mod=$(go mod edit -json)
+if grep -Eq '"(Require|Replace)":' <<<"$mod"; then
 	echo "go.mod requires or replaces a module, and this module is the standard library only:"
-	go mod edit -json
+	echo "$mod"
 	exit 1
 fi
 
@@ -55,8 +56,13 @@ fi
 
 # An allow-list, so no HTTP framework or any other module enters the rules unreviewed.
 step "analyzers: nothing is imported from outside golang.org/x/tools, x/mod and x/sync"
-outside=$(go list -deps -test -f '{{if not .Standard}}{{with .Module}}{{.Path}}{{end}}{{end}}' ./... | sort -u |
-	grep -vxE 'github\.com/script-development/go-packages/analyzers|golang\.org/x/(tools|mod|sync)' || true)
+listed=$(go list -deps -test -f '{{if not .Standard}}{{with .Module}}{{.Path}}{{end}}{{end}}' ./...)
+modules=$(awk 'NF' <<<"$listed" | sort -u)
+if [ -z "$modules" ]; then
+	echo "go list named no module at all, so this check would judge nothing"
+	exit 1
+fi
+outside=$(grep -vxE 'github\.com/script-development/go-packages/analyzers|golang\.org/x/(tools|mod|sync)' <<<"$modules" || true)
 if [ -n "$outside" ]; then
 	echo "the analyzers import packages from modules outside golang.org/x/tools, x/mod and x/sync:"
 	echo "$outside"
