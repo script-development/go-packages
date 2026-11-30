@@ -4,6 +4,8 @@ const UniqueViolation = "23505"
 
 const queryCanceled = "57014"
 
+const invalidPassword = "28P01"
+
 type Error struct {
 	Severity   string
 	Code       string
