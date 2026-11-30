@@ -29,7 +29,7 @@ jobs:
           go-version-file: go.mod
           cache: false
 
-      # pgwire's tests target Postgres 17, and ubuntu-24.04 ships 16, so the server comes from
+      # pgwire's and session's tests target Postgres 17, and ubuntu-24.04 ships 16, so the server comes from
       # PGDG's archive, which keeps every version, each package pinned by its SHA-256 and unpacked
       # here, not installed. Without the testdata hba file every host sign-in is trusted, and
       # pgwire's SCRAM tests fail.
@@ -65,6 +65,7 @@ jobs:
             -o "-k $pg -c listen_addresses=127.0.0.1 -p $port -c fsync=off -c hba_file=$GITHUB_WORKSPACE/pgwire/testdata/pg_hba.conf" \
             start -w
           echo "PGWIRE_TEST_URL=postgres://postgres:$password@127.0.0.1:$port/postgres" >> "$GITHUB_ENV"
+          echo "SESSION_TEST_URL=postgres://postgres:$password@127.0.0.1:$port/postgres" >> "$GITHUB_ENV"
 
       - name: Run the gate
         run: scripts/gate.sh
