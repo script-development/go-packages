@@ -1,0 +1,280 @@
+// Package session keeps an app's sessions as rows of the sessions table Laravel's migration makes,
+// sealed with AES-256-GCM, under the cookie name the app gives it.
+package session
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"net/http"
+	"strings"
+	"time"
+	"unicode/utf8"
+)
+
+const maxUserAgent = 500
+
+type Options struct {
+	DB  *sql.DB
+	Key []byte
+	// Label names the keys derived from Key and the data each payload is sealed to. A session
+	// opens only under the label it was sealed with, so an app keeps its label for good.
+	Label string
+	// CookieName should clash with no other app's session cookie on the same domain.
+	CookieName string
+	Domain     string
+	Lifetime   time.Duration
+	ClientIP   func(*http.Request) string
+	Secure     func(*http.Request) bool
+	Now        func() time.Time
+}
+
+// Manager is safe for concurrent use: nothing in it changes after New.
+type Manager struct {
+	db         *sql.DB
+	sealer     sealer
+	cookieName string
+	domain     string
+	lifetime   time.Duration
+	clientIP   func(*http.Request) string
+	secure     func(*http.Request) bool
+	now        func() time.Time
+}
+
+func New(opts Options) (*Manager, error) {
+	if opts.Label == "" || opts.CookieName == "" {
+		return nil, errors.New("session: the options need a label and a cookie name")
+	}
+	s, err := newSealer(opts.Key, opts.Label)
+	if err != nil {
+		return nil, err
+	}
+	if opts.DB == nil || opts.Lifetime <= 0 || opts.ClientIP == nil || opts.Secure == nil {
+		return nil, errors.New("session: the options need a database, a lifetime, ClientIP and Secure")
+	}
+	now := opts.Now
+	if now == nil {
+		now = time.Now
+	}
+
+	return &Manager{db: opts.DB, sealer: s, cookieName: opts.CookieName, domain: opts.Domain, lifetime: opts.Lifetime, clientIP: opts.ClientIP, secure: opts.Secure, now: now}, nil
+}
+
+// cut is the oldest last_activity a live session may have. The read and the prune share it, so a
+// session read as live is never pruned.
+func (m *Manager) cut() int64 {
+	return m.now().Add(-m.lifetime).Unix()
+}
+
+// Session is one request's session, and what an app's handlers sign in and out through.
+type Session struct {
+	m      *Manager
+	cookie string
+	id     string
+	data   payload
+	failed error
+}
+
+func (s *Session) UserID() (int64, bool) {
+	if s.data.UserID == nil {
+		return 0, false
+	}
+
+	return *s.data.UserID, true
+}
+
+func (s *Session) CSRFToken() string {
+	return s.data.CSRF
+}
+
+func (s *Session) XSRFCookie() string {
+	return s.m.sealer.xsrf(s.data.CSRF)
+}
+
+func (s *Session) OAuthState() string {
+	return s.data.OAuthState
+}
+
+func (s *Session) SetOAuthState(state string) {
+	s.data.OAuthState = state
+}
+
+func (s *Session) ForgetOAuthState() {
+	s.data.OAuthState = ""
+}
+
+func (s *Session) AccessToken() string {
+	return s.data.AccessToken
+}
+
+func (s *Session) SetTokens(access, refresh string) {
+	s.data.AccessToken, s.data.RefreshToken = access, refresh
+}
+
+// SignIn is Laravel's login and regenerate: the old row goes, and the session continues under a new
+// id and a new CSRF token, so an id fixed before sign-in is worth nothing after it.
+func (s *Session) SignIn(ctx context.Context, userID int64) error {
+	if err := s.m.delete(ctx, s.id); err != nil {
+		return err
+	}
+	s.cookie, s.id = s.m.fresh()
+	s.data.CSRF = newCSRF()
+	s.data.UserID = &userID
+
+	return nil
+}
+
+// end is Laravel's invalidate and regenerateToken: this session's row goes, and the next one starts
+// empty. Other sessions of the same user are untouched.
+func (s *Session) end(ctx context.Context) error {
+	if err := s.m.delete(ctx, s.id); err != nil {
+		return err
+	}
+	s.cookie, s.id = s.m.fresh()
+	s.data = payload{CSRF: newCSRF()}
+
+	return nil
+}
+
+func (m *Manager) fresh() (cookie, id string) {
+	cookie = newCookie()
+
+	return cookie, rowID(cookie)
+}
+
+type contextKey struct{}
+
+type guest struct{}
+
+func (guest) UserID() (int64, bool) { return 0, false }
+func (guest) CSRFToken() string     { return "" }
+func (guest) XSRFCookie() string    { return "" }
+
+// From is the request's session, or nil when no Around wraps the request.
+func From(r *http.Request) *Session {
+	s, _ := r.Context().Value(contextKey{}).(*Session)
+
+	return s
+}
+
+// Visitor is what a web layer asks of a request's session.
+type Visitor interface {
+	UserID() (int64, bool)
+	CSRFToken() string
+	XSRFCookie() string
+}
+
+func (m *Manager) Visitor(r *http.Request) Visitor {
+	if s := From(r); s != nil {
+		return s
+	}
+
+	return guest{}
+}
+
+// End ends the request's session and starts a new one, as a logout or a revocation does. A failure
+// to delete the row turns the answer into a 500 when it is saved.
+func (m *Manager) End(_ http.ResponseWriter, r *http.Request) {
+	if s := From(r); s != nil && s.failed == nil {
+		s.failed = s.end(r.Context())
+	}
+}
+
+func (m *Manager) Around(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		s, err := m.load(r)
+		if err != nil {
+			http.Error(w, "Server Error", http.StatusInternalServerError)
+
+			return
+		}
+		sw := &saving{ResponseWriter: w, r: r, s: s}
+		next.ServeHTTP(sw, r.WithContext(context.WithValue(r.Context(), contextKey{}, s)))
+		sw.commit(http.StatusOK)
+	})
+}
+
+// load finds the session the cookie names. A missing, malformed, unknown, expired or unreadable one
+// starts a new session under a new id: a client never picks its own.
+func (m *Manager) load(r *http.Request) (*Session, error) {
+	if c, err := r.Cookie(m.cookieName); err == nil && validCookie(c.Value) {
+		id := rowID(c.Value)
+		stored, found, err := m.read(r.Context(), id)
+		if err != nil {
+			return nil, err
+		}
+		if found {
+			if p, err := m.sealer.open(id, stored); err == nil {
+				return &Session{m: m, cookie: c.Value, id: id, data: p}, nil
+			}
+		}
+	}
+	cookie, id := m.fresh()
+
+	return &Session{m: m, cookie: cookie, id: id, data: payload{CSRF: newCSRF()}}, nil
+}
+
+// saving holds the answer back until the session is saved: Set-Cookie must go out with the
+// headers, and a session that couldn't be saved turns the answer into a 500.
+type saving struct {
+	http.ResponseWriter
+	r         *http.Request
+	s         *Session
+	committed bool
+}
+
+func (w *saving) commit(status int) {
+	if w.committed {
+		return
+	}
+	w.committed = true
+	if w.s.failed == nil {
+		w.s.failed = w.s.m.save(w.r, w.s)
+	}
+	if w.s.failed != nil {
+		w.ResponseWriter.Header().Del("Set-Cookie")
+		http.Error(w.ResponseWriter, "Server Error", http.StatusInternalServerError)
+
+		return
+	}
+	http.SetCookie(w.ResponseWriter, w.s.m.cookieFor(w.r, w.s.cookie))
+	w.ResponseWriter.WriteHeader(status)
+}
+
+func (w *saving) WriteHeader(status int) {
+	w.commit(status)
+}
+
+func (w *saving) Write(b []byte) (int, error) {
+	w.commit(http.StatusOK)
+	if w.s.failed != nil {
+		return len(b), nil
+	}
+
+	return w.ResponseWriter.Write(b)
+}
+
+func (m *Manager) cookieFor(r *http.Request, value string) *http.Cookie {
+	return &http.Cookie{
+		Name:     m.cookieName,
+		Value:    value,
+		Path:     "/",
+		Domain:   m.domain,
+		MaxAge:   int(m.lifetime.Seconds()),
+		Expires:  m.now().Add(m.lifetime),
+		Secure:   m.secure(r),
+		HttpOnly: true,
+		SameSite: http.SameSiteLaxMode,
+	}
+}
+
+// userAgent is Laravel's: the first 500 characters, as valid UTF-8, here without the NUL bytes
+// Postgres refuses in text.
+func userAgent(r *http.Request) string {
+	ua := strings.ReplaceAll(strings.ToValidUTF8(r.UserAgent(), ""), "\x00", "")
+	if utf8.RuneCountInString(ua) > maxUserAgent {
+		ua = string([]rune(ua)[:maxUserAgent])
+	}
+
+	return ua
+}
