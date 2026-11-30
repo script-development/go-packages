@@ -1,0 +1,168 @@
+// Package fence lists what a binary's release build takes in, as go list -deps sees it, and names
+// every package that is neither standard, the module's own, nor from an allowed module at a version
+// its rule admits. The app gives the allowed modules: none is built in, and an empty list allows the
+// standard library alone. A module that an allowed one pulls in must be allowed too. An app's
+// fence tests use it, and no binary imports it.
+package fence
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"os/exec"
+	"regexp"
+)
+
+// Rule says which versions of an allowed module may enter, and never one that is replaced.
+type Rule struct{ exact string }
+
+func Exactly(version string) Rule { return Rule{exact: version} }
+
+// AnyRelease admits any tagged release, vMAJOR.MINOR.PATCH with nothing after it, so never a
+// pseudo-version or a prerelease.
+func AnyRelease() Rule { return Rule{} }
+
+var releaseTag = regexp.MustCompile(`^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$`)
+
+func (r Rule) admits(version string) bool {
+	if r.exact != "" {
+		return version == r.exact
+	}
+
+	return releaseTag.MatchString(version)
+}
+
+func (r Rule) String() string {
+	if r.exact != "" {
+		return r.exact
+	}
+
+	return "a release"
+}
+
+type listedPackage struct {
+	ImportPath string
+	Standard   bool
+	Module     *struct {
+		Path    string
+		Version string
+		Replace *struct{ Path string }
+	}
+	Error      *struct{ Err string }
+	DepsErrors []struct{ Err string }
+}
+
+// Check lists pkg's dependencies in the module at dir under the release build's settings, which win
+// over the caller's environment and env, and returns every violation. Allowed maps a module's path
+// to the versions it may enter at.
+func Check(dir, pkg string, release, env []string, allowed map[string]Rule) ([]string, error) {
+	own, err := ownModule(dir, release, env)
+	if err != nil {
+		return nil, err
+	}
+
+	pkgs, err := listDeps("go", dir, pkg, release, env)
+	if err != nil {
+		return nil, err
+	}
+
+	return violations(pkgs, own, allowed), nil
+}
+
+func ownModule(dir string, release, env []string) (string, error) {
+	cmd := exec.Command("go", "mod", "edit", "-json")
+	cmd.Dir = dir
+	cmd.Env = append(append(os.Environ(), release...), env...)
+	out, err := cmd.Output()
+	if err != nil {
+		return "", fmt.Errorf("go mod edit -json: %w", err)
+	}
+
+	var mod struct{ Module struct{ Path string } }
+	if err := json.Unmarshal(out, &mod); err != nil {
+		return "", fmt.Errorf("go mod edit -json: %w", err)
+	}
+
+	return mod.Module.Path, nil
+}
+
+func listDeps(goBin, dir, pkg string, release, env []string) ([]listedPackage, error) {
+	cmd := exec.Command(goBin, "list", "-deps", "-json", pkg)
+	cmd.Dir = dir
+	cmd.Env = append(append(os.Environ(), release...), env...)
+	var stderr bytes.Buffer
+	cmd.Stderr = &stderr
+	out, err := cmd.Output()
+	if err != nil {
+		return nil, fmt.Errorf("go list -deps -json %s: %w\n%s", pkg, err, stderr.String())
+	}
+
+	pkgs, err := decodeList(bytes.NewReader(out))
+	if err != nil {
+		return nil, fmt.Errorf("go list -deps -json %s: %w", pkg, err)
+	}
+
+	return pkgs, nil
+}
+
+func decodeList(r io.Reader) ([]listedPackage, error) {
+	var pkgs []listedPackage
+	dec := json.NewDecoder(r)
+	for {
+		var p listedPackage
+		if err := dec.Decode(&p); errors.Is(err, io.EOF) {
+			return pkgs, nil
+		} else if err != nil {
+			return nil, err
+		}
+		pkgs = append(pkgs, p)
+	}
+}
+
+// Judge reads a go list -deps -json stream and returns every violation, as Check does.
+func Judge(listJSON io.Reader, own string, allowed map[string]Rule) ([]string, error) {
+	pkgs, err := decodeList(listJSON)
+	if err != nil {
+		return nil, err
+	}
+
+	return violations(pkgs, own, allowed), nil
+}
+
+func violations(pkgs []listedPackage, own string, allowed map[string]Rule) []string {
+	var found []string
+	ownSeen := false
+	for _, p := range pkgs {
+		var rule Rule
+		isAllowed := false
+		if p.Module != nil {
+			rule, isAllowed = allowed[p.Module.Path]
+		}
+		switch {
+		case p.Error != nil:
+			found = append(found, fmt.Sprintf("%s: %s", p.ImportPath, p.Error.Err))
+		case p.Standard:
+		case p.Module == nil:
+			found = append(found, p.ImportPath+" is in no module")
+		case p.Module.Path != own && !isAllowed:
+			found = append(found, fmt.Sprintf("%s is from %s", p.ImportPath, p.Module.Path))
+		case p.Module.Replace != nil:
+			found = append(found, fmt.Sprintf("%s is replaced by %s", p.ImportPath, p.Module.Replace.Path))
+		case p.Module.Path == own:
+			ownSeen = true
+		case !rule.admits(p.Module.Version):
+			found = append(found, fmt.Sprintf("%s is from %s %s, not %s", p.ImportPath, p.Module.Path, p.Module.Version, rule))
+		}
+		for _, e := range p.DepsErrors {
+			found = append(found, fmt.Sprintf("%s: %s", p.ImportPath, e.Err))
+		}
+	}
+	if !ownSeen {
+		found = append(found, "the list holds no package of "+own)
+	}
+
+	return found
+}

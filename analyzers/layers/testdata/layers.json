@@ -1,0 +1,24 @@
+{
+	"module": "example.test/orchard",
+	"packages": {
+		"cmd/orchard": "cmd",
+		"cmd/worker": "worker",
+		"internal/ui": "ui",
+		"internal/service": "service",
+		"internal/service/admin": "service",
+		"internal/repo": "data",
+		"internal/sqldriver": "data",
+		"internal/audit": "support",
+		"internal/report": "support",
+		"internal/worker/fetch": "worker",
+		"internal/worker/probe": "worker"
+	},
+	"may": {
+		"cmd": ["ui", "service", "data", "support"],
+		"ui": ["service", "support"],
+		"service": ["data", "support"],
+		"data": ["support"],
+		"support": ["service", "data"],
+		"worker": ["support"]
+	}
+}

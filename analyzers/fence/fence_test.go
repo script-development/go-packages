@@ -1,0 +1,437 @@
+package fence
+
+import (
+	"archive/zip"
+	"bytes"
+	"io"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+)
+
+// The controls build for one fixed target, whatever the machine running them.
+var linuxRelease = []string{"CGO_ENABLED=0", "GOOS=linux", "GOARCH=amd64", "GOFLAGS=-mod=readonly", "GOWORK=off"}
+
+func TestFenceJudgesEveryPackage(t *testing.T) {
+	const own = "example.invalid/app"
+	main := `{"ImportPath":"example.invalid/app/cmd/app","Module":{"Path":"example.invalid/app"}}`
+
+	cases := []struct {
+		name   string
+		stream string
+		want   string
+	}{
+		{"should name an error on a package", `{"ImportPath":"fmt","Standard":true,"Error":{"Err":"broken"}}` + main, "fmt: broken"},
+		{"should name an error in a package's deps", `{"ImportPath":"fmt","Standard":true,"DepsErrors":[{"Err":"broken below"}]}` + main, "fmt: broken below"},
+		{"should name a package in no module", `{"ImportPath":"loose"}` + main, "loose is in no module"},
+		{"should name a package of a lookalike module", `{"ImportPath":"example.invalid/app/extra","Module":{"Path":"example.invalid/app/extra"}}` + main, "example.invalid/app/extra is from example.invalid/app/extra"},
+		{"should name the own module replaced", `{"ImportPath":"example.invalid/app/cmd/app","Module":{"Path":"example.invalid/app","Replace":{"Path":"../elsewhere"}}}`, "example.invalid/app/cmd/app is replaced by ../elsewhere"},
+		{"should name a list without the own module", `{"ImportPath":"fmt","Standard":true}`, "the list holds no package of example.invalid/app"},
+		{"should name an empty list", ``, "the list holds no package of example.invalid/app"},
+	}
+
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			pkgs, err := decodeList(strings.NewReader(c.stream))
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			found := violations(pkgs, own, nil)
+			if !containsLine(found, c.want) {
+				t.Errorf("violations = %q, want %q among them", found, c.want)
+			}
+		})
+	}
+
+	clean := `{"ImportPath":"fmt","Standard":true}` + main
+	pkgs, err := decodeList(strings.NewReader(clean))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if found := violations(pkgs, own, nil); len(found) > 0 {
+		t.Errorf("violations of a clean list = %q, want none", found)
+	}
+}
+
+func TestFenceHoldsAnAllowedModuleToItsVersion(t *testing.T) {
+	const own = "example.invalid/app"
+	main := `{"ImportPath":"example.invalid/app/cmd/app","Module":{"Path":"example.invalid/app"}}`
+	allowed := map[string]Rule{"example.invalid/packer": Exactly("v1.1.0")}
+
+	cases := []struct {
+		name   string
+		stream string
+		want   []string
+	}{
+		{"should pass the allowed module at its version", `{"ImportPath":"example.invalid/packer/zstd","Module":{"Path":"example.invalid/packer","Version":"v1.1.0"}}` + main, nil},
+		{"should name the allowed module at another version", `{"ImportPath":"example.invalid/packer/zstd","Module":{"Path":"example.invalid/packer","Version":"v1.0.0"}}` + main, []string{"example.invalid/packer/zstd is from example.invalid/packer v1.0.0, not v1.1.0"}},
+		{"should name the allowed module replaced", `{"ImportPath":"example.invalid/packer/zstd","Module":{"Path":"example.invalid/packer","Version":"v1.1.0","Replace":{"Path":"../packer"}}}` + main, []string{"example.invalid/packer/zstd is replaced by ../packer"}},
+		{"should name a lookalike of the allowed module", `{"ImportPath":"example.invalid/packer2","Module":{"Path":"example.invalid/packer2","Version":"v1.1.0"}}` + main, []string{"example.invalid/packer2 is from example.invalid/packer2"}},
+	}
+
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			pkgs, err := decodeList(strings.NewReader(c.stream))
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			if found := violations(pkgs, own, allowed); !slices.Equal(found, c.want) {
+				t.Errorf("violations = %q, want %q", found, c.want)
+			}
+		})
+	}
+}
+
+func TestFenceRefusesWhatAnAllowedModulePullsIn(t *testing.T) {
+	const own = "example.invalid/app"
+	main := `{"ImportPath":"example.invalid/app/cmd/app","Module":{"Path":"example.invalid/app"}}`
+	allowed := map[string]Rule{"example.invalid/packer": Exactly("v1.1.0")}
+	stream := `{"ImportPath":"example.invalid/packer/zstd","Module":{"Path":"example.invalid/packer","Version":"v1.1.0"}}` +
+		`{"ImportPath":"example.invalid/bits/huff","Module":{"Path":"example.invalid/bits","Version":"v0.3.0"}}` + main
+
+	t.Run("should name the module an allowed one pulls in, and only that one", func(t *testing.T) {
+		found, err := Judge(strings.NewReader(stream), own, allowed)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if want := []string{"example.invalid/bits/huff is from example.invalid/bits"}; !slices.Equal(found, want) {
+			t.Errorf("violations = %q, want %q", found, want)
+		}
+	})
+
+	t.Run("should pass it once it is allowed too", func(t *testing.T) {
+		allowed := map[string]Rule{"example.invalid/packer": Exactly("v1.1.0"), "example.invalid/bits": Exactly("v0.3.0")}
+		found, err := Judge(strings.NewReader(stream), own, allowed)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(found) > 0 {
+			t.Errorf("violations = %q, want none", found)
+		}
+	})
+}
+
+func TestFenceAdmitsAnyReleaseOfAModuleSoRuled(t *testing.T) {
+	const own = "example.invalid/app"
+	main := `{"ImportPath":"example.invalid/app/cmd/app","Module":{"Path":"example.invalid/app"}}`
+	allowed := map[string]Rule{"example.invalid/core": AnyRelease()}
+	at := func(version string) string {
+		return `{"ImportPath":"example.invalid/core/json","Module":{"Path":"example.invalid/core","Version":"` + version + `"}}` + main
+	}
+
+	cases := []struct {
+		name    string
+		version string
+		want    []string
+	}{
+		{"should pass a release", "v0.1.0", nil},
+		{"should pass a later release", "v12.30.4", nil},
+		{"should name a pseudo-version", "v0.1.1-0.20261130101500-3d87f66a1b2c", []string{"example.invalid/core/json is from example.invalid/core v0.1.1-0.20261130101500-3d87f66a1b2c, not a release"}},
+		{"should name a prerelease", "v0.2.0-rc.1", []string{"example.invalid/core/json is from example.invalid/core v0.2.0-rc.1, not a release"}},
+		{"should name a build suffix", "v0.2.0+incompatible", []string{"example.invalid/core/json is from example.invalid/core v0.2.0+incompatible, not a release"}},
+		{"should name a version with a leading zero", "v0.01.0", []string{"example.invalid/core/json is from example.invalid/core v0.01.0, not a release"}},
+	}
+
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			found, err := Judge(strings.NewReader(at(c.version)), own, allowed)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !slices.Equal(found, c.want) {
+				t.Errorf("violations = %q, want %q", found, c.want)
+			}
+		})
+	}
+}
+
+func TestJudge(t *testing.T) {
+	t.Run("should refuse a stream it can't read", func(t *testing.T) {
+		if found, err := Judge(strings.NewReader(`{"ImportPath":`), "example.invalid/app", nil); err == nil {
+			t.Errorf("judged a stream cut short, with violations %q", found)
+		}
+	})
+}
+
+func TestFenceFailsWhenGoListFails(t *testing.T) {
+	fake := filepath.Join(t.TempDir(), "go")
+	script := "#!/bin/sh\necho '{\"ImportPath\":\"example.invalid/app/cmd/app\",\"Module\":{\"Path\":\"example.invalid/app\"}}'\nexit 1\n"
+	if err := os.WriteFile(fake, []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := listDeps(fake, t.TempDir(), "./cmd/app", linuxRelease, nil); err == nil {
+		t.Error("listDeps took the output of a go list that exited 1")
+	}
+}
+
+func TestFenceRefusesOutputItCannotRead(t *testing.T) {
+	stream := `{"ImportPath":"example.invalid/app/cmd/app","Module":{"Path":"example.invalid/app"}}{"ImportPath":`
+	if _, err := decodeList(strings.NewReader(stream)); err == nil {
+		t.Error("decodeList took a list cut short")
+	}
+}
+
+const fixtureGoMod = "module example.invalid/app\n\ngo 1.27\n"
+
+const cleanMain = `package main
+
+import (
+	"fmt"
+
+	"example.invalid/app/internal/greet"
+)
+
+func main() { fmt.Println(greet.Name()) }
+`
+
+func TestFenceControls(t *testing.T) {
+	proxy := fixtureProxy(t)
+	greet := "package greet\n\nfunc Name() string { return \"Marlowe\" }\n"
+
+	t.Run("should pass the clean binary", func(t *testing.T) {
+		dir, env := fixtureModule(t, proxy, map[string]string{
+			"go.mod":                  fixtureGoMod,
+			"cmd/app/main.go":         cleanMain,
+			"internal/greet/greet.go": greet,
+		}, true)
+
+		assertFence(t, dir, env, nil)
+	})
+
+	t.Run("should stay green with a dev tool and a test-only helper", func(t *testing.T) {
+		dir, env := fixtureModule(t, proxy, map[string]string{
+			"go.mod":                  fixtureGoMod + "\ntool example.invalid/devtool/cmd/devtool\n",
+			"cmd/app/main.go":         cleanMain,
+			"cmd/app/main_test.go":    "package main\n\nimport (\n\t\"testing\"\n\n\t\"example.invalid/helper\"\n)\n\nfunc TestName(t *testing.T) { _ = helper.Name() }\n",
+			"internal/greet/greet.go": greet,
+		}, true)
+
+		goMod, err := os.ReadFile(filepath.Join(dir, "go.mod"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, required := range []string{"example.invalid/devtool v1.0.0", "example.invalid/helper v1.0.0"} {
+			if !strings.Contains(string(goMod), required) {
+				t.Fatalf("go.mod does not require %s, so this control proves nothing:\n%s", required, goMod)
+			}
+		}
+
+		assertFence(t, dir, env, nil)
+	})
+
+	t.Run("should turn red on a production import of an external package", func(t *testing.T) {
+		dir, env := fixtureModule(t, proxy, map[string]string{
+			"go.mod":          fixtureGoMod,
+			"cmd/app/main.go": "package main\n\nimport \"example.invalid/helper\"\n\nfunc main() { println(helper.Name()) }\n",
+		}, true)
+
+		assertFence(t, dir, env, nil, "example.invalid/helper is from example.invalid/helper")
+	})
+
+	t.Run("should turn red on lookalikes of the module path", func(t *testing.T) {
+		dir, env := fixtureModule(t, proxy, map[string]string{
+			"go.mod":          fixtureGoMod,
+			"cmd/app/main.go": "package main\n\nimport (\n\t\"example.invalid/app/extra\"\n\t\"example.invalid/apple\"\n)\n\nfunc main() { println(extra.Name(), apple.Name()) }\n",
+		}, true)
+
+		assertFence(t, dir, env, nil,
+			"example.invalid/app/extra is from example.invalid/app/extra",
+			"example.invalid/apple is from example.invalid/apple")
+	})
+
+	t.Run("should turn red on a replace to a local directory", func(t *testing.T) {
+		dir, env := fixtureModule(t, proxy, map[string]string{
+			"go.mod":           fixtureGoMod + "\nrequire example.invalid/helper v1.0.0\n\nreplace example.invalid/helper => ./helper\n",
+			"cmd/app/main.go":  "package main\n\nimport \"example.invalid/helper\"\n\nfunc main() { println(helper.Name()) }\n",
+			"helper/go.mod":    "module example.invalid/helper\n\ngo 1.27\n",
+			"helper/helper.go": "package helper\n\nfunc Name() string { return \"Juniper\" }\n",
+		}, true)
+
+		assertFence(t, dir, env, nil, "example.invalid/helper is from example.invalid/helper")
+	})
+
+	t.Run("should let the release target and flags win over the caller's environment", func(t *testing.T) {
+		dir, env := fixtureModule(t, proxy, map[string]string{
+			"go.mod":                  fixtureGoMod,
+			"cmd/app/main.go":         cleanMain,
+			"cmd/app/release.go":      "//go:build linux && amd64 && !cgo && !sneaky\n\npackage main\n\nimport \"example.invalid/helper\"\n\nvar _ = helper.Name()\n",
+			"internal/greet/greet.go": greet,
+		}, true)
+
+		elsewhere := filepath.Join(t.TempDir(), "go.work")
+		writeFile(t, elsewhere, "go 1.27\n")
+		t.Setenv("CGO_ENABLED", "1")
+		t.Setenv("GOOS", "windows")
+		t.Setenv("GOARCH", "arm64")
+		t.Setenv("GOFLAGS", "-tags=sneaky")
+		t.Setenv("GOWORK", elsewhere)
+
+		assertFence(t, dir, env, nil, "example.invalid/helper is from example.invalid/helper")
+	})
+
+	packing := "package main\n\nimport \"example.invalid/packer\"\n\nfunc main() { println(packer.Name()) }\n"
+
+	t.Run("should pass an allowed module at its version", func(t *testing.T) {
+		dir, env := fixtureModule(t, proxy, map[string]string{
+			"go.mod":          fixtureGoMod + "\nrequire example.invalid/packer v1.1.0\n",
+			"cmd/app/main.go": packing,
+		}, true)
+
+		assertFence(t, dir, env, map[string]Rule{"example.invalid/packer": Exactly("v1.1.0")})
+	})
+
+	t.Run("should turn red on an allowed module at another version", func(t *testing.T) {
+		dir, env := fixtureModule(t, proxy, map[string]string{
+			"go.mod":          fixtureGoMod + "\nrequire example.invalid/packer v1.0.0\n",
+			"cmd/app/main.go": packing,
+		}, true)
+
+		assertFence(t, dir, env, map[string]Rule{"example.invalid/packer": Exactly("v1.1.0")},
+			"example.invalid/packer is from example.invalid/packer v1.0.0, not v1.1.0")
+	})
+
+	t.Run("should turn red on an import go list cannot resolve", func(t *testing.T) {
+		dir, env := fixtureModule(t, proxy, map[string]string{
+			"go.mod":          fixtureGoMod,
+			"cmd/app/main.go": "package main\n\nimport \"example.invalid/missing\"\n\nfunc main() { println(missing.Name()) }\n",
+		}, false)
+
+		if found, err := Check(dir, "./cmd/app", linuxRelease, env, nil); err == nil {
+			t.Errorf("fence passed a binary go list cannot build, with violations %q", found)
+		}
+	})
+}
+
+func assertFence(t *testing.T, dir string, env []string, allowed map[string]Rule, want ...string) {
+	t.Helper()
+
+	found, err := Check(dir, "./cmd/app", linuxRelease, env, allowed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(found) != len(want) {
+		t.Fatalf("violations = %q, want %q", found, want)
+	}
+	for _, w := range want {
+		if !containsLine(found, w) {
+			t.Errorf("violations = %q, want %q among them", found, w)
+		}
+	}
+}
+
+func containsLine(lines []string, want string) bool {
+	for _, l := range lines {
+		if l == want {
+			return true
+		}
+	}
+
+	return false
+}
+
+// Modules come only from the fixture's proxy, so the controls run on a runner that can't reach the network.
+func fixtureModule(t *testing.T, proxy string, files map[string]string, tidy bool) (string, []string) {
+	t.Helper()
+
+	root := t.TempDir()
+	dir := filepath.Join(root, "app")
+	for name, content := range files {
+		writeFile(t, filepath.Join(dir, name), content)
+	}
+
+	env := []string{
+		"GOPROXY=file://" + filepath.ToSlash(proxy),
+		"GOSUMDB=off",
+		"GONOPROXY=",
+		"GONOSUMDB=",
+		"GOPRIVATE=",
+		"GOTOOLCHAIN=local",
+		"GOMODCACHE=" + filepath.Join(root, "modcache"),
+	}
+
+	if tidy {
+		cmd := exec.Command("go", "mod", "tidy")
+		cmd.Dir = dir
+		cmd.Env = append(append(os.Environ(), env...), "GOFLAGS=-modcacherw", "GOWORK=off")
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("go mod tidy: %v\n%s", err, out)
+		}
+	}
+
+	return dir, env
+}
+
+func fixtureProxy(t *testing.T) string {
+	t.Helper()
+
+	proxy := t.TempDir()
+	modules := map[string]map[string]string{
+		"example.invalid/helper": {
+			"helper.go": "package helper\n\nfunc Name() string { return \"Juniper\" }\n",
+		},
+		"example.invalid/devtool": {
+			"cmd/devtool/main.go": "package main\n\nfunc main() {}\n",
+		},
+		"example.invalid/app/extra": {
+			"extra.go": "package extra\n\nfunc Name() string { return \"Wren\" }\n",
+		},
+		"example.invalid/apple": {
+			"apple.go": "package apple\n\nfunc Name() string { return \"Wren\" }\n",
+		},
+		"example.invalid/packer": {
+			"packer.go": "package packer\n\nfunc Name() string { return \"Wren\" }\n",
+		},
+	}
+	versions := map[string][]string{"example.invalid/packer": {"v1.0.0", "v1.1.0"}}
+
+	for path, files := range modules {
+		goMod := "module " + path + "\n\ngo 1.27\n"
+		files["go.mod"] = goMod
+		at := filepath.Join(proxy, filepath.FromSlash(path), "@v")
+		published := versions[path]
+		if published == nil {
+			published = []string{"v1.0.0"}
+		}
+
+		for _, version := range published {
+			var archive bytes.Buffer
+			zw := zip.NewWriter(&archive)
+			for name, content := range files {
+				w, err := zw.Create(path + "@" + version + "/" + name)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if _, err := io.WriteString(w, content); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if err := zw.Close(); err != nil {
+				t.Fatal(err)
+			}
+
+			writeFile(t, filepath.Join(at, version+".info"), `{"Version":"`+version+`","Time":"2026-11-28T00:00:00Z"}`)
+			writeFile(t, filepath.Join(at, version+".mod"), goMod)
+			writeFile(t, filepath.Join(at, version+".zip"), archive.String())
+		}
+		writeFile(t, filepath.Join(at, "list"), strings.Join(published, "\n")+"\n")
+	}
+
+	return proxy
+}
+
+func writeFile(t *testing.T, path, content string) {
+	t.Helper()
+
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
