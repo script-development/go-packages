@@ -3,6 +3,7 @@ package main
 import (
 	"errors"
 	"go/ast"
+	"go/types"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -101,7 +102,7 @@ func TestCheckPathsListing(t *testing.T) {
 	})
 
 	t.Run("should fail when the lister lists nothing", func(t *testing.T) {
-		if err := checkPaths(set, listing()); err == nil || !strings.Contains(err.Error(), "named no package") {
+		if err := checkPaths(set, listing()); err == nil || !strings.Contains(err.Error(), "found no package") {
 			t.Errorf("checkPaths = %v, want an error for the empty list", err)
 		}
 	})
@@ -116,22 +117,148 @@ func TestCheckPathsListing(t *testing.T) {
 }
 
 func TestGoList(t *testing.T) {
+	t.Setenv("GOWORK", "off")
+
 	t.Run("should list the whole module from a directory inside it", func(t *testing.T) {
 		root, pkgs, err := goList(filepath.Join("testdata", "app", "internal", "config"))
 		if err != nil {
 			t.Fatal(err)
 		}
-		if filepath.Base(root) != "app" || !slices.Equal(pkgs, []string{"example.test/app/internal/config", "example.test/app/internal/store"}) {
-			t.Errorf("goList = %s, %q", root, pkgs)
+		want := []string{"example.test/app/internal/audition", "example.test/app/internal/config", "example.test/app/internal/store"}
+		if filepath.Base(root) != "app" || !slices.Equal(pkgs, want) {
+			t.Errorf("goList = %s, %q, want %q", root, pkgs, want)
 		}
 	})
 
 	t.Run("should fail outside any module", func(t *testing.T) {
-		t.Setenv("GOWORK", "off")
-		if _, pkgs, err := goList(t.TempDir()); err == nil {
+		if _, pkgs, err := goList(t.TempDir()); err == nil || !strings.Contains(err.Error(), "is in no module") {
+			t.Errorf("goList = %q, %v, want it to say the directory is in no module", pkgs, err)
+		}
+	})
+
+	t.Run("should fail the check on a module that holds no package", func(t *testing.T) {
+		root := module(t, map[string]string{"go.mod": "module example.test/bare\n\ngo 1.27\n", "doc/README.md": "nothing\n"})
+		set := rule(scope.Packages{"example.test/bare/doc"}, nil, "")
+		err := checkPaths(set, func(string) (string, []string, error) { return goList(root) })
+		if err == nil || !strings.Contains(err.Error(), "found no package") {
+			t.Errorf("checkPaths = %v, want an error for the empty walk", err)
+		}
+	})
+
+	t.Run("should fail on an unreadable directory", func(t *testing.T) {
+		root := module(t, map[string]string{"go.mod": "module example.test/locked\n\ngo 1.27\n", "a/a.go": "package a\n", "locked/l.go": "package locked\n"})
+		locked := filepath.Join(root, "locked")
+		if err := os.Chmod(locked, 0); err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { os.Chmod(locked, 0o755) })
+		if _, pkgs, err := goList(root); err == nil {
 			t.Errorf("goList = %q, want an error", pkgs)
 		}
 	})
+
+	t.Run("should fail on an unreadable Go file", func(t *testing.T) {
+		root := module(t, map[string]string{"go.mod": "module example.test/locked\n\ngo 1.27\n", "a/a.go": "package a\n"})
+		if err := os.Chmod(filepath.Join(root, "a", "a.go"), 0); err != nil {
+			t.Fatal(err)
+		}
+		if _, pkgs, err := goList(root); err == nil {
+			t.Errorf("goList = %q, want an error", pkgs)
+		}
+	})
+
+	t.Run("should fail on a root that isn't there", func(t *testing.T) {
+		if pkgs, err := walk(filepath.Join(t.TempDir(), "gone"), "example.test/gone", nil); err == nil {
+			t.Errorf("walk = %q, want an error", pkgs)
+		}
+	})
+}
+
+func TestWalk(t *testing.T) {
+	t.Setenv("GOWORK", "off")
+	const pkg = "package p\n"
+	root := module(t, map[string]string{
+		"go.mod":                        "module example.test/walk\n\ngo 1.27\n\nignore (\n\t./internal/skip\n\tgen\n)\n",
+		"internal/plain/p.go":           pkg,
+		"internal/tagged/p.go":          "//go:build audition\n\npackage p\n",
+		"internal/generator/p.go":       "//go:build ignore\n\npackage main\n",
+		"internal/onlytest/p_test.go":   "package p_test\n",
+		"internal/generated/p.go":       pkg,
+		"vendor/p.go":                   pkg,
+		"vendor/below/p.go":             pkg,
+		"internal/empty/README.md":      "no Go here\n",
+		"internal/underscore/_p.go":     pkg,
+		"internal/dotfile/.p.go":        pkg,
+		"internal/noclause/p.go":        "no package clause\n",
+		"internal/notgo/p.txt":          pkg,
+		"internal/testdata/inside/p.go": pkg,
+		"internal/_under/p.go":          pkg,
+		"internal/.dot/p.go":            pkg,
+		"nested/go.mod":                 "module example.test/nested\n\ngo 1.27\n",
+		"nested/p.go":                   pkg,
+		"internal/skip/p.go":            pkg,
+		"other/internal/skip/p.go":      pkg,
+		"tools/gen/p.go":                pkg,
+	})
+	if err := os.Symlink(filepath.Join(root, "internal", "tagged"), filepath.Join(root, "internal", "plain", "zlink")); err != nil {
+		t.Fatal(err)
+	}
+	_, pkgs, err := goList(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	listed := func(string) (string, []string, error) { return root, pkgs, nil }
+
+	cases := []struct {
+		name string
+		dir  string
+		pass bool
+	}{
+		{"should pass on a package", "internal/plain", true},
+		{"should pass on a package only a build tag admits", "internal/tagged", true},
+		{"should pass on a package only go:build ignore holds", "internal/generator", true},
+		{"should pass on a package of external tests only", "internal/onlytest", true},
+		{"should pass on a package whose name holds a bare ignore entry", "internal/generated", true},
+		{"should pass on the vendor directory itself", "vendor", true},
+		{"should pass on a package a ./ ignore entry names only below another directory", "other/internal/skip", true},
+		{"should fail on a directory with no Go files", "internal/empty", false},
+		{"should fail on a directory holding only an underscore file", "internal/underscore", false},
+		{"should fail on a directory holding only a dot file", "internal/dotfile", false},
+		{"should fail on a directory whose Go file declares no package", "internal/noclause", false},
+		{"should fail inside testdata", "internal/testdata/inside", false},
+		{"should fail inside an underscore directory", "internal/_under", false},
+		{"should fail inside a dot directory", "internal/.dot", false},
+		{"should fail inside a nested module", "nested", false},
+		{"should fail on a directory a ./ ignore entry names", "internal/skip", false},
+		{"should fail on a directory a bare ignore entry names", "tools/gen", false},
+		{"should fail below vendor", "vendor/below", false},
+		{"should fail through a symlinked directory", "internal/plain/zlink", false},
+		{"should fail on a directory whose package clause isn't in a .go file", "internal/notgo", false},
+	}
+
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			err := checkPaths(rule(scope.Packages{"example.test/walk/" + c.dir}, nil, ""), listed)
+			if c.pass && err != nil || !c.pass && err == nil {
+				t.Errorf("checkPaths = %v, want pass %v; walked %q", err, c.pass, pkgs)
+			}
+		})
+	}
+}
+
+func module(t *testing.T, files map[string]string) string {
+	root := t.TempDir()
+	for name, body := range files {
+		file := filepath.Join(root, filepath.FromSlash(name))
+		if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(file, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	return root
 }
 
 func TestContainment(t *testing.T) {
@@ -152,6 +279,17 @@ func TestContainment(t *testing.T) {
 	t.Run("should pass when every path names a package of the module, in view or not", func(t *testing.T) {
 		if out, err := run(os.Args[0], "-layers=false", allowed, "-transactions.allow=example.test/app/internal/store", "./internal/config"); err != nil {
 			t.Errorf("containment: %v\n%s", err, out)
+		}
+	})
+
+	t.Run("should pass on a package only a build tag admits, with the tag under go vet and without it standalone", func(t *testing.T) {
+		tagged := "-transactions.allow=example.test/app/internal/audition"
+		if out, err := run(os.Args[0], "-layers=false", allowed, tagged, "./..."); err != nil {
+			t.Errorf("containment: %v\n%s", err, out)
+		}
+		cache := []string{"GOCACHE=" + t.TempDir()}
+		if out, err := command(app, cache, "go", "vet", "-tags=audition", "-vettool="+os.Args[0], "-layers=false", allowed, tagged, "./..."); err != nil {
+			t.Errorf("go vet -tags=audition: %v\n%s", err, out)
 		}
 	})
 
@@ -192,28 +330,30 @@ func TestGuard(t *testing.T) {
 		return a
 	}
 
-	t.Run("should report the failure once, at the package clause, and still run the rule", func(t *testing.T) {
+	t.Run("should report the failure once, at a package clause and not a test main's, and still run the rule", func(t *testing.T) {
 		var runs int
 		a := guarded(&runs)
 		file := &ast.File{Package: 7, Name: ast.NewIdent("store")}
 		var found []analysis.Diagnostic
-		pass := &analysis.Pass{Files: []*ast.File{file}, Report: func(d analysis.Diagnostic) { found = append(found, d) }}
-		for range 2 {
-			if _, err := a.Run(pass); err != nil {
+		report := func(d analysis.Diagnostic) { found = append(found, d) }
+		testMain := &analysis.Pass{Pkg: types.NewPackage("example.test/app/internal/store.test", "main"), Files: []*ast.File{{Package: 3, Name: ast.NewIdent("main")}}, Report: report}
+		pass := &analysis.Pass{Pkg: types.NewPackage("example.test/app/internal/store", "store"), Files: []*ast.File{file}, Report: report}
+		for _, p := range []*analysis.Pass{testMain, pass, pass} {
+			if _, err := a.Run(p); err != nil {
 				t.Fatalf("Run = %v, want the failure as a diagnostic", err)
 			}
 		}
 		if len(found) != 1 || found[0].Pos != file.Package || !strings.Contains(found[0].Message, "go list broke") {
-			t.Errorf("diagnostics = %+v, want one at the package clause naming the lister's error", found)
+			t.Errorf("diagnostics = %+v, want one at the package clause naming the lister's error, none on the test main", found)
 		}
-		if runs != 2 {
-			t.Errorf("the rule ran %d times, want 2", runs)
+		if runs != 3 {
+			t.Errorf("the rule ran %d times, want 3", runs)
 		}
 	})
 
 	t.Run("should return the failure for a package with no files", func(t *testing.T) {
 		var runs int
-		if _, err := guarded(&runs).Run(&analysis.Pass{}); err == nil || !strings.Contains(err.Error(), "go list broke") {
+		if _, err := guarded(&runs).Run(&analysis.Pass{Pkg: types.NewPackage("example.test/app/internal/store", "store")}); err == nil || !strings.Contains(err.Error(), "go list broke") {
 			t.Errorf("Run = %v, want the lister's error", err)
 		}
 	})
