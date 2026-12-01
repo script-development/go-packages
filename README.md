@@ -105,6 +105,39 @@ A `Policy` turns a stricter behaviour on for one Input, and the zero `Policy` is
 - `PlainText` refuses any character of Unicode's categories C, Zl and Zp in a field with the `string` rule, as `not_regex:/[\p{C}\p{Zl}\p{Zp}]/u` after its rules does in `plain.json`. Go's Unicode is 17.0.0 where PCRE2 10.42's is 14.0.0, so a character assigned since, such as U+1F6DC, is unassigned (`Cn`) to PHP and allowed here. It changes `entries/sample label true`, `entries/sample label false`, `entries/sample label list of 129`, `entries/sample label object`, `entries/sample label nul inside`, `entries/sample group true`, `entries/sample group object`, `entries/sample bay false`, `entries/sample bay empty list`, `entries/sample bay list`, `entries/sample bay list of 65`, `entries/sample bay object`, `entries/sample readings item label holding an object`, `entries/json raw DEL in a string`, `entries/json raw U+2028 in a string`, `entries/every sample error` and `entries/every probe error`.
 - `KnownFields` refuses each key, at any depth, that the Input type declares in none of its rule sets, whatever it holds, null and empty included, with "The x field must be missing.", as `missing` on that key after the declared rules does in `known.json`. It changes `entries/sample readings item list`, `entries/sample readings item with extra fields`, `entries/probe readings unvalidated items`, `entries/probe mark list`, `entries/probe mark extra field`, `entries/json true`, `entries/json number`, `entries/json float`, `entries/json string`, `entries/json list`, `entries/json list of strings`, `entries/json deep but valid`, `entries/json depth 511 echoed`, `entries/keys at the bound`, `entries/nested keys within the bound`, `crates/body list` and `crates/body other fields`.
 
+## throttle
+
+`throttle` limits requests per minute as Laravel 13's `throttle:N,1` does, in memory, for one process. One `Limiter` serves the whole app, and `PerMinute(n)` guards a route with it. The counter is keyed by the signed-in user's id, else by the client IP, never by the route, so the routes share each client's counter and each compares it with its own limit: after 10 calls, a route of 10 refuses while a route of 60 passes. A refused request isn't counted. A window starts at the first counted request and ends at that request's whole second plus 60 seconds, as Laravel's file and database cache stores end it, so `Retry-After` is never below 1.
+
+An answer that passes carries `X-RateLimit-Limit` and `X-RateLimit-Remaining`. A refusal is a 429 with `{"message": "Too Many Attempts."}` in Laravel's bytes, `X-RateLimit-Limit`, `X-RateLimit-Remaining`, `Retry-After`, and also `X-RateLimit-Reset`, the Unix time the window ends, as Laravel sends it. `testdata/throttle.json` was recorded through the HTTP kernel of Laravel 13.43.0 on PHP 8.5.12 with the file cache store, by `throttle/testdata/recorder`. To record again, install its `composer.json` in a copy of its directory and run `php record.php <fixture>` there.
+
+The app says who the client is. `ClientIP` is required: it reads the header the app's edge proxy overwrites on every request, never the leftmost `X-Forwarded-For`, which a client writes. `User` returns the signed-in user's id; without it every request is a guest. A `session.From` is nil when no `Around` wraps the request, so the session has to be loaded outside the throttle for a user to be counted by id:
+
+```go
+limiter, err := throttle.New(ctx, throttle.Options{
+	User: func(r *http.Request) (string, bool) {
+		if s := session.From(r); s != nil {
+			id, ok := s.UserID()
+			return strconv.FormatInt(id, 10), ok
+		}
+		return "", false
+	},
+	ClientIP: func(r *http.Request) string {
+		if ip := r.Header.Get("X-Real-IP"); ip != "" {
+			return ip
+		}
+		host, _, _ := net.SplitHostPort(r.RemoteAddr)
+		return host
+	},
+})
+```
+
+The app decides whether authentication runs outside the throttle or inside it. Put it outside, as Laravel does: its `auth` runs first whatever order a route declares, so a guest it refuses isn't counted, as in `requireUser(limiter.PerMinute(10)(h))`. With `limiter.PerMinute(10)(requireUser(h))`, each refused guest counts against its IP.
+
+The counters expire on a timer until `ctx` is done, with or without traffic: a client that never returns is dropped within about two minutes. Memory follows the distinct keys counted in the last two minutes, with no bound of its own, and the app's `ClientIP` decides how far one client can spread itself over keys. `X-RateLimit-Remaining` is the count right after the request's own, where Laravel reads it once the handler has run, so it can miss what concurrent requests counted meanwhile.
+
+Not ported: a route's domain in the key (routes on different hosts share a client's counter), named limiters, the `N|M` guest and user limits, windows other than a minute, a limit below 1 (`PerMinute` panics; Laravel's `throttle:0` lets one request a window through), and the headers of throttles stacked on one route: each counts the request, as Laravel's do, and the inner one's headers win, where Laravel keeps the smaller `Remaining`. Guard a route with one throttle.
+
 ## Versions
 
 Releases are tags on `main`, `vX.Y.Z` for the root module and `analyzers/vX.Y.Z` for the analyzers. Depend on a tagged version, never on a pseudo-version or through a `replace`. To change this module and an app together, use a local `go.work`, which `.gitignore` keeps out of the repo.
