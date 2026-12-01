@@ -19,8 +19,9 @@ import (
 // lister returns the root of the main module of dir and the import paths of all its packages.
 type lister func(dir string) (root string, pkgs []string, err error)
 
-// guard makes the first rule to run in a process fail when checkPaths does. Under go vet each
-// package runs in its own process, so each of them checks.
+// guard has the first rule to run in a process report checkPaths' failure. Under go vet each
+// package runs in its own process, so each of them checks. It is a diagnostic, not an error,
+// because go vet caches a package whose analysis returned an error as if it had passed.
 func guard(analyzers []*analysis.Analyzer, list lister) {
 	var once sync.Once
 	for _, a := range analyzers {
@@ -29,7 +30,10 @@ func guard(analyzers []*analysis.Analyzer, list lister) {
 			var err error
 			once.Do(func() { err = checkPaths(analyzers, list) })
 			if err != nil {
-				return nil, err
+				if len(pass.Files) == 0 {
+					return nil, err
+				}
+				pass.Reportf(pass.Files[0].Package, "%v", err)
 			}
 
 			return run(pass)

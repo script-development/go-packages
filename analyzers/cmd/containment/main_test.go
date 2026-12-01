@@ -2,6 +2,7 @@ package main
 
 import (
 	"errors"
+	"go/ast"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -147,12 +148,7 @@ func TestContainment(t *testing.T) {
 	)
 
 	run := func(name string, args ...string) (string, error) {
-		cmd := exec.Command(name, args...)
-		cmd.Dir = app
-		cmd.Env = append(os.Environ(), asCommand+"=1", "GOWORK=off")
-		out, err := cmd.CombinedOutput()
-
-		return string(out), err
+		return command(app, nil, name, args...)
 	}
 
 	t.Run("should pass when every path names a package of the module, in view or not", func(t *testing.T) {
@@ -168,10 +164,59 @@ func TestContainment(t *testing.T) {
 		}
 	})
 
-	t.Run("should fail under go vet -vettool too", func(t *testing.T) {
-		out, err := run("go", "vet", "-vettool="+os.Args[0], "-layers=false", allowed, typo, "./...")
-		if err == nil || !strings.Contains(out, want) {
-			t.Errorf("go vet: %v\n%s\nwant a failure holding %q", err, out, want)
+	t.Run("should fail under go vet -vettool, and again from its cache", func(t *testing.T) {
+		cache := []string{"GOCACHE=" + t.TempDir()}
+		for _, round := range []string{"cold", "cached"} {
+			out, err := command(app, cache, "go", "vet", "-vettool="+os.Args[0], "-layers=false", allowed, typo, "./...")
+			if err == nil || !strings.Contains(out, want) {
+				t.Errorf("go vet, %s: %v\n%s\nwant a failure holding %q", round, err, out, want)
+			}
+		}
+	})
+}
+
+func command(dir string, env []string, name string, args ...string) (string, error) {
+	cmd := exec.Command(name, args...)
+	cmd.Dir = dir
+	cmd.Env = append(append(os.Environ(), asCommand+"=1", "GOWORK=off"), env...)
+	out, err := cmd.CombinedOutput()
+
+	return string(out), err
+}
+
+func TestGuard(t *testing.T) {
+	failing := func(string) (string, []string, error) { return "", nil, errors.New("go list broke") }
+	guarded := func(runs *int) *analysis.Analyzer {
+		a := rule(scope.Packages{"example.test/app/internal/store"}, nil, "")[0]
+		a.Run = func(*analysis.Pass) (any, error) { *runs++; return nil, nil }
+		guard([]*analysis.Analyzer{a}, failing)
+
+		return a
+	}
+
+	t.Run("should report the failure once, at the package clause, and still run the rule", func(t *testing.T) {
+		var runs int
+		a := guarded(&runs)
+		file := &ast.File{Package: 7, Name: ast.NewIdent("store")}
+		var found []analysis.Diagnostic
+		pass := &analysis.Pass{Files: []*ast.File{file}, Report: func(d analysis.Diagnostic) { found = append(found, d) }}
+		for range 2 {
+			if _, err := a.Run(pass); err != nil {
+				t.Fatalf("Run = %v, want the failure as a diagnostic", err)
+			}
+		}
+		if len(found) != 1 || found[0].Pos != file.Package || !strings.Contains(found[0].Message, "go list broke") {
+			t.Errorf("diagnostics = %+v, want one at the package clause naming the lister's error", found)
+		}
+		if runs != 2 {
+			t.Errorf("the rule ran %d times, want 2", runs)
+		}
+	})
+
+	t.Run("should return the failure for a package with no files", func(t *testing.T) {
+		var runs int
+		if _, err := guarded(&runs).Run(&analysis.Pass{}); err == nil || !strings.Contains(err.Error(), "go list broke") {
+			t.Errorf("Run = %v, want the lister's error", err)
 		}
 	})
 }
