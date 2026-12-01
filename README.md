@@ -6,26 +6,37 @@ The module `github.com/script-development/go-packages` uses the standard library
 
 ## The analyzers
 
-`github.com/script-development/go-packages/analyzers` is a second module, requiring `golang.org/x/tools` alone. An app runs it from its gate and never links it into a binary. It holds six `go/analysis` analyzers:
+`github.com/script-development/go-packages/analyzers` is a second module, requiring `golang.org/x/tools` alone. An app runs it from its gate and never links it into a binary. It holds these `go/analysis` analyzers:
 
 | Analyzer | Reports | Its flags |
 |---|---|---|
 | `layers` | a package the layer table doesn't place, and an import of the module's own packages that its layer may not make | `-layers.table`: a JSON file with `module`, each package's layer under `packages`, and under `may` the other layers each layer may import. A package is named relative to `module`, or by its full import path when it is outside the module: an import of such a package, standard ones included, is judged as one of the module's own, and an import of one not placed is free. A name without a domain places both the module's package at that path and the outside package with it, so place the module's own package under a name that isn't a standard one |
 | `environment` | `os.Getenv` and `os.LookupEnv` outside the listed packages, test files aside | `-environment.allow`: comma-separated import paths |
 | `httptimeouts` | an `http.Client` without a positive `Timeout`, made on its own, in an array or slice, or as a type defined over one, and every use of the default client | |
-| `transactions` | `database/sql`'s `Begin` and `BeginTx` outside the listed packages, test files aside | `-transactions.allow`: comma-separated import paths |
+| `transactions` | `database/sql`'s `Begin` and `BeginTx`, called on a `*sql.DB` or `*sql.Conn` or through an interface one satisfies, outside the listed packages, test files aside | `-transactions.allow`: comma-separated import paths |
 | `printing` | `print`, `println`, `fmt.Print*`, `log.Print*`, `log.Fatal*`, `log.Panic*`, and `fmt.Fprint*` to `os.Stdout` or `os.Stderr`, converted or not, or held as a value, outside package `main` and test files. A writer held in a variable or a field, or passed in, isn't followed | |
 | `subtests` | a `(*testing.T).Run` whose name doesn't start with `should `, or can't be read, as when `Run` is held as a value | |
+| `actionshape` | an exported struct in the listed packages that isn't an action: one exported method, `Execute(ctx context.Context, in)`, and a `NewX` function returning it. Test files aside | `-actionshape.packages`: comma-separated import paths, each covering its subpackages too. Required |
+| `intenum` | in the listed packages, an enum (a type with constants of its own) that isn't an integer, and an enum constant whose value is left to the line above or computed from `iota`. Generated and test files aside | `-intenum.packages`: comma-separated import paths, each covering its subpackages too. Required |
+| `rawsql` | SQL run on a `database/sql` handle (`Exec*`, `Query*`, `Prepare*`, `Raw`, `Driver`), or through an interface a handle satisfies, outside the listed packages. Generated and test files aside. `Begin` and `BeginTx` are left to `transactions` | `-rawsql.allow`: comma-separated import paths, subpackages not included. Required |
+| `txonly` | a write query given anything but a `*sql.Tx`, held as a value, or called outside the listed packages, and the queries type built without its constructor. A write query is a function of the write package that takes its `DBTX` | `-txonly.package`: the write package's import path, subpackages not included. Required. `-txonly.allow`: comma-separated import paths of the packages that may call write queries, subpackages not included. Required. `-txonly.dbtx`, `-txonly.queries`, `-txonly.new`: the names sqlc gives the interface, the queries type and its constructor, if the package uses others (`DBTX`, `Queries`, `New`) |
 
-`cmd/containment` runs all six, as `go tool`, `go run …@version` or `go vet -vettool`, on the packages it is given:
+`cmd/containment` runs them all, as `go tool`, `go run …@version` or `go vet -vettool`, on the packages it is given:
 
 ```sh
 go run github.com/script-development/go-packages/analyzers/cmd/containment@vX.Y.Z \
   -layers.table=layers.json -environment.allow=example.test/app/internal/config \
-  -transactions.allow=example.test/app/internal/service ./...
+  -transactions.allow=example.test/app/internal/vault \
+  -actionshape.packages=example.test/app/internal/usecase -intenum.packages=example.test/app/internal \
+  -rawsql.allow=example.test/app/internal/vault -txonly.package=example.test/app/internal/ledger/writes \
+  -txonly.allow=example.test/app/internal/vault ./...
 ```
 
+A rule whose required setting is empty fails the run and names the setting. A rule an app doesn't use is turned off by its name, as `-txonly=false`.
+
 A run fails when a path in a setting, such as `-environment.allow`, names no package of the main module of the directory it runs in. That is the whole module, not only the packages given, and whatever the build settings: a package is a directory holding a `.go` file that declares one, build constraints aside, outside `testdata`, directories starting with `.` or `_`, what is below `vendor`, nested modules and `go.mod`'s `ignore` directives. A directory that can't be read fails the run. Under `go vet -vettool` each package is a run of its own, and each fails. But vet caches each package on its own inputs, so a named package deleted while no other package changes can replay a cached pass: a gate runs `containment` standalone.
+
+`transactions` and `txonly` hold two invariants. `transactions` says where a transaction may begin. `txonly` says what a write query may run on, only a `*sql.Tx`, and where it may be called from. Code can begin its transaction in the right place and still hand a write query the `*sql.DB`: only `txonly` reports that.
 
 `analyzers/fence` lists what a binary's release build links, with `go list -deps`, and names every package that is neither standard, the app's own, nor from a module the app allows at a version its rule admits. A module that an allowed one pulls in must be allowed too. It lists under the release build's settings, which win over the extra `env` it is given, and which must set `CGO_ENABLED` to `0` or `1` and set `GOWORK`: left unset, those two depend on the machine's C compiler and on a `go.work` above the module. Neither `env`, nor the caller's environment, nor a `go env -w` file may change the build graph: `env` naming `GOFLAGS`, `GOOS`, `GOARCH` or another such variable is refused, and the others are dropped. A `GOPROXY` or `GOPRIVATE` set with `go env -w` is dropped with them, so pass one the build needs in `env`.
 

@@ -277,24 +277,24 @@ func TestContainment(t *testing.T) {
 	}
 
 	t.Run("should pass when every path names a package of the module, in view or not", func(t *testing.T) {
-		if out, err := run(os.Args[0], "-layers=false", allowed, "-transactions.allow=example.test/app/internal/store", "./internal/config"); err != nil {
+		if out, err := run(os.Args[0], "-layers=false", "-actionshape=false", "-intenum=false", "-rawsql=false", "-txonly=false", allowed, "-transactions.allow=example.test/app/internal/store", "./internal/config"); err != nil {
 			t.Errorf("containment: %v\n%s", err, out)
 		}
 	})
 
 	t.Run("should pass on a package only a build tag admits, with the tag under go vet and without it standalone", func(t *testing.T) {
 		tagged := "-transactions.allow=example.test/app/internal/audition"
-		if out, err := run(os.Args[0], "-layers=false", allowed, tagged, "./..."); err != nil {
+		if out, err := run(os.Args[0], "-layers=false", "-actionshape=false", "-intenum=false", "-rawsql=false", "-txonly=false", allowed, tagged, "./..."); err != nil {
 			t.Errorf("containment: %v\n%s", err, out)
 		}
 		cache := []string{"GOCACHE=" + t.TempDir()}
-		if out, err := command(app, cache, "go", "vet", "-tags=audition", "-vettool="+os.Args[0], "-layers=false", allowed, tagged, "./..."); err != nil {
+		if out, err := command(app, cache, "go", "vet", "-tags=audition", "-vettool="+os.Args[0], "-layers=false", "-actionshape=false", "-intenum=false", "-rawsql=false", "-txonly=false", allowed, tagged, "./..."); err != nil {
 			t.Errorf("go vet -tags=audition: %v\n%s", err, out)
 		}
 	})
 
 	t.Run("should fail and name the flag and the path that match no package", func(t *testing.T) {
-		out, err := run(os.Args[0], "-layers=false", allowed, typo, "./...")
+		out, err := run(os.Args[0], "-layers=false", "-actionshape=false", "-intenum=false", "-rawsql=false", "-txonly=false", allowed, typo, "./...")
 		if err == nil || !strings.Contains(out, want) {
 			t.Errorf("containment: %v\n%s\nwant a failure holding %q", err, out, want)
 		}
@@ -303,7 +303,7 @@ func TestContainment(t *testing.T) {
 	t.Run("should fail under go vet -vettool, and again from its cache", func(t *testing.T) {
 		cache := []string{"GOCACHE=" + t.TempDir()}
 		for _, round := range []string{"cold", "cached"} {
-			out, err := command(app, cache, "go", "vet", "-vettool="+os.Args[0], "-layers=false", allowed, typo, "./...")
+			out, err := command(app, cache, "go", "vet", "-vettool="+os.Args[0], "-layers=false", "-actionshape=false", "-intenum=false", "-rawsql=false", "-txonly=false", allowed, typo, "./...")
 			if err == nil || !strings.Contains(out, want) {
 				t.Errorf("go vet, %s: %v\n%s\nwant a failure holding %q", round, err, out, want)
 			}
