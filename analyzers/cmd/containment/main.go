@@ -1,7 +1,6 @@
 // Command containment runs the six rules on the packages it is given. Each rule's settings are its
 // flags: -layers.table names the layer table, and -environment.allow and -transactions.allow list
-// packages. A run fails when a path in a setting names no package of the main module of the
-// directory it runs in. An app runs it from its gate, as a tool or with go run, or as go vet -vettool.
+// packages. An app runs it from its gate, as a tool or with go run, or as go vet -vettool.
 package main
 
 import (

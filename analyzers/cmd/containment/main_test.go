@@ -25,7 +25,6 @@ func TestMain(m *testing.M) {
 	os.Exit(m.Run())
 }
 
-// tree stands in for a setting whose paths cover their subpackages.
 type tree []string
 
 func (t *tree) String() string     { return strings.Join(*t, ",") }
@@ -33,7 +32,6 @@ func (t *tree) Set(v string) error { *t = strings.Split(v, ","); return nil }
 func (t *tree) Paths() []string    { return *t }
 func (t *tree) Subtrees() bool     { return true }
 
-// single stands in for a setting of one path.
 type single string
 
 func (s *single) String() string     { return string(*s) }
