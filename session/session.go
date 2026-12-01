@@ -259,6 +259,24 @@ func (w *saving) Write(b []byte) (int, error) {
 	return w.ResponseWriter.Write(b)
 }
 
+func (m *Manager) CookieName() string {
+	return m.cookieName
+}
+
+// XSRFToken is the XSRF-TOKEN cookie Laravel sets beside the session's: the request's XSRFCookie,
+// under the session cookie's attributes but readable by scripts. It is nil when no Around wraps the
+// request.
+func (m *Manager) XSRFToken(r *http.Request) *http.Cookie {
+	s := From(r)
+	if s == nil {
+		return nil
+	}
+	c := m.cookieFor(r, s.XSRFCookie())
+	c.Name, c.HttpOnly = "XSRF-TOKEN", false
+
+	return c
+}
+
 func (m *Manager) cookieFor(r *http.Request, value string) *http.Cookie {
 	return &http.Cookie{
 		Name:     m.cookieName,

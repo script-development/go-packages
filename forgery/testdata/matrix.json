@@ -1,0 +1,1884 @@
+{
+    "rows": [
+        {
+            "name": "no token, same-origin, same Origin",
+            "headers": {
+                "Sec-Fetch-Site": "same-origin",
+                "Origin": "http://app.example.test"
+            },
+            "status": 200,
+            "response_type": "application/json",
+            "response": "{\"passed\":true}",
+            "xsrf_cookie": {
+                "max_age": 7200,
+                "path": "/",
+                "domain": null,
+                "secure": false,
+                "http_only": false,
+                "same_site": "lax",
+                "partitioned": false,
+                "raw": false
+            }
+        },
+        {
+            "name": "no token, same-origin, other Origin",
+            "headers": {
+                "Sec-Fetch-Site": "same-origin",
+                "Origin": "http://other.example.test"
+            },
+            "status": 200,
+            "response_type": "application/json",
+            "response": "{\"passed\":true}",
+            "xsrf_cookie": {
+                "max_age": 7200,
+                "path": "/",
+                "domain": null,
+                "secure": false,
+                "http_only": false,
+                "same_site": "lax",
+                "partitioned": false,
+                "raw": false
+            }
+        },
+        {
+            "name": "no token, same-origin, no Origin",
+            "headers": {
+                "Sec-Fetch-Site": "same-origin"
+            },
+            "status": 200,
+            "response_type": "application/json",
+            "response": "{\"passed\":true}",
+            "xsrf_cookie": {
+                "max_age": 7200,
+                "path": "/",
+                "domain": null,
+                "secure": false,
+                "http_only": false,
+                "same_site": "lax",
+                "partitioned": false,
+                "raw": false
+            }
+        },
+        {
+            "name": "no token, same-site, same Origin",
+            "headers": {
+                "Sec-Fetch-Site": "same-site",
+                "Origin": "http://app.example.test"
+            },
+            "status": 419,
+            "response_type": "application/json",
+            "response": "{\n    \"message\": \"CSRF token mismatch.\"\n}",
+            "xsrf_cookie": null
+        },
+        {
+            "name": "no token, same-site, other Origin",
+            "headers": {
+                "Sec-Fetch-Site": "same-site",
+                "Origin": "http://other.example.test"
+            },
+            "status": 419,
+            "response_type": "application/json",
+            "response": "{\n    \"message\": \"CSRF token mismatch.\"\n}",
+            "xsrf_cookie": null
+        },
+        {
+            "name": "no token, same-site, no Origin",
+            "headers": {
+                "Sec-Fetch-Site": "same-site"
+            },
+            "status": 419,
+            "response_type": "application/json",
+            "response": "{\n    \"message\": \"CSRF token mismatch.\"\n}",
+            "xsrf_cookie": null
+        },
+        {
+            "name": "no token, cross-site, same Origin",
+            "headers": {
+                "Sec-Fetch-Site": "cross-site",
+                "Origin": "http://app.example.test"
+            },
+            "status": 419,
+            "response_type": "application/json",
+            "response": "{\n    \"message\": \"CSRF token mismatch.\"\n}",
+            "xsrf_cookie": null
+        },
+        {
+            "name": "no token, cross-site, other Origin",
+            "headers": {
+                "Sec-Fetch-Site": "cross-site",
+                "Origin": "http://other.example.test"
+            },
+            "status": 419,
+            "response_type": "application/json",
+            "response": "{\n    \"message\": \"CSRF token mismatch.\"\n}",
+            "xsrf_cookie": null
+        },
+        {
+            "name": "no token, cross-site, no Origin",
+            "headers": {
+                "Sec-Fetch-Site": "cross-site"
+            },
+            "status": 419,
+            "response_type": "application/json",
+            "response": "{\n    \"message\": \"CSRF token mismatch.\"\n}",
+            "xsrf_cookie": null
+        },
+        {
+            "name": "no token, none, same Origin",
+            "headers": {
+                "Sec-Fetch-Site": "none",
+                "Origin": "http://app.example.test"
+            },
+            "status": 419,
+            "response_type": "application/json",
+            "response": "{\n    \"message\": \"CSRF token mismatch.\"\n}",
+            "xsrf_cookie": null
+        },
+        {
+            "name": "no token, none, other Origin",
+            "headers": {
+                "Sec-Fetch-Site": "none",
+                "Origin": "http://other.example.test"
+            },
+            "status": 419,
+            "response_type": "application/json",
+            "response": "{\n    \"message\": \"CSRF token mismatch.\"\n}",
+            "xsrf_cookie": null
+        },
+        {
+            "name": "no token, none, no Origin",
+            "headers": {
+                "Sec-Fetch-Site": "none"
+            },
+            "status": 419,
+            "response_type": "application/json",
+            "response": "{\n    \"message\": \"CSRF token mismatch.\"\n}",
+            "xsrf_cookie": null
+        },
+        {
+            "name": "no token, no Sec-Fetch-Site, same Origin",
+            "headers": {
+                "Origin": "http://app.example.test"
+            },
+            "status": 419,
+            "response_type": "application/json",
+            "response": "{\n    \"message\": \"CSRF token mismatch.\"\n}",
+            "xsrf_cookie": null
+        },
+        {
+            "name": "no token, no Sec-Fetch-Site, other Origin",
+            "headers": {
+                "Origin": "http://other.example.test"
+            },
+            "status": 419,
+            "response_type": "application/json",
+            "response": "{\n    \"message\": \"CSRF token mismatch.\"\n}",
+            "xsrf_cookie": null
+        },
+        {
+            "name": "no token, no Sec-Fetch-Site, no Origin",
+            "headers": {},
+            "status": 419,
+            "response_type": "application/json",
+            "response": "{\n    \"message\": \"CSRF token mismatch.\"\n}",
+            "xsrf_cookie": null
+        },
+        {
+            "name": "right _token, same-origin, same Origin",
+            "headers": {
+                "Sec-Fetch-Site": "same-origin",
+                "Origin": "http://app.example.test"
+            },
+            "tokens": {
+                "_token": "right"
+            },
+            "status": 200,
+            "response_type": "application/json",
+            "response": "{\"passed\":true}",
+            "xsrf_cookie": {
+                "max_age": 7200,
+                "path": "/",
+                "domain": null,
+                "secure": false,
+                "http_only": false,
+                "same_site": "lax",
+                "partitioned": false,
+                "raw": false
+            }
+        },
+        {
+            "name": "right _token, same-origin, other Origin",
+            "headers": {
+                "Sec-Fetch-Site": "same-origin",
+                "Origin": "http://other.example.test"
+            },
+            "tokens": {
+                "_token": "right"
+            },
+            "status": 200,
+            "response_type": "application/json",
+            "response": "{\"passed\":true}",
+            "xsrf_cookie": {
+                "max_age": 7200,
+                "path": "/",
+                "domain": null,
+                "secure": false,
+                "http_only": false,
+                "same_site": "lax",
+                "partitioned": false,
+                "raw": false
+            }
+        },
+        {
+            "name": "right _token, same-origin, no Origin",
+            "headers": {
+                "Sec-Fetch-Site": "same-origin"
+            },
+            "tokens": {
+                "_token": "right"
+            },
+            "status": 200,
+            "response_type": "application/json",
+            "response": "{\"passed\":true}",
+            "xsrf_cookie": {
+                "max_age": 7200,
+                "path": "/",
+                "domain": null,
+                "secure": false,
+                "http_only": false,
+                "same_site": "lax",
+                "partitioned": false,
+                "raw": false
+            }
+        },
+        {
+            "name": "right _token, same-site, same Origin",
+            "headers": {
+                "Sec-Fetch-Site": "same-site",
+                "Origin": "http://app.example.test"
+            },
+            "tokens": {
+                "_token": "right"
+            },
+            "status": 200,
+            "response_type": "application/json",
+            "response": "{\"passed\":true}",
+            "xsrf_cookie": {
+                "max_age": 7200,
+                "path": "/",
+                "domain": null,
+                "secure": false,
+                "http_only": false,
+                "same_site": "lax",
+                "partitioned": false,
+                "raw": false
+            }
+        },
+        {
+            "name": "right _token, same-site, other Origin",
+            "headers": {
+                "Sec-Fetch-Site": "same-site",
+                "Origin": "http://other.example.test"
+            },
+            "tokens": {
+                "_token": "right"
+            },
+            "status": 200,
+            "response_type": "application/json",
+            "response": "{\"passed\":true}",
+            "xsrf_cookie": {
+                "max_age": 7200,
+                "path": "/",
+                "domain": null,
+                "secure": false,
+                "http_only": false,
+                "same_site": "lax",
+                "partitioned": false,
+                "raw": false
+            }
+        },
+        {
+            "name": "right _token, same-site, no Origin",
+            "headers": {
+                "Sec-Fetch-Site": "same-site"
+            },
+            "tokens": {
+                "_token": "right"
+            },
+            "status": 200,
+            "response_type": "application/json",
+            "response": "{\"passed\":true}",
+            "xsrf_cookie": {
+                "max_age": 7200,
+                "path": "/",
+                "domain": null,
+                "secure": false,
+                "http_only": false,
+                "same_site": "lax",
+                "partitioned": false,
+                "raw": false
+            }
+        },
+        {
+            "name": "right _token, cross-site, same Origin",
+            "headers": {
+                "Sec-Fetch-Site": "cross-site",
+                "Origin": "http://app.example.test"
+            },
+            "tokens": {
+                "_token": "right"
+            },
+            "status": 200,
+            "response_type": "application/json",
+            "response": "{\"passed\":true}",
+            "xsrf_cookie": {
+                "max_age": 7200,
+                "path": "/",
+                "domain": null,
+                "secure": false,
+                "http_only": false,
+                "same_site": "lax",
+                "partitioned": false,
+                "raw": false
+            }
+        },
+        {
+            "name": "right _token, cross-site, other Origin",
+            "headers": {
+                "Sec-Fetch-Site": "cross-site",
+                "Origin": "http://other.example.test"
+            },
+            "tokens": {
+                "_token": "right"
+            },
+            "status": 200,
+            "response_type": "application/json",
+            "response": "{\"passed\":true}",
+            "xsrf_cookie": {
+                "max_age": 7200,
+                "path": "/",
+                "domain": null,
+                "secure": false,
+                "http_only": false,
+                "same_site": "lax",
+                "partitioned": false,
+                "raw": false
+            }
+        },
+        {
+            "name": "right _token, cross-site, no Origin",
+            "headers": {
+                "Sec-Fetch-Site": "cross-site"
+            },
+            "tokens": {
+                "_token": "right"
+            },
+            "status": 200,
+            "response_type": "application/json",
+            "response": "{\"passed\":true}",
+            "xsrf_cookie": {
+                "max_age": 7200,
+                "path": "/",
+                "domain": null,
+                "secure": false,
+                "http_only": false,
+                "same_site": "lax",
+                "partitioned": false,
+                "raw": false
+            }
+        },
+        {
+            "name": "right _token, none, same Origin",
+            "headers": {
+                "Sec-Fetch-Site": "none",
+                "Origin": "http://app.example.test"
+            },
+            "tokens": {
+                "_token": "right"
+            },
+            "status": 200,
+            "response_type": "application/json",
+            "response": "{\"passed\":true}",
+            "xsrf_cookie": {
+                "max_age": 7200,
+                "path": "/",
+                "domain": null,
+                "secure": false,
+                "http_only": false,
+                "same_site": "lax",
+                "partitioned": false,
+                "raw": false
+            }
+        },
+        {
+            "name": "right _token, none, other Origin",
+            "headers": {
+                "Sec-Fetch-Site": "none",
+                "Origin": "http://other.example.test"
+            },
+            "tokens": {
+                "_token": "right"
+            },
+            "status": 200,
+            "response_type": "application/json",
+            "response": "{\"passed\":true}",
+            "xsrf_cookie": {
+                "max_age": 7200,
+                "path": "/",
+                "domain": null,
+                "secure": false,
+                "http_only": false,
+                "same_site": "lax",
+                "partitioned": false,
+                "raw": false
+            }
+        },
+        {
+            "name": "right _token, none, no Origin",
+            "headers": {
+                "Sec-Fetch-Site": "none"
+            },
+            "tokens": {
+                "_token": "right"
+            },
+            "status": 200,
+            "response_type": "application/json",
+            "response": "{\"passed\":true}",
+            "xsrf_cookie": {
+                "max_age": 7200,
+                "path": "/",
+                "domain": null,
+                "secure": false,
+                "http_only": false,
+                "same_site": "lax",
+                "partitioned": false,
+                "raw": false
+            }
+        },
+        {
+            "name": "right _token, no Sec-Fetch-Site, same Origin",
+            "headers": {
+                "Origin": "http://app.example.test"
+            },
+            "tokens": {
+                "_token": "right"
+            },
+            "status": 200,
+            "response_type": "application/json",
+            "response": "{\"passed\":true}",
+            "xsrf_cookie": {
+                "max_age": 7200,
+                "path": "/",
+                "domain": null,
+                "secure": false,
+                "http_only": false,
+                "same_site": "lax",
+                "partitioned": false,
+                "raw": false
+            }
+        },
+        {
+            "name": "right _token, no Sec-Fetch-Site, other Origin",
+            "headers": {
+                "Origin": "http://other.example.test"
+            },
+            "tokens": {
+                "_token": "right"
+            },
+            "status": 200,
+            "response_type": "application/json",
+            "response": "{\"passed\":true}",
+            "xsrf_cookie": {
+                "max_age": 7200,
+                "path": "/",
+                "domain": null,
+                "secure": false,
+                "http_only": false,
+                "same_site": "lax",
+                "partitioned": false,
+                "raw": false
+            }
+        },
+        {
+            "name": "right _token, no Sec-Fetch-Site, no Origin",
+            "headers": {},
+            "tokens": {
+                "_token": "right"
+            },
+            "status": 200,
+            "response_type": "application/json",
+            "response": "{\"passed\":true}",
+            "xsrf_cookie": {
+                "max_age": 7200,
+                "path": "/",
+                "domain": null,
+                "secure": false,
+                "http_only": false,
+                "same_site": "lax",
+                "partitioned": false,
+                "raw": false
+            }
+        },
+        {
+            "name": "wrong _token, same-origin, same Origin",
+            "headers": {
+                "Sec-Fetch-Site": "same-origin",
+                "Origin": "http://app.example.test"
+            },
+            "tokens": {
+                "_token": "wrong"
+            },
+            "status": 200,
+            "response_type": "application/json",
+            "response": "{\"passed\":true}",
+            "xsrf_cookie": {
+                "max_age": 7200,
+                "path": "/",
+                "domain": null,
+                "secure": false,
+                "http_only": false,
+                "same_site": "lax",
+                "partitioned": false,
+                "raw": false
+            }
+        },
+        {
+            "name": "wrong _token, same-origin, other Origin",
+            "headers": {
+                "Sec-Fetch-Site": "same-origin",
+                "Origin": "http://other.example.test"
+            },
+            "tokens": {
+                "_token": "wrong"
+            },
+            "status": 200,
+            "response_type": "application/json",
+            "response": "{\"passed\":true}",
+            "xsrf_cookie": {
+                "max_age": 7200,
+                "path": "/",
+                "domain": null,
+                "secure": false,
+                "http_only": false,
+                "same_site": "lax",
+                "partitioned": false,
+                "raw": false
+            }
+        },
+        {
+            "name": "wrong _token, same-origin, no Origin",
+            "headers": {
+                "Sec-Fetch-Site": "same-origin"
+            },
+            "tokens": {
+                "_token": "wrong"
+            },
+            "status": 200,
+            "response_type": "application/json",
+            "response": "{\"passed\":true}",
+            "xsrf_cookie": {
+                "max_age": 7200,
+                "path": "/",
+                "domain": null,
+                "secure": false,
+                "http_only": false,
+                "same_site": "lax",
+                "partitioned": false,
+                "raw": false
+            }
+        },
+        {
+            "name": "wrong _token, same-site, same Origin",
+            "headers": {
+                "Sec-Fetch-Site": "same-site",
+                "Origin": "http://app.example.test"
+            },
+            "tokens": {
+                "_token": "wrong"
+            },
+            "status": 419,
+            "response_type": "application/json",
+            "response": "{\n    \"message\": \"CSRF token mismatch.\"\n}",
+            "xsrf_cookie": null
+        },
+        {
+            "name": "wrong _token, same-site, other Origin",
+            "headers": {
+                "Sec-Fetch-Site": "same-site",
+                "Origin": "http://other.example.test"
+            },
+            "tokens": {
+                "_token": "wrong"
+            },
+            "status": 419,
+            "response_type": "application/json",
+            "response": "{\n    \"message\": \"CSRF token mismatch.\"\n}",
+            "xsrf_cookie": null
+        },
+        {
+            "name": "wrong _token, same-site, no Origin",
+            "headers": {
+                "Sec-Fetch-Site": "same-site"
+            },
+            "tokens": {
+                "_token": "wrong"
+            },
+            "status": 419,
+            "response_type": "application/json",
+            "response": "{\n    \"message\": \"CSRF token mismatch.\"\n}",
+            "xsrf_cookie": null
+        },
+        {
+            "name": "wrong _token, cross-site, same Origin",
+            "headers": {
+                "Sec-Fetch-Site": "cross-site",
+                "Origin": "http://app.example.test"
+            },
+            "tokens": {
+                "_token": "wrong"
+            },
+            "status": 419,
+            "response_type": "application/json",
+            "response": "{\n    \"message\": \"CSRF token mismatch.\"\n}",
+            "xsrf_cookie": null
+        },
+        {
+            "name": "wrong _token, cross-site, other Origin",
+            "headers": {
+                "Sec-Fetch-Site": "cross-site",
+                "Origin": "http://other.example.test"
+            },
+            "tokens": {
+                "_token": "wrong"
+            },
+            "status": 419,
+            "response_type": "application/json",
+            "response": "{\n    \"message\": \"CSRF token mismatch.\"\n}",
+            "xsrf_cookie": null
+        },
+        {
+            "name": "wrong _token, cross-site, no Origin",
+            "headers": {
+                "Sec-Fetch-Site": "cross-site"
+            },
+            "tokens": {
+                "_token": "wrong"
+            },
+            "status": 419,
+            "response_type": "application/json",
+            "response": "{\n    \"message\": \"CSRF token mismatch.\"\n}",
+            "xsrf_cookie": null
+        },
+        {
+            "name": "wrong _token, none, same Origin",
+            "headers": {
+                "Sec-Fetch-Site": "none",
+                "Origin": "http://app.example.test"
+            },
+            "tokens": {
+                "_token": "wrong"
+            },
+            "status": 419,
+            "response_type": "application/json",
+            "response": "{\n    \"message\": \"CSRF token mismatch.\"\n}",
+            "xsrf_cookie": null
+        },
+        {
+            "name": "wrong _token, none, other Origin",
+            "headers": {
+                "Sec-Fetch-Site": "none",
+                "Origin": "http://other.example.test"
+            },
+            "tokens": {
+                "_token": "wrong"
+            },
+            "status": 419,
+            "response_type": "application/json",
+            "response": "{\n    \"message\": \"CSRF token mismatch.\"\n}",
+            "xsrf_cookie": null
+        },
+        {
+            "name": "wrong _token, none, no Origin",
+            "headers": {
+                "Sec-Fetch-Site": "none"
+            },
+            "tokens": {
+                "_token": "wrong"
+            },
+            "status": 419,
+            "response_type": "application/json",
+            "response": "{\n    \"message\": \"CSRF token mismatch.\"\n}",
+            "xsrf_cookie": null
+        },
+        {
+            "name": "wrong _token, no Sec-Fetch-Site, same Origin",
+            "headers": {
+                "Origin": "http://app.example.test"
+            },
+            "tokens": {
+                "_token": "wrong"
+            },
+            "status": 419,
+            "response_type": "application/json",
+            "response": "{\n    \"message\": \"CSRF token mismatch.\"\n}",
+            "xsrf_cookie": null
+        },
+        {
+            "name": "wrong _token, no Sec-Fetch-Site, other Origin",
+            "headers": {
+                "Origin": "http://other.example.test"
+            },
+            "tokens": {
+                "_token": "wrong"
+            },
+            "status": 419,
+            "response_type": "application/json",
+            "response": "{\n    \"message\": \"CSRF token mismatch.\"\n}",
+            "xsrf_cookie": null
+        },
+        {
+            "name": "wrong _token, no Sec-Fetch-Site, no Origin",
+            "headers": {},
+            "tokens": {
+                "_token": "wrong"
+            },
+            "status": 419,
+            "response_type": "application/json",
+            "response": "{\n    \"message\": \"CSRF token mismatch.\"\n}",
+            "xsrf_cookie": null
+        },
+        {
+            "name": "right X-CSRF-TOKEN, same-origin, same Origin",
+            "headers": {
+                "Sec-Fetch-Site": "same-origin",
+                "Origin": "http://app.example.test"
+            },
+            "tokens": {
+                "X-CSRF-TOKEN": "right"
+            },
+            "status": 200,
+            "response_type": "application/json",
+            "response": "{\"passed\":true}",
+            "xsrf_cookie": {
+                "max_age": 7200,
+                "path": "/",
+                "domain": null,
+                "secure": false,
+                "http_only": false,
+                "same_site": "lax",
+                "partitioned": false,
+                "raw": false
+            }
+        },
+        {
+            "name": "right X-CSRF-TOKEN, same-origin, other Origin",
+            "headers": {
+                "Sec-Fetch-Site": "same-origin",
+                "Origin": "http://other.example.test"
+            },
+            "tokens": {
+                "X-CSRF-TOKEN": "right"
+            },
+            "status": 200,
+            "response_type": "application/json",
+            "response": "{\"passed\":true}",
+            "xsrf_cookie": {
+                "max_age": 7200,
+                "path": "/",
+                "domain": null,
+                "secure": false,
+                "http_only": false,
+                "same_site": "lax",
+                "partitioned": false,
+                "raw": false
+            }
+        },
+        {
+            "name": "right X-CSRF-TOKEN, same-origin, no Origin",
+            "headers": {
+                "Sec-Fetch-Site": "same-origin"
+            },
+            "tokens": {
+                "X-CSRF-TOKEN": "right"
+            },
+            "status": 200,
+            "response_type": "application/json",
+            "response": "{\"passed\":true}",
+            "xsrf_cookie": {
+                "max_age": 7200,
+                "path": "/",
+                "domain": null,
+                "secure": false,
+                "http_only": false,
+                "same_site": "lax",
+                "partitioned": false,
+                "raw": false
+            }
+        },
+        {
+            "name": "right X-CSRF-TOKEN, same-site, same Origin",
+            "headers": {
+                "Sec-Fetch-Site": "same-site",
+                "Origin": "http://app.example.test"
+            },
+            "tokens": {
+                "X-CSRF-TOKEN": "right"
+            },
+            "status": 200,
+            "response_type": "application/json",
+            "response": "{\"passed\":true}",
+            "xsrf_cookie": {
+                "max_age": 7200,
+                "path": "/",
+                "domain": null,
+                "secure": false,
+                "http_only": false,
+                "same_site": "lax",
+                "partitioned": false,
+                "raw": false
+            }
+        },
+        {
+            "name": "right X-CSRF-TOKEN, same-site, other Origin",
+            "headers": {
+                "Sec-Fetch-Site": "same-site",
+                "Origin": "http://other.example.test"
+            },
+            "tokens": {
+                "X-CSRF-TOKEN": "right"
+            },
+            "status": 200,
+            "response_type": "application/json",
+            "response": "{\"passed\":true}",
+            "xsrf_cookie": {
+                "max_age": 7200,
+                "path": "/",
+                "domain": null,
+                "secure": false,
+                "http_only": false,
+                "same_site": "lax",
+                "partitioned": false,
+                "raw": false
+            }
+        },
+        {
+            "name": "right X-CSRF-TOKEN, same-site, no Origin",
+            "headers": {
+                "Sec-Fetch-Site": "same-site"
+            },
+            "tokens": {
+                "X-CSRF-TOKEN": "right"
+            },
+            "status": 200,
+            "response_type": "application/json",
+            "response": "{\"passed\":true}",
+            "xsrf_cookie": {
+                "max_age": 7200,
+                "path": "/",
+                "domain": null,
+                "secure": false,
+                "http_only": false,
+                "same_site": "lax",
+                "partitioned": false,
+                "raw": false
+            }
+        },
+        {
+            "name": "right X-CSRF-TOKEN, cross-site, same Origin",
+            "headers": {
+                "Sec-Fetch-Site": "cross-site",
+                "Origin": "http://app.example.test"
+            },
+            "tokens": {
+                "X-CSRF-TOKEN": "right"
+            },
+            "status": 200,
+            "response_type": "application/json",
+            "response": "{\"passed\":true}",
+            "xsrf_cookie": {
+                "max_age": 7200,
+                "path": "/",
+                "domain": null,
+                "secure": false,
+                "http_only": false,
+                "same_site": "lax",
+                "partitioned": false,
+                "raw": false
+            }
+        },
+        {
+            "name": "right X-CSRF-TOKEN, cross-site, other Origin",
+            "headers": {
+                "Sec-Fetch-Site": "cross-site",
+                "Origin": "http://other.example.test"
+            },
+            "tokens": {
+                "X-CSRF-TOKEN": "right"
+            },
+            "status": 200,
+            "response_type": "application/json",
+            "response": "{\"passed\":true}",
+            "xsrf_cookie": {
+                "max_age": 7200,
+                "path": "/",
+                "domain": null,
+                "secure": false,
+                "http_only": false,
+                "same_site": "lax",
+                "partitioned": false,
+                "raw": false
+            }
+        },
+        {
+            "name": "right X-CSRF-TOKEN, cross-site, no Origin",
+            "headers": {
+                "Sec-Fetch-Site": "cross-site"
+            },
+            "tokens": {
+                "X-CSRF-TOKEN": "right"
+            },
+            "status": 200,
+            "response_type": "application/json",
+            "response": "{\"passed\":true}",
+            "xsrf_cookie": {
+                "max_age": 7200,
+                "path": "/",
+                "domain": null,
+                "secure": false,
+                "http_only": false,
+                "same_site": "lax",
+                "partitioned": false,
+                "raw": false
+            }
+        },
+        {
+            "name": "right X-CSRF-TOKEN, none, same Origin",
+            "headers": {
+                "Sec-Fetch-Site": "none",
+                "Origin": "http://app.example.test"
+            },
+            "tokens": {
+                "X-CSRF-TOKEN": "right"
+            },
+            "status": 200,
+            "response_type": "application/json",
+            "response": "{\"passed\":true}",
+            "xsrf_cookie": {
+                "max_age": 7200,
+                "path": "/",
+                "domain": null,
+                "secure": false,
+                "http_only": false,
+                "same_site": "lax",
+                "partitioned": false,
+                "raw": false
+            }
+        },
+        {
+            "name": "right X-CSRF-TOKEN, none, other Origin",
+            "headers": {
+                "Sec-Fetch-Site": "none",
+                "Origin": "http://other.example.test"
+            },
+            "tokens": {
+                "X-CSRF-TOKEN": "right"
+            },
+            "status": 200,
+            "response_type": "application/json",
+            "response": "{\"passed\":true}",
+            "xsrf_cookie": {
+                "max_age": 7200,
+                "path": "/",
+                "domain": null,
+                "secure": false,
+                "http_only": false,
+                "same_site": "lax",
+                "partitioned": false,
+                "raw": false
+            }
+        },
+        {
+            "name": "right X-CSRF-TOKEN, none, no Origin",
+            "headers": {
+                "Sec-Fetch-Site": "none"
+            },
+            "tokens": {
+                "X-CSRF-TOKEN": "right"
+            },
+            "status": 200,
+            "response_type": "application/json",
+            "response": "{\"passed\":true}",
+            "xsrf_cookie": {
+                "max_age": 7200,
+                "path": "/",
+                "domain": null,
+                "secure": false,
+                "http_only": false,
+                "same_site": "lax",
+                "partitioned": false,
+                "raw": false
+            }
+        },
+        {
+            "name": "right X-CSRF-TOKEN, no Sec-Fetch-Site, same Origin",
+            "headers": {
+                "Origin": "http://app.example.test"
+            },
+            "tokens": {
+                "X-CSRF-TOKEN": "right"
+            },
+            "status": 200,
+            "response_type": "application/json",
+            "response": "{\"passed\":true}",
+            "xsrf_cookie": {
+                "max_age": 7200,
+                "path": "/",
+                "domain": null,
+                "secure": false,
+                "http_only": false,
+                "same_site": "lax",
+                "partitioned": false,
+                "raw": false
+            }
+        },
+        {
+            "name": "right X-CSRF-TOKEN, no Sec-Fetch-Site, other Origin",
+            "headers": {
+                "Origin": "http://other.example.test"
+            },
+            "tokens": {
+                "X-CSRF-TOKEN": "right"
+            },
+            "status": 200,
+            "response_type": "application/json",
+            "response": "{\"passed\":true}",
+            "xsrf_cookie": {
+                "max_age": 7200,
+                "path": "/",
+                "domain": null,
+                "secure": false,
+                "http_only": false,
+                "same_site": "lax",
+                "partitioned": false,
+                "raw": false
+            }
+        },
+        {
+            "name": "right X-CSRF-TOKEN, no Sec-Fetch-Site, no Origin",
+            "headers": {},
+            "tokens": {
+                "X-CSRF-TOKEN": "right"
+            },
+            "status": 200,
+            "response_type": "application/json",
+            "response": "{\"passed\":true}",
+            "xsrf_cookie": {
+                "max_age": 7200,
+                "path": "/",
+                "domain": null,
+                "secure": false,
+                "http_only": false,
+                "same_site": "lax",
+                "partitioned": false,
+                "raw": false
+            }
+        },
+        {
+            "name": "wrong X-CSRF-TOKEN, same-origin, same Origin",
+            "headers": {
+                "Sec-Fetch-Site": "same-origin",
+                "Origin": "http://app.example.test"
+            },
+            "tokens": {
+                "X-CSRF-TOKEN": "wrong"
+            },
+            "status": 200,
+            "response_type": "application/json",
+            "response": "{\"passed\":true}",
+            "xsrf_cookie": {
+                "max_age": 7200,
+                "path": "/",
+                "domain": null,
+                "secure": false,
+                "http_only": false,
+                "same_site": "lax",
+                "partitioned": false,
+                "raw": false
+            }
+        },
+        {
+            "name": "wrong X-CSRF-TOKEN, same-origin, other Origin",
+            "headers": {
+                "Sec-Fetch-Site": "same-origin",
+                "Origin": "http://other.example.test"
+            },
+            "tokens": {
+                "X-CSRF-TOKEN": "wrong"
+            },
+            "status": 200,
+            "response_type": "application/json",
+            "response": "{\"passed\":true}",
+            "xsrf_cookie": {
+                "max_age": 7200,
+                "path": "/",
+                "domain": null,
+                "secure": false,
+                "http_only": false,
+                "same_site": "lax",
+                "partitioned": false,
+                "raw": false
+            }
+        },
+        {
+            "name": "wrong X-CSRF-TOKEN, same-origin, no Origin",
+            "headers": {
+                "Sec-Fetch-Site": "same-origin"
+            },
+            "tokens": {
+                "X-CSRF-TOKEN": "wrong"
+            },
+            "status": 200,
+            "response_type": "application/json",
+            "response": "{\"passed\":true}",
+            "xsrf_cookie": {
+                "max_age": 7200,
+                "path": "/",
+                "domain": null,
+                "secure": false,
+                "http_only": false,
+                "same_site": "lax",
+                "partitioned": false,
+                "raw": false
+            }
+        },
+        {
+            "name": "wrong X-CSRF-TOKEN, same-site, same Origin",
+            "headers": {
+                "Sec-Fetch-Site": "same-site",
+                "Origin": "http://app.example.test"
+            },
+            "tokens": {
+                "X-CSRF-TOKEN": "wrong"
+            },
+            "status": 419,
+            "response_type": "application/json",
+            "response": "{\n    \"message\": \"CSRF token mismatch.\"\n}",
+            "xsrf_cookie": null
+        },
+        {
+            "name": "wrong X-CSRF-TOKEN, same-site, other Origin",
+            "headers": {
+                "Sec-Fetch-Site": "same-site",
+                "Origin": "http://other.example.test"
+            },
+            "tokens": {
+                "X-CSRF-TOKEN": "wrong"
+            },
+            "status": 419,
+            "response_type": "application/json",
+            "response": "{\n    \"message\": \"CSRF token mismatch.\"\n}",
+            "xsrf_cookie": null
+        },
+        {
+            "name": "wrong X-CSRF-TOKEN, same-site, no Origin",
+            "headers": {
+                "Sec-Fetch-Site": "same-site"
+            },
+            "tokens": {
+                "X-CSRF-TOKEN": "wrong"
+            },
+            "status": 419,
+            "response_type": "application/json",
+            "response": "{\n    \"message\": \"CSRF token mismatch.\"\n}",
+            "xsrf_cookie": null
+        },
+        {
+            "name": "wrong X-CSRF-TOKEN, cross-site, same Origin",
+            "headers": {
+                "Sec-Fetch-Site": "cross-site",
+                "Origin": "http://app.example.test"
+            },
+            "tokens": {
+                "X-CSRF-TOKEN": "wrong"
+            },
+            "status": 419,
+            "response_type": "application/json",
+            "response": "{\n    \"message\": \"CSRF token mismatch.\"\n}",
+            "xsrf_cookie": null
+        },
+        {
+            "name": "wrong X-CSRF-TOKEN, cross-site, other Origin",
+            "headers": {
+                "Sec-Fetch-Site": "cross-site",
+                "Origin": "http://other.example.test"
+            },
+            "tokens": {
+                "X-CSRF-TOKEN": "wrong"
+            },
+            "status": 419,
+            "response_type": "application/json",
+            "response": "{\n    \"message\": \"CSRF token mismatch.\"\n}",
+            "xsrf_cookie": null
+        },
+        {
+            "name": "wrong X-CSRF-TOKEN, cross-site, no Origin",
+            "headers": {
+                "Sec-Fetch-Site": "cross-site"
+            },
+            "tokens": {
+                "X-CSRF-TOKEN": "wrong"
+            },
+            "status": 419,
+            "response_type": "application/json",
+            "response": "{\n    \"message\": \"CSRF token mismatch.\"\n}",
+            "xsrf_cookie": null
+        },
+        {
+            "name": "wrong X-CSRF-TOKEN, none, same Origin",
+            "headers": {
+                "Sec-Fetch-Site": "none",
+                "Origin": "http://app.example.test"
+            },
+            "tokens": {
+                "X-CSRF-TOKEN": "wrong"
+            },
+            "status": 419,
+            "response_type": "application/json",
+            "response": "{\n    \"message\": \"CSRF token mismatch.\"\n}",
+            "xsrf_cookie": null
+        },
+        {
+            "name": "wrong X-CSRF-TOKEN, none, other Origin",
+            "headers": {
+                "Sec-Fetch-Site": "none",
+                "Origin": "http://other.example.test"
+            },
+            "tokens": {
+                "X-CSRF-TOKEN": "wrong"
+            },
+            "status": 419,
+            "response_type": "application/json",
+            "response": "{\n    \"message\": \"CSRF token mismatch.\"\n}",
+            "xsrf_cookie": null
+        },
+        {
+            "name": "wrong X-CSRF-TOKEN, none, no Origin",
+            "headers": {
+                "Sec-Fetch-Site": "none"
+            },
+            "tokens": {
+                "X-CSRF-TOKEN": "wrong"
+            },
+            "status": 419,
+            "response_type": "application/json",
+            "response": "{\n    \"message\": \"CSRF token mismatch.\"\n}",
+            "xsrf_cookie": null
+        },
+        {
+            "name": "wrong X-CSRF-TOKEN, no Sec-Fetch-Site, same Origin",
+            "headers": {
+                "Origin": "http://app.example.test"
+            },
+            "tokens": {
+                "X-CSRF-TOKEN": "wrong"
+            },
+            "status": 419,
+            "response_type": "application/json",
+            "response": "{\n    \"message\": \"CSRF token mismatch.\"\n}",
+            "xsrf_cookie": null
+        },
+        {
+            "name": "wrong X-CSRF-TOKEN, no Sec-Fetch-Site, other Origin",
+            "headers": {
+                "Origin": "http://other.example.test"
+            },
+            "tokens": {
+                "X-CSRF-TOKEN": "wrong"
+            },
+            "status": 419,
+            "response_type": "application/json",
+            "response": "{\n    \"message\": \"CSRF token mismatch.\"\n}",
+            "xsrf_cookie": null
+        },
+        {
+            "name": "wrong X-CSRF-TOKEN, no Sec-Fetch-Site, no Origin",
+            "headers": {},
+            "tokens": {
+                "X-CSRF-TOKEN": "wrong"
+            },
+            "status": 419,
+            "response_type": "application/json",
+            "response": "{\n    \"message\": \"CSRF token mismatch.\"\n}",
+            "xsrf_cookie": null
+        },
+        {
+            "name": "right X-XSRF-TOKEN, same-origin, same Origin",
+            "headers": {
+                "Sec-Fetch-Site": "same-origin",
+                "Origin": "http://app.example.test"
+            },
+            "tokens": {
+                "X-XSRF-TOKEN": "right"
+            },
+            "status": 200,
+            "response_type": "application/json",
+            "response": "{\"passed\":true}",
+            "xsrf_cookie": {
+                "max_age": 7200,
+                "path": "/",
+                "domain": null,
+                "secure": false,
+                "http_only": false,
+                "same_site": "lax",
+                "partitioned": false,
+                "raw": false
+            }
+        },
+        {
+            "name": "right X-XSRF-TOKEN, same-origin, other Origin",
+            "headers": {
+                "Sec-Fetch-Site": "same-origin",
+                "Origin": "http://other.example.test"
+            },
+            "tokens": {
+                "X-XSRF-TOKEN": "right"
+            },
+            "status": 200,
+            "response_type": "application/json",
+            "response": "{\"passed\":true}",
+            "xsrf_cookie": {
+                "max_age": 7200,
+                "path": "/",
+                "domain": null,
+                "secure": false,
+                "http_only": false,
+                "same_site": "lax",
+                "partitioned": false,
+                "raw": false
+            }
+        },
+        {
+            "name": "right X-XSRF-TOKEN, same-origin, no Origin",
+            "headers": {
+                "Sec-Fetch-Site": "same-origin"
+            },
+            "tokens": {
+                "X-XSRF-TOKEN": "right"
+            },
+            "status": 200,
+            "response_type": "application/json",
+            "response": "{\"passed\":true}",
+            "xsrf_cookie": {
+                "max_age": 7200,
+                "path": "/",
+                "domain": null,
+                "secure": false,
+                "http_only": false,
+                "same_site": "lax",
+                "partitioned": false,
+                "raw": false
+            }
+        },
+        {
+            "name": "right X-XSRF-TOKEN, same-site, same Origin",
+            "headers": {
+                "Sec-Fetch-Site": "same-site",
+                "Origin": "http://app.example.test"
+            },
+            "tokens": {
+                "X-XSRF-TOKEN": "right"
+            },
+            "status": 200,
+            "response_type": "application/json",
+            "response": "{\"passed\":true}",
+            "xsrf_cookie": {
+                "max_age": 7200,
+                "path": "/",
+                "domain": null,
+                "secure": false,
+                "http_only": false,
+                "same_site": "lax",
+                "partitioned": false,
+                "raw": false
+            }
+        },
+        {
+            "name": "right X-XSRF-TOKEN, same-site, other Origin",
+            "headers": {
+                "Sec-Fetch-Site": "same-site",
+                "Origin": "http://other.example.test"
+            },
+            "tokens": {
+                "X-XSRF-TOKEN": "right"
+            },
+            "status": 200,
+            "response_type": "application/json",
+            "response": "{\"passed\":true}",
+            "xsrf_cookie": {
+                "max_age": 7200,
+                "path": "/",
+                "domain": null,
+                "secure": false,
+                "http_only": false,
+                "same_site": "lax",
+                "partitioned": false,
+                "raw": false
+            }
+        },
+        {
+            "name": "right X-XSRF-TOKEN, same-site, no Origin",
+            "headers": {
+                "Sec-Fetch-Site": "same-site"
+            },
+            "tokens": {
+                "X-XSRF-TOKEN": "right"
+            },
+            "status": 200,
+            "response_type": "application/json",
+            "response": "{\"passed\":true}",
+            "xsrf_cookie": {
+                "max_age": 7200,
+                "path": "/",
+                "domain": null,
+                "secure": false,
+                "http_only": false,
+                "same_site": "lax",
+                "partitioned": false,
+                "raw": false
+            }
+        },
+        {
+            "name": "right X-XSRF-TOKEN, cross-site, same Origin",
+            "headers": {
+                "Sec-Fetch-Site": "cross-site",
+                "Origin": "http://app.example.test"
+            },
+            "tokens": {
+                "X-XSRF-TOKEN": "right"
+            },
+            "status": 200,
+            "response_type": "application/json",
+            "response": "{\"passed\":true}",
+            "xsrf_cookie": {
+                "max_age": 7200,
+                "path": "/",
+                "domain": null,
+                "secure": false,
+                "http_only": false,
+                "same_site": "lax",
+                "partitioned": false,
+                "raw": false
+            }
+        },
+        {
+            "name": "right X-XSRF-TOKEN, cross-site, other Origin",
+            "headers": {
+                "Sec-Fetch-Site": "cross-site",
+                "Origin": "http://other.example.test"
+            },
+            "tokens": {
+                "X-XSRF-TOKEN": "right"
+            },
+            "status": 200,
+            "response_type": "application/json",
+            "response": "{\"passed\":true}",
+            "xsrf_cookie": {
+                "max_age": 7200,
+                "path": "/",
+                "domain": null,
+                "secure": false,
+                "http_only": false,
+                "same_site": "lax",
+                "partitioned": false,
+                "raw": false
+            }
+        },
+        {
+            "name": "right X-XSRF-TOKEN, cross-site, no Origin",
+            "headers": {
+                "Sec-Fetch-Site": "cross-site"
+            },
+            "tokens": {
+                "X-XSRF-TOKEN": "right"
+            },
+            "status": 200,
+            "response_type": "application/json",
+            "response": "{\"passed\":true}",
+            "xsrf_cookie": {
+                "max_age": 7200,
+                "path": "/",
+                "domain": null,
+                "secure": false,
+                "http_only": false,
+                "same_site": "lax",
+                "partitioned": false,
+                "raw": false
+            }
+        },
+        {
+            "name": "right X-XSRF-TOKEN, none, same Origin",
+            "headers": {
+                "Sec-Fetch-Site": "none",
+                "Origin": "http://app.example.test"
+            },
+            "tokens": {
+                "X-XSRF-TOKEN": "right"
+            },
+            "status": 200,
+            "response_type": "application/json",
+            "response": "{\"passed\":true}",
+            "xsrf_cookie": {
+                "max_age": 7200,
+                "path": "/",
+                "domain": null,
+                "secure": false,
+                "http_only": false,
+                "same_site": "lax",
+                "partitioned": false,
+                "raw": false
+            }
+        },
+        {
+            "name": "right X-XSRF-TOKEN, none, other Origin",
+            "headers": {
+                "Sec-Fetch-Site": "none",
+                "Origin": "http://other.example.test"
+            },
+            "tokens": {
+                "X-XSRF-TOKEN": "right"
+            },
+            "status": 200,
+            "response_type": "application/json",
+            "response": "{\"passed\":true}",
+            "xsrf_cookie": {
+                "max_age": 7200,
+                "path": "/",
+                "domain": null,
+                "secure": false,
+                "http_only": false,
+                "same_site": "lax",
+                "partitioned": false,
+                "raw": false
+            }
+        },
+        {
+            "name": "right X-XSRF-TOKEN, none, no Origin",
+            "headers": {
+                "Sec-Fetch-Site": "none"
+            },
+            "tokens": {
+                "X-XSRF-TOKEN": "right"
+            },
+            "status": 200,
+            "response_type": "application/json",
+            "response": "{\"passed\":true}",
+            "xsrf_cookie": {
+                "max_age": 7200,
+                "path": "/",
+                "domain": null,
+                "secure": false,
+                "http_only": false,
+                "same_site": "lax",
+                "partitioned": false,
+                "raw": false
+            }
+        },
+        {
+            "name": "right X-XSRF-TOKEN, no Sec-Fetch-Site, same Origin",
+            "headers": {
+                "Origin": "http://app.example.test"
+            },
+            "tokens": {
+                "X-XSRF-TOKEN": "right"
+            },
+            "status": 200,
+            "response_type": "application/json",
+            "response": "{\"passed\":true}",
+            "xsrf_cookie": {
+                "max_age": 7200,
+                "path": "/",
+                "domain": null,
+                "secure": false,
+                "http_only": false,
+                "same_site": "lax",
+                "partitioned": false,
+                "raw": false
+            }
+        },
+        {
+            "name": "right X-XSRF-TOKEN, no Sec-Fetch-Site, other Origin",
+            "headers": {
+                "Origin": "http://other.example.test"
+            },
+            "tokens": {
+                "X-XSRF-TOKEN": "right"
+            },
+            "status": 200,
+            "response_type": "application/json",
+            "response": "{\"passed\":true}",
+            "xsrf_cookie": {
+                "max_age": 7200,
+                "path": "/",
+                "domain": null,
+                "secure": false,
+                "http_only": false,
+                "same_site": "lax",
+                "partitioned": false,
+                "raw": false
+            }
+        },
+        {
+            "name": "right X-XSRF-TOKEN, no Sec-Fetch-Site, no Origin",
+            "headers": {},
+            "tokens": {
+                "X-XSRF-TOKEN": "right"
+            },
+            "status": 200,
+            "response_type": "application/json",
+            "response": "{\"passed\":true}",
+            "xsrf_cookie": {
+                "max_age": 7200,
+                "path": "/",
+                "domain": null,
+                "secure": false,
+                "http_only": false,
+                "same_site": "lax",
+                "partitioned": false,
+                "raw": false
+            }
+        },
+        {
+            "name": "wrong X-XSRF-TOKEN, same-origin, same Origin",
+            "headers": {
+                "Sec-Fetch-Site": "same-origin",
+                "Origin": "http://app.example.test"
+            },
+            "tokens": {
+                "X-XSRF-TOKEN": "wrong"
+            },
+            "status": 200,
+            "response_type": "application/json",
+            "response": "{\"passed\":true}",
+            "xsrf_cookie": {
+                "max_age": 7200,
+                "path": "/",
+                "domain": null,
+                "secure": false,
+                "http_only": false,
+                "same_site": "lax",
+                "partitioned": false,
+                "raw": false
+            }
+        },
+        {
+            "name": "wrong X-XSRF-TOKEN, same-origin, other Origin",
+            "headers": {
+                "Sec-Fetch-Site": "same-origin",
+                "Origin": "http://other.example.test"
+            },
+            "tokens": {
+                "X-XSRF-TOKEN": "wrong"
+            },
+            "status": 200,
+            "response_type": "application/json",
+            "response": "{\"passed\":true}",
+            "xsrf_cookie": {
+                "max_age": 7200,
+                "path": "/",
+                "domain": null,
+                "secure": false,
+                "http_only": false,
+                "same_site": "lax",
+                "partitioned": false,
+                "raw": false
+            }
+        },
+        {
+            "name": "wrong X-XSRF-TOKEN, same-origin, no Origin",
+            "headers": {
+                "Sec-Fetch-Site": "same-origin"
+            },
+            "tokens": {
+                "X-XSRF-TOKEN": "wrong"
+            },
+            "status": 200,
+            "response_type": "application/json",
+            "response": "{\"passed\":true}",
+            "xsrf_cookie": {
+                "max_age": 7200,
+                "path": "/",
+                "domain": null,
+                "secure": false,
+                "http_only": false,
+                "same_site": "lax",
+                "partitioned": false,
+                "raw": false
+            }
+        },
+        {
+            "name": "wrong X-XSRF-TOKEN, same-site, same Origin",
+            "headers": {
+                "Sec-Fetch-Site": "same-site",
+                "Origin": "http://app.example.test"
+            },
+            "tokens": {
+                "X-XSRF-TOKEN": "wrong"
+            },
+            "status": 419,
+            "response_type": "application/json",
+            "response": "{\n    \"message\": \"CSRF token mismatch.\"\n}",
+            "xsrf_cookie": null
+        },
+        {
+            "name": "wrong X-XSRF-TOKEN, same-site, other Origin",
+            "headers": {
+                "Sec-Fetch-Site": "same-site",
+                "Origin": "http://other.example.test"
+            },
+            "tokens": {
+                "X-XSRF-TOKEN": "wrong"
+            },
+            "status": 419,
+            "response_type": "application/json",
+            "response": "{\n    \"message\": \"CSRF token mismatch.\"\n}",
+            "xsrf_cookie": null
+        },
+        {
+            "name": "wrong X-XSRF-TOKEN, same-site, no Origin",
+            "headers": {
+                "Sec-Fetch-Site": "same-site"
+            },
+            "tokens": {
+                "X-XSRF-TOKEN": "wrong"
+            },
+            "status": 419,
+            "response_type": "application/json",
+            "response": "{\n    \"message\": \"CSRF token mismatch.\"\n}",
+            "xsrf_cookie": null
+        },
+        {
+            "name": "wrong X-XSRF-TOKEN, cross-site, same Origin",
+            "headers": {
+                "Sec-Fetch-Site": "cross-site",
+                "Origin": "http://app.example.test"
+            },
+            "tokens": {
+                "X-XSRF-TOKEN": "wrong"
+            },
+            "status": 419,
+            "response_type": "application/json",
+            "response": "{\n    \"message\": \"CSRF token mismatch.\"\n}",
+            "xsrf_cookie": null
+        },
+        {
+            "name": "wrong X-XSRF-TOKEN, cross-site, other Origin",
+            "headers": {
+                "Sec-Fetch-Site": "cross-site",
+                "Origin": "http://other.example.test"
+            },
+            "tokens": {
+                "X-XSRF-TOKEN": "wrong"
+            },
+            "status": 419,
+            "response_type": "application/json",
+            "response": "{\n    \"message\": \"CSRF token mismatch.\"\n}",
+            "xsrf_cookie": null
+        },
+        {
+            "name": "wrong X-XSRF-TOKEN, cross-site, no Origin",
+            "headers": {
+                "Sec-Fetch-Site": "cross-site"
+            },
+            "tokens": {
+                "X-XSRF-TOKEN": "wrong"
+            },
+            "status": 419,
+            "response_type": "application/json",
+            "response": "{\n    \"message\": \"CSRF token mismatch.\"\n}",
+            "xsrf_cookie": null
+        },
+        {
+            "name": "wrong X-XSRF-TOKEN, none, same Origin",
+            "headers": {
+                "Sec-Fetch-Site": "none",
+                "Origin": "http://app.example.test"
+            },
+            "tokens": {
+                "X-XSRF-TOKEN": "wrong"
+            },
+            "status": 419,
+            "response_type": "application/json",
+            "response": "{\n    \"message\": \"CSRF token mismatch.\"\n}",
+            "xsrf_cookie": null
+        },
+        {
+            "name": "wrong X-XSRF-TOKEN, none, other Origin",
+            "headers": {
+                "Sec-Fetch-Site": "none",
+                "Origin": "http://other.example.test"
+            },
+            "tokens": {
+                "X-XSRF-TOKEN": "wrong"
+            },
+            "status": 419,
+            "response_type": "application/json",
+            "response": "{\n    \"message\": \"CSRF token mismatch.\"\n}",
+            "xsrf_cookie": null
+        },
+        {
+            "name": "wrong X-XSRF-TOKEN, none, no Origin",
+            "headers": {
+                "Sec-Fetch-Site": "none"
+            },
+            "tokens": {
+                "X-XSRF-TOKEN": "wrong"
+            },
+            "status": 419,
+            "response_type": "application/json",
+            "response": "{\n    \"message\": \"CSRF token mismatch.\"\n}",
+            "xsrf_cookie": null
+        },
+        {
+            "name": "wrong X-XSRF-TOKEN, no Sec-Fetch-Site, same Origin",
+            "headers": {
+                "Origin": "http://app.example.test"
+            },
+            "tokens": {
+                "X-XSRF-TOKEN": "wrong"
+            },
+            "status": 419,
+            "response_type": "application/json",
+            "response": "{\n    \"message\": \"CSRF token mismatch.\"\n}",
+            "xsrf_cookie": null
+        },
+        {
+            "name": "wrong X-XSRF-TOKEN, no Sec-Fetch-Site, other Origin",
+            "headers": {
+                "Origin": "http://other.example.test"
+            },
+            "tokens": {
+                "X-XSRF-TOKEN": "wrong"
+            },
+            "status": 419,
+            "response_type": "application/json",
+            "response": "{\n    \"message\": \"CSRF token mismatch.\"\n}",
+            "xsrf_cookie": null
+        },
+        {
+            "name": "wrong X-XSRF-TOKEN, no Sec-Fetch-Site, no Origin",
+            "headers": {},
+            "tokens": {
+                "X-XSRF-TOKEN": "wrong"
+            },
+            "status": 419,
+            "response_type": "application/json",
+            "response": "{\n    \"message\": \"CSRF token mismatch.\"\n}",
+            "xsrf_cookie": null
+        }
+    ],
+    "recorded_with": {
+        "laravel/framework": "v13.43.0",
+        "symfony/http-foundation": "v8.2.0",
+        "php": "8.5.12"
+    }
+}
