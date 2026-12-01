@@ -156,6 +156,32 @@ With `Nonce`, each page gets 16 random bytes in base64url, added to the CSP's `s
 
 It refuses some valid setups. Assets must be on the app's own origin, since `Base` is a path. An `integrity` in the manifest is ignored. Vite's dev server isn't supported. With `Nonce`, the CSP needs a `script-src`. A directory is never listed. Give a directory as `os.OpenRoot(dir).FS()`, because `os.DirFS` follows a symlink out of it.
 
+## forgery
+
+`forgery.Check(m, next)` refuses a forged write as Laravel 13's `PreventRequestForgery` does, on the routes an app wraps in it, inside the session's `m.Around`. A request passes when its method is GET, HEAD or OPTIONS, when `Sec-Fetch-Site` is `same-origin`, or when it carries the session's token: `_token` from the form body, else from the query string, then `X-CSRF-TOKEN` when that is empty or `0`, and `X-XSRF-TOKEN`, equal to the `XSRF-TOKEN` cookie, only when both are. `_token` is trimmed and an empty one taken as absent, as the global `TrimStrings` and `ConvertEmptyStringsToNull` do before the check; the headers are read as sent, as Laravel reads them. Any other request is answered 419 with Laravel's `{"message": "CSRF token mismatch."}`. A refusal echoes no CSRF token, XSRF value or `Authorization` value it was sent; the session cookie is refreshed on every answer by session's `Around`, as Laravel's `StartSession` does. A request that passes gets the `XSRF-TOKEN` cookie for the session's token as it stands after the handler, a sign-in included, under the session cookie's attributes but readable by scripts. A request with no session on it, as when `Check` sits outside `Around`, is answered 500.
+
+Placement is the app's: a route left out is never checked.
+
+| Route | Handler | Checked |
+|---|---|---|
+| `GET /` | `m.Around(forgery.Check(m, page))` | never refused; sets `XSRF-TOKEN` |
+| `POST /orders` | `m.Around(forgery.Check(m, orders))` | yes |
+| `POST /logout` | `m.Around(logout)` | no: exempt |
+| `POST /api/orders` | the bearer guard around `apiOrders` | no: a bearer route, outside `Check` and `Around` |
+
+`testdata/matrix.json` holds Laravel's answer to each token state (none, right or wrong, in `_token`, `X-CSRF-TOKEN` or `X-XSRF-TOKEN`) by each `Sec-Fetch-Site` value and its absence by `Origin` same, other or absent, and `testdata/edges.json` its answers to methods, precedence, carriers, trimming and bearer requests. Both were recorded once through the HTTP kernel of Laravel 13.43.0 on PHP 8.5.12 with symfony/http-foundation 8.2.0, by `forgery/testdata/recorder`, and are matched on the status, the body and its type, and the cookie's attributes. To record again, install the recorder's `composer.json` in a copy of its directory and run `php record.php matrix.json edges.json` there. `Origin` changes no answer, and isn't read here either.
+
+Where it answers differently from Laravel:
+
+- A request with no session cookie, whose first `Authorization` header has the scheme `Bearer` in any case, isn't checked and gets no `XSRF-TOKEN` cookie: it is left to the bearer guard. Laravel checks it (`bearer without the session cookie, no token`, `bearer without the session cookie, same-origin`). A request that carries the session cookie is checked, whatever else it carries.
+- A refusal is always the JSON 419. Laravel answers a request that doesn't expect JSON with its HTML "Page Expired" page (`html no token`, `html browser accept no token`).
+- A `_token` in a JSON body isn't read (`right _token in a JSON body`, `wrong _token in a JSON body before right X-CSRF-TOKEN`).
+- A reading method written in lowercase, such as `get`, is checked. Laravel upper-cases it.
+- A repeated header is joined with `, `, as PHP sees it behind a FastCGI proxy, so `Sec-Fetch-Site: same-origin` given twice doesn't pass. This is inferred, not recorded: the recorder's kernel takes each header once.
+- `X-XSRF-TOKEN` passes only as the cookie's value, byte for byte. Laravel's decryption skips characters outside base64's alphabet, so it passes a right value with others around it (`NBSP-padded X-XSRF-TOKEN`).
+- A urlencoded body past 10 MiB, Go's bound for a form, isn't read for `_token`.
+- `_token` given as an array, as `_token[]`, refuses the request even when a plain `_token` comes after it, where PHP keeps whichever came last.
+
 ## Versions
 
 Releases are tags on `main`, `vX.Y.Z` for the root module and `analyzers/vX.Y.Z` for the analyzers. Depend on a tagged version, never on a pseudo-version or through a `replace`. To change this module and an app together, use a local `go.work`, which `.gitignore` keeps out of the repo.

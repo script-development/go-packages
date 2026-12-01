@@ -1,0 +1,14 @@
+{
+    "name": "example/forgery-recorder",
+    "description": "Records Laravel's answers to the forgery package's fixture rows.",
+    "type": "project",
+    "license": "MIT",
+    "require": {
+        "php": "^8.5",
+        "laravel/framework": "13.43.0",
+        "symfony/http-foundation": "8.2.0"
+    },
+    "config": {
+        "sort-packages": true
+    }
+}
