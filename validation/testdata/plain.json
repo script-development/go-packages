@@ -1,0 +1,279 @@
+{
+    "rows": [
+        {
+            "name": "group with nul inside",
+            "path": "/api/plain/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"a\\u0000b\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 422,
+            "response": "{\"message\":\"The group field format is invalid.\",\"errors\":{\"group\":[\"The group field format is invalid.\"]}}"
+        },
+        {
+            "name": "group with tab inside",
+            "path": "/api/plain/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"a\\tb\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 422,
+            "response": "{\"message\":\"The group field format is invalid.\",\"errors\":{\"group\":[\"The group field format is invalid.\"]}}"
+        },
+        {
+            "name": "group with newline inside",
+            "path": "/api/plain/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"a\\nb\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 422,
+            "response": "{\"message\":\"The group field format is invalid.\",\"errors\":{\"group\":[\"The group field format is invalid.\"]}}"
+        },
+        {
+            "name": "group with NEL inside",
+            "path": "/api/plain/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"a\\u0085b\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 422,
+            "response": "{\"message\":\"The group field format is invalid.\",\"errors\":{\"group\":[\"The group field format is invalid.\"]}}"
+        },
+        {
+            "name": "group with zero width space inside",
+            "path": "/api/plain/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"a\\u200bb\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 422,
+            "response": "{\"message\":\"The group field format is invalid.\",\"errors\":{\"group\":[\"The group field format is invalid.\"]}}"
+        },
+        {
+            "name": "group with zero width joiner inside",
+            "path": "/api/plain/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"a\\u200db\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 422,
+            "response": "{\"message\":\"The group field format is invalid.\",\"errors\":{\"group\":[\"The group field format is invalid.\"]}}"
+        },
+        {
+            "name": "group with byte order mark inside",
+            "path": "/api/plain/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"a\\ufeffb\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 422,
+            "response": "{\"message\":\"The group field format is invalid.\",\"errors\":{\"group\":[\"The group field format is invalid.\"]}}"
+        },
+        {
+            "name": "group with soft hyphen inside",
+            "path": "/api/plain/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"a\\u00adb\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 422,
+            "response": "{\"message\":\"The group field format is invalid.\",\"errors\":{\"group\":[\"The group field format is invalid.\"]}}"
+        },
+        {
+            "name": "group with arabic letter mark inside",
+            "path": "/api/plain/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"a\\u061cb\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 422,
+            "response": "{\"message\":\"The group field format is invalid.\",\"errors\":{\"group\":[\"The group field format is invalid.\"]}}"
+        },
+        {
+            "name": "group with line separator inside",
+            "path": "/api/plain/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"a\\u2028b\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 422,
+            "response": "{\"message\":\"The group field format is invalid.\",\"errors\":{\"group\":[\"The group field format is invalid.\"]}}"
+        },
+        {
+            "name": "group with paragraph separator inside",
+            "path": "/api/plain/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"a\\u2029b\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 422,
+            "response": "{\"message\":\"The group field format is invalid.\",\"errors\":{\"group\":[\"The group field format is invalid.\"]}}"
+        },
+        {
+            "name": "group with private use inside",
+            "path": "/api/plain/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"a\\ue000b\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 422,
+            "response": "{\"message\":\"The group field format is invalid.\",\"errors\":{\"group\":[\"The group field format is invalid.\"]}}"
+        },
+        {
+            "name": "group with unassigned inside",
+            "path": "/api/plain/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"a\\u0378b\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 422,
+            "response": "{\"message\":\"The group field format is invalid.\",\"errors\":{\"group\":[\"The group field format is invalid.\"]}}"
+        },
+        {
+            "name": "group with noncharacter inside",
+            "path": "/api/plain/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"a\\uffffb\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 422,
+            "response": "{\"message\":\"The group field format is invalid.\",\"errors\":{\"group\":[\"The group field format is invalid.\"]}}"
+        },
+        {
+            "name": "group with plane 15 private use inside",
+            "path": "/api/plain/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"a\\udb80\\udc00b\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 422,
+            "response": "{\"message\":\"The group field format is invalid.\",\"errors\":{\"group\":[\"The group field format is invalid.\"]}}"
+        },
+        {
+            "name": "group with tag letter inside",
+            "path": "/api/plain/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"a\\udb40\\udc41b\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 422,
+            "response": "{\"message\":\"The group field format is invalid.\",\"errors\":{\"group\":[\"The group field format is invalid.\"]}}"
+        },
+        {
+            "name": "group with nbsp inside",
+            "path": "/api/plain/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"a\\u00a0b\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"a\\u00a0b\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}}"
+        },
+        {
+            "name": "group with em space inside",
+            "path": "/api/plain/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"a\\u2003b\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"a\\u2003b\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}}"
+        },
+        {
+            "name": "group with emoji inside",
+            "path": "/api/plain/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"a\\ud83d\\ude00b\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"a\\ud83d\\ude00b\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}}"
+        },
+        {
+            "name": "group with accent inside",
+            "path": "/api/plain/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"a\\u00e9b\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"a\\u00e9b\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}}"
+        },
+        {
+            "name": "group with combining mark inside",
+            "path": "/api/plain/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"ae\\u0301b\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"ae\\u0301b\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}}"
+        },
+        {
+            "name": "group with emoji family inside",
+            "path": "/api/plain/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"a\\ud83d\\udc68\\u200d\\ud83d\\udc69b\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 422,
+            "response": "{\"message\":\"The group field format is invalid.\",\"errors\":{\"group\":[\"The group field format is invalid.\"]}}"
+        },
+        {
+            "name": "label with nul inside",
+            "path": "/api/plain/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\\u0000b\",\"value\":1},{\"label\":\"c\\u2028d\",\"value\":2}]}",
+            "status": 422,
+            "response": "{\"message\":\"The readings.0.label field format is invalid. (and 1 more error)\",\"errors\":{\"readings.0.label\":[\"The readings.0.label field format is invalid.\"],\"readings.1.label\":[\"The readings.1.label field format is invalid.\"]}}"
+        },
+        {
+            "name": "bay with zero width space inside",
+            "path": "/api/plain/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"bay\":\"a\\u200bb\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 422,
+            "response": "{\"message\":\"The bay field format is invalid.\",\"errors\":{\"bay\":[\"The bay field format is invalid.\"]}}"
+        },
+        {
+            "name": "bay null",
+            "path": "/api/plain/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"bay\":null,\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"bay\":null,\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}}"
+        },
+        {
+            "name": "group a number",
+            "path": "/api/plain/entries",
+            "body": "{\"kind\":\"sample\",\"group\":5,\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 422,
+            "response": "{\"message\":\"The group field must be a string.\",\"errors\":{\"group\":[\"The group field must be a string.\"]}}"
+        },
+        {
+            "name": "group a list",
+            "path": "/api/plain/entries",
+            "body": "{\"kind\":\"sample\",\"group\":[\"a\"],\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 422,
+            "response": "{\"message\":\"The group field must be a string. (and 1 more error)\",\"errors\":{\"group\":[\"The group field must be a string.\",\"The group field format is invalid.\"]}}"
+        },
+        {
+            "name": "group true",
+            "path": "/api/plain/entries",
+            "body": "{\"kind\":\"sample\",\"group\":true,\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 422,
+            "response": "{\"message\":\"The group field must be a string. (and 1 more error)\",\"errors\":{\"group\":[\"The group field must be a string.\",\"The group field format is invalid.\"]}}"
+        },
+        {
+            "name": "group too long with nul",
+            "path": "/api/plain/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\\u0000\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}}"
+        },
+        {
+            "name": "mark code with tab",
+            "path": "/api/plain/entries",
+            "body": "{\"kind\":\"probe\",\"group\":\"g\",\"mark\":{\"code\":\"a\\tb\",\"level\":1}}",
+            "status": 422,
+            "response": "{\"message\":\"The mark.code field format is invalid.\",\"errors\":{\"mark.code\":[\"The mark.code field format is invalid.\"]}}"
+        },
+        {
+            "name": "valid sample",
+            "path": "/api/plain/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}}"
+        },
+        {
+            "name": "valid probe",
+            "path": "/api/plain/entries",
+            "body": "{\"kind\":\"probe\",\"group\":\"g\",\"mark\":{\"code\":\"c\",\"level\":1}}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"probe\",\"group\":\"g\",\"mark\":{\"code\":\"c\",\"level\":1}}}"
+        },
+        {
+            "name": "kind with a control character",
+            "path": "/api/plain/entries",
+            "body": "{\"kind\":\"sam\\u0000ple\",\"group\":\"g\"}",
+            "status": 422,
+            "response": "{\"message\":\"The selected kind is invalid.\",\"errors\":{\"kind\":[\"The selected kind is invalid.\"]}}"
+        },
+        {
+            "name": "value numeric",
+            "path": "/api/plain/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":\"1e3\"}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":\"1e3\"}]}}"
+        },
+        {
+            "name": "round label with line separator",
+            "path": "/api/plain/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":\"a\u2028b\",\"opened_at\":\"2026-01-01\",\"closed_at\":\"2026-01-02\"}",
+            "status": 422,
+            "response": "{\"message\":\"The round label field format is invalid.\",\"errors\":{\"round_label\":[\"The round label field format is invalid.\"]}}"
+        },
+        {
+            "name": "round label with nul",
+            "path": "/api/plain/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":\"a\\u0000b\",\"opened_at\":\"2026-01-01\",\"closed_at\":\"2026-01-02\"}",
+            "status": 422,
+            "response": "{\"message\":\"The round label field format is invalid.\",\"errors\":{\"round_label\":[\"The round label field format is invalid.\"]}}"
+        },
+        {
+            "name": "round valid",
+            "path": "/api/plain/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01\",\"closed_at\":\"2026-01-02\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01\",\"closed_at\":\"2026-01-02\"}}"
+        },
+        {
+            "name": "round date with nul",
+            "path": "/api/plain/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01\\u0000\",\"closed_at\":\"2026-01-02\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01\",\"closed_at\":\"2026-01-02\"}}"
+        }
+    ],
+    "recorded_with": {
+        "laravel/framework": "v13.43.0",
+        "nesbot/carbon": "3.15.1",
+        "brick/math": "1.0.0",
+        "symfony/http-foundation": "v8.2.0",
+        "php": "8.5.12",
+        "pcre2": "10.42",
+        "post_max_size": "0"
+    }
+}

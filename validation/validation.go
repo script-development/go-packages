@@ -31,6 +31,7 @@ package validation
 
 import (
 	"io"
+	"math"
 	"net/http"
 	"reflect"
 	"strconv"
@@ -103,8 +104,22 @@ func (d Date) Time() time.Time {
 	return time.Unix(d.unix, int64(d.nsec)).In(time.FixedZone("", int(d.offset)))
 }
 
-// Policy chooses stricter behaviour for one Input. The zero Policy answers as Laravel does.
-type Policy struct{}
+// Policy chooses stricter behaviour for one Input. The zero Policy answers as Laravel does, and
+// each setting only adds refusals: what Laravel refuses stays refused.
+type Policy struct {
+	// MaxBytes, when above 0, answers a body longer than it with Laravel's 413 for post_max_size,
+	// by its Content-Length and by the bytes read, before anything is parsed.
+	MaxBytes int64
+	// ISODates takes a date only as YYYY-MM-DD[T ]hh:mm:ss[.f{1,9}][Z|±hh:mm], a real date and
+	// time, in UTC without an offset; anything else gets the date rule's message.
+	ISODates bool
+	// PlainText refuses, in every field with the string rule, any character of Unicode's
+	// categories C, Zl and Zp, with not_regex's message.
+	PlainText bool
+	// KnownFields refuses each key, at any depth, that the Input type doesn't declare, whatever it
+	// holds, with missing's message: as if each were given that rule after the declared ones.
+	KnownFields bool
+}
 
 // Decoder reads requests into T. MustNew builds one; it is safe for concurrent use.
 type Decoder[T any] struct {
@@ -152,6 +167,7 @@ var (
 	unreadable   = &Refusal{Status: http.StatusBadRequest, Body: []byte("{\n    \"message\": \"The request body could not be read.\"\n}")}
 	malformedURL = &Refusal{Status: http.StatusBadRequest, Body: []byte("{\n    \"message\": \"Malformed URL.\"\n}")}
 	serverError  = &Refusal{Status: http.StatusInternalServerError, Body: []byte("{\n    \"message\": \"Server Error\"\n}")}
+	postTooLarge = &Refusal{Status: http.StatusRequestEntityTooLarge, Body: []byte("{\n    \"message\": \"The POST data is too large.\"\n}")}
 	keysTooLarge = &Refusal{
 		Status: http.StatusRequestEntityTooLarge,
 		Body:   []byte("{\n    \"message\": \"The cumulative size of the input keys is too large.\"\n}"),
@@ -165,11 +181,22 @@ func (d *Decoder[T]) validate(r *http.Request) (*array, *Refusal) {
 	if !utf8.ValidString(r.URL.Path) {
 		return nil, malformedURL
 	}
+	max := d.policy.MaxBytes
+	if max > 0 && r.ContentLength > max {
+		return nil, postTooLarge
+	}
 	var body []byte
 	if r.Body != nil {
 		var err error
-		if body, err = io.ReadAll(r.Body); err != nil {
+		reader := io.Reader(r.Body)
+		if max > 0 && max < math.MaxInt64 {
+			reader = io.LimitReader(r.Body, max+1)
+		}
+		if body, err = io.ReadAll(reader); err != nil {
 			return nil, unreadable
+		}
+		if max > 0 && int64(len(body)) > max {
+			return nil, postTooLarge
 		}
 	}
 	data := newArray()
@@ -182,7 +209,15 @@ func (d *Decoder[T]) validate(r *http.Request) (*array, *Refusal) {
 	for _, name := range d.schema.params {
 		data.set(phpKey(name), value{k: kString, s: r.PathValue(name)})
 	}
-	v := newValidator(data, d.schema.rulesFor(data))
+	rules := d.schema.rulesFor(data)
+	if d.policy.PlainText {
+		rules = plainText(rules)
+	}
+	if d.policy.KnownFields {
+		rules = append(append([]declared(nil), rules...), d.schema.unknown(data)...)
+	}
+	v := newValidator(data, rules)
+	v.isoDates = d.policy.ISODates
 	if !v.passes() {
 		if v.exhausted {
 			return nil, serverError
