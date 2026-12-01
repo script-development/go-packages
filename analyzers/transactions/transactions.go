@@ -32,7 +32,7 @@ func begins(fn *types.Func) bool {
 		return false
 	}
 	if types.IsInterface(recv.Type()) {
-		return satisfiedByAHandle(fn)
+		return aDBHas(fn)
 	}
 	if fn.Pkg() == nil || fn.Pkg().Path() != "database/sql" {
 		return false
@@ -46,7 +46,7 @@ func begins(fn *types.Func) bool {
 	return ok && (named.Obj().Name() == "DB" || named.Obj().Name() == "Conn")
 }
 
-func satisfiedByAHandle(fn *types.Func) bool {
+func aDBHas(fn *types.Func) bool {
 	results := fn.Signature().Results()
 	if results.Len() == 0 {
 		return false
@@ -59,19 +59,14 @@ func satisfiedByAHandle(fn *types.Func) bool {
 	if !ok || tx.Obj().Pkg() == nil || tx.Obj().Pkg().Path() != "database/sql" {
 		return false
 	}
-	sql := tx.Obj().Pkg()
-	for _, handle := range []string{"DB", "Conn"} {
-		obj, ok := sql.Scope().Lookup(handle).(*types.TypeName)
-		if !ok {
-			continue
-		}
-		m, _, _ := types.LookupFieldOrMethod(types.NewPointer(obj.Type()), true, sql, fn.Name())
-		if m, ok := m.(*types.Func); ok && types.Identical(m.Signature(), fn.Signature()) {
-			return true
-		}
+	db, ok := tx.Obj().Pkg().Scope().Lookup("DB").(*types.TypeName)
+	if !ok {
+		return false
 	}
+	obj, _, _ := types.LookupFieldOrMethod(types.NewPointer(db.Type()), true, db.Pkg(), fn.Name())
+	method, ok := obj.(*types.Func)
 
-	return false
+	return ok && types.Identical(method.Signature(), fn.Signature())
 }
 
 func run(pass *analysis.Pass) (any, error) {
