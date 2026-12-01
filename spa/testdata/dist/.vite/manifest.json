@@ -1,0 +1,50 @@
+{
+  "_shared-C9d0E1f2.js": {
+    "file": "assets/shared-C9d0E1f2.js",
+    "name": "shared",
+    "css": [
+      "assets/shared-A2b3C4d5.css"
+    ]
+  },
+  "src/app.css": {
+    "file": "assets/app-D4e5F6a7.css",
+    "src": "src/app.css",
+    "isEntry": true,
+    "name": "app",
+    "names": [
+      "app.css"
+    ]
+  },
+  "src/logo.svg": {
+    "file": "assets/logo-E5f6A7b8.svg",
+    "src": "src/logo.svg"
+  },
+  "src/main.ts": {
+    "file": "assets/main-A1b2C3d4.js",
+    "name": "main",
+    "src": "src/main.ts",
+    "isEntry": true,
+    "imports": [
+      "_shared-C9d0E1f2.js"
+    ],
+    "dynamicImports": [
+      "src/pages/later.ts"
+    ],
+    "css": [
+      "assets/main-B6c7D8e9.css"
+    ],
+    "assets": [
+      "assets/logo-E5f6A7b8.svg"
+    ]
+  },
+  "src/pages/later.ts": {
+    "file": "assets/later-F1a2B3c4.js",
+    "name": "later",
+    "src": "src/pages/later.ts",
+    "isDynamicEntry": true,
+    "imports": [
+      "src/main.ts",
+      "_shared-C9d0E1f2.js"
+    ]
+  }
+}
