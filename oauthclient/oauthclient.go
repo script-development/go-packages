@@ -147,15 +147,24 @@ func (c *Client) FetchUser(ctx context.Context, access string) (User, error) {
 		return User{}, fmt.Errorf("oauthclient: fetching the user: %w", err)
 	}
 
+	user, ok := userFrom(answer)
+	if !ok {
+		return User{}, errors.New("oauthclient: fetching the user: no id, name or email of the right type")
+	}
+
+	return user, nil
+}
+
+func userFrom(answer map[string]any) (User, bool) {
 	id, ok := phpString(answer["id"])
 	_, present := answer["id"]
 	name, nameOK := answer["name"].(string)
 	email, emailOK := answer["email"].(string)
 	if !present || !ok || !nameOK || !emailOK {
-		return User{}, errors.New("oauthclient: fetching the user: no id, name or email of the right type")
+		return User{}, false
 	}
 
-	return User{OAuthID: id, Name: name, Email: email}, nil
+	return User{OAuthID: id, Name: name, Email: email}, true
 }
 
 func (c *Client) fetch(req *http.Request) (map[string]any, error) {
@@ -165,25 +174,41 @@ func (c *Client) fetch(req *http.Request) (map[string]any, error) {
 	}
 	defer res.Body.Close()
 
-	body, err := io.ReadAll(io.LimitReader(res.Body, maxAnswer+1))
+	body, err := readAnswer(res.Body)
+	if err != nil {
+		return nil, err
+	}
+	if res.StatusCode < 200 || res.StatusCode > 299 {
+		return nil, fmt.Errorf("the server answered %d", res.StatusCode)
+	}
+
+	answer, _, err := object(body)
+
+	return answer, err
+}
+
+func readAnswer(r io.Reader) ([]byte, error) {
+	body, err := io.ReadAll(io.LimitReader(r, maxAnswer+1))
 	if err != nil {
 		return nil, err
 	}
 	if len(body) > maxAnswer {
 		return nil, errors.New("the answer is too long")
 	}
-	if res.StatusCode < 200 || res.StatusCode > 299 {
-		return nil, fmt.Errorf("the server answered %d", res.StatusCode)
-	}
 
+	return body, nil
+}
+
+// whole is false when anything but whitespace follows the object.
+func object(body []byte) (answer map[string]any, whole bool, err error) {
 	dec := json.NewDecoder(bytes.NewReader(body))
 	dec.UseNumber()
-	var answer map[string]any
 	if err := dec.Decode(&answer); err != nil {
-		return nil, errors.New("the answer is not a JSON object")
+		return nil, false, errors.New("the answer is not a JSON object")
 	}
+	_, err = dec.Token()
 
-	return answer, nil
+	return answer, err == io.EOF, nil
 }
 
 // phpString is PHP's (string) cast of a decoded JSON value; an array or object can't be cast.
