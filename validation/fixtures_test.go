@@ -83,6 +83,11 @@ func (r fixtureRow) body(t *testing.T) []byte {
 }
 
 func loadFixture(t *testing.T, name string) fixture {
+	return loadRecorded(t, name, "0")
+}
+
+// loadRecorded reads a fixture recorded with PHP's post_max_size at postMax.
+func loadRecorded(t *testing.T, name, postMax string) fixture {
 	t.Helper()
 	b, err := os.ReadFile("testdata/" + name)
 	if err != nil {
@@ -94,7 +99,7 @@ func loadFixture(t *testing.T, name string) fixture {
 	}
 	want := map[string]string{
 		"laravel/framework": "v13.43.0", "php": "8.5.12", "pcre2": "10.42", "nesbot/carbon": "3.15.1",
-		"brick/math": "1.0.0", "symfony/http-foundation": "v8.2.0", "post_max_size": "0",
+		"brick/math": "1.0.0", "symfony/http-foundation": "v8.2.0", "post_max_size": postMax,
 	}
 	for k, v := range want {
 		if f.RecordedWith[k] != v {
@@ -106,8 +111,10 @@ func loadFixture(t *testing.T, name string) fixture {
 }
 
 // answer serves one row as the recorder's routes do: a refusal as it is, and a request that
-// passes as {"valid": validated()}, which JsonResponse can't encode when it holds INF.
-func answer(t *testing.T, r fixtureRow) (int, string) {
+// passes as {"valid": validated()}, which JsonResponse can't encode when it holds INF. The routes
+// under /api/plain and /api/known are the recorder's with PlainText and KnownFields; here every
+// route takes p.
+func answer(t *testing.T, r fixtureRow, p Policy) (int, string) {
 	t.Helper()
 	mux := http.NewServeMux()
 	route := func(pattern string, validate func(*http.Request) (*array, *Refusal)) {
@@ -130,9 +137,11 @@ func answer(t *testing.T, r fixtureRow) (int, string) {
 			_, _ = w.Write([]byte(j.Text()))
 		})
 	}
-	route("POST /api/entries", MustNew[Entry](Policy{}).validate)
-	route("POST /api/crates/{crate}", MustNew[Crate](Policy{}).validate)
-	route("POST /api/rounds", MustNew[Round](Policy{}).validate)
+	for _, prefix := range []string{"/api", "/api/plain", "/api/known"} {
+		route("POST "+prefix+"/entries", MustNew[Entry](p).validate)
+		route("POST "+prefix+"/crates/{crate}", MustNew[Crate](p).validate)
+		route("POST "+prefix+"/rounds", MustNew[Round](p).validate)
+	}
 
 	req := httptest.NewRequest(http.MethodPost, r.Path, bytes.NewReader(r.body(t)))
 	ct := "application/json"
@@ -153,7 +162,7 @@ func TestFixtures(t *testing.T) {
 	for _, name := range []string{"entries.json", "crates.json", "rounds.json"} {
 		for _, r := range loadFixture(t, name).Rows {
 			t.Run(strings.TrimSuffix(name, ".json")+"/"+r.Name, func(t *testing.T) {
-				status, body := answer(t, r)
+				status, body := answer(t, r, Policy{})
 				if status != r.Status || body != r.Response {
 					t.Errorf("got %d %s\nLaravel %d %s", status, clip(body), r.Status, clip(r.Response))
 				}
@@ -171,7 +180,7 @@ func TestDatesDivergent(t *testing.T) {
 	}
 	for _, r := range loadFixture(t, "dates-divergent.json").Rows {
 		t.Run(r.Name, func(t *testing.T) {
-			if status, body := answer(t, r); status == r.Status && body == r.Response {
+			if status, body := answer(t, r, Policy{}); status == r.Status && body == r.Response {
 				t.Errorf("answers as Laravel does, so it isn't a divergence: %d %s", status, clip(body))
 			}
 			if !strings.Contains(string(readme), "`"+r.Name+"`") {
@@ -187,4 +196,27 @@ func clip(s string) string {
 	}
 
 	return s
+}
+
+// TestPolicyFixtures holds each policy to its Laravel equivalent: PlainText to not_regex after
+// each string field's rules, KnownFields to missing on each undeclared key, and MaxBytes to
+// post_max_size, recorded at 1K.
+func TestPolicyFixtures(t *testing.T) {
+	for _, c := range []struct {
+		file, postMax string
+		policy        Policy
+	}{
+		{"plain.json", "0", Policy{PlainText: true}},
+		{"known.json", "0", Policy{KnownFields: true}},
+		{"max-bytes.json", "1K", Policy{MaxBytes: 1024}},
+	} {
+		for _, r := range loadRecorded(t, c.file, c.postMax).Rows {
+			t.Run(strings.TrimSuffix(c.file, ".json")+"/"+r.Name, func(t *testing.T) {
+				status, body := answer(t, r, c.policy)
+				if status != r.Status || body != r.Response {
+					t.Errorf("got %d %s\nLaravel %d %s", status, clip(body), r.Status, clip(r.Response))
+				}
+			})
+		}
+	}
 }

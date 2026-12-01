@@ -44,6 +44,7 @@ func (a *attribute) has(name string) bool {
 type declared struct {
 	path  []string
 	rules []rule
+	keys  []key // a path of the request's own keys, which no "*" in it expands
 }
 
 type validator struct {
@@ -54,6 +55,7 @@ type validator struct {
 	// implicit holds every expanded attribute as Laravel writes it with its dot placeholder, so
 	// that only an item key without "." or "*" shows raw in a message.
 	implicit map[string]bool
+	isoDates bool
 	// grown counts what placeholders in the request's own keys added to messages, and
 	// exhausted is set once it passes maxGrowth.
 	grown     int
@@ -69,12 +71,14 @@ func newValidator(data *array, rules []declared) *validator {
 	v := &validator{data: data, errors: newArray(), failed: map[string]map[string]bool{}, implicit: map[string]bool{}}
 	var wildcards []declared
 	for _, d := range rules {
-		if indexOf(d.path, "*") >= 0 {
+		switch {
+		case d.keys != nil:
+			v.attrs = append(v.attrs, newAttribute(d.keys, d.rules))
+		case indexOf(d.path, "*") >= 0:
 			wildcards = append(wildcards, d)
-
-			continue
+		default:
+			v.attrs = append(v.attrs, newAttribute(keysOf(d.path), d.rules))
 		}
-		v.attrs = append(v.attrs, newAttribute(keysOf(d.path), d.rules))
 	}
 	// ValidationRuleParser drops each wildcard rule from its place and appends what it expands to,
 	// so every expanded attribute comes after every explicit one.
@@ -166,7 +170,8 @@ func (v *validator) validate(a *attribute, r rule) {
 	}
 }
 
-// implicit rules run on a value that is absent, null or blank; required is the only one here.
+// implicit rules run on a value that is absent, null or blank; required is the only one here,
+// as missing only ever judges a key the request holds.
 func implicitRule(r rule) bool { return r.name == "required" }
 
 func (v *validator) validatable(a *attribute, r rule, val value) bool {
@@ -239,7 +244,15 @@ func (v *validator) check(a *attribute, r rule, val value) bool {
 
 		return size.cmp(limit) <= 0
 	case "date":
+		if v.isoDates {
+			return isISODate(val)
+		}
+
 		return isDate(val)
+	case "missing":
+		return !v.present(a)
+	case "not_regex":
+		return (val.k == kString || isNumeric(val)) && plain(phpString(val))
 	case "after":
 		return v.after(val, r.params[0])
 	}
@@ -321,14 +334,16 @@ func (v *validator) addMessage(name, msg string) {
 }
 
 var lines = map[string]string{
-	"required": "The :attribute field is required.",
-	"string":   "The :attribute field must be a string.",
-	"integer":  "The :attribute field must be an integer.",
-	"numeric":  "The :attribute field must be a number.",
-	"array":    "The :attribute field must be an array.",
-	"in":       "The selected :attribute is invalid.",
-	"date":     "The :attribute field must be a valid date.",
-	"after":    "The :attribute field must be a date after :date.",
+	"required":  "The :attribute field is required.",
+	"string":    "The :attribute field must be a string.",
+	"integer":   "The :attribute field must be an integer.",
+	"numeric":   "The :attribute field must be a number.",
+	"array":     "The :attribute field must be an array.",
+	"in":        "The selected :attribute is invalid.",
+	"date":      "The :attribute field must be a valid date.",
+	"missing":   "The :attribute field must be missing.",
+	"not_regex": "The :attribute field format is invalid.",
+	"after":     "The :attribute field must be a date after :date.",
 
 	"min.numeric": "The :attribute field must be at least :min.",
 	"min.array":   "The :attribute field must have at least :min items.",

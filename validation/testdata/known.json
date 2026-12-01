@@ -1,0 +1,259 @@
+{
+    "rows": [
+        {
+            "name": "sample valid",
+            "path": "/api/known/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}}"
+        },
+        {
+            "name": "probe valid",
+            "path": "/api/known/entries",
+            "body": "{\"kind\":\"probe\",\"group\":\"g\",\"mark\":{\"code\":\"c\",\"level\":1}}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"probe\",\"group\":\"g\",\"mark\":{\"code\":\"c\",\"level\":1}}}"
+        },
+        {
+            "name": "an extra key",
+            "path": "/api/known/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}],\"extra\":1}",
+            "status": 422,
+            "response": "{\"message\":\"The extra field must be missing.\",\"errors\":{\"extra\":[\"The extra field must be missing.\"]}}"
+        },
+        {
+            "name": "an extra key holding null",
+            "path": "/api/known/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}],\"extra\":null}",
+            "status": 422,
+            "response": "{\"message\":\"The extra field must be missing.\",\"errors\":{\"extra\":[\"The extra field must be missing.\"]}}"
+        },
+        {
+            "name": "an extra key holding an empty string",
+            "path": "/api/known/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}],\"extra\":\"\"}",
+            "status": 422,
+            "response": "{\"message\":\"The extra field must be missing.\",\"errors\":{\"extra\":[\"The extra field must be missing.\"]}}"
+        },
+        {
+            "name": "an extra key holding spaces",
+            "path": "/api/known/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}],\"extra\":\"   \"}",
+            "status": 422,
+            "response": "{\"message\":\"The extra field must be missing.\",\"errors\":{\"extra\":[\"The extra field must be missing.\"]}}"
+        },
+        {
+            "name": "an extra key holding an empty list",
+            "path": "/api/known/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}],\"extra\":[]}",
+            "status": 422,
+            "response": "{\"message\":\"The extra field must be missing.\",\"errors\":{\"extra\":[\"The extra field must be missing.\"]}}"
+        },
+        {
+            "name": "an extra key holding an empty object",
+            "path": "/api/known/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}],\"extra\":{}}",
+            "status": 422,
+            "response": "{\"message\":\"The extra field must be missing.\",\"errors\":{\"extra\":[\"The extra field must be missing.\"]}}"
+        },
+        {
+            "name": "an extra key holding false",
+            "path": "/api/known/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}],\"extra\":false}",
+            "status": 422,
+            "response": "{\"message\":\"The extra field must be missing.\",\"errors\":{\"extra\":[\"The extra field must be missing.\"]}}"
+        },
+        {
+            "name": "an extra key holding zero",
+            "path": "/api/known/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}],\"extra\":0}",
+            "status": 422,
+            "response": "{\"message\":\"The extra field must be missing.\",\"errors\":{\"extra\":[\"The extra field must be missing.\"]}}"
+        },
+        {
+            "name": "an extra key holding an object",
+            "path": "/api/known/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}],\"extra\":{\"a\":1,\"b\":{\"c\":2}}}",
+            "status": 422,
+            "response": "{\"message\":\"The extra field must be missing.\",\"errors\":{\"extra\":[\"The extra field must be missing.\"]}}"
+        },
+        {
+            "name": "extra keys before and after",
+            "path": "/api/known/entries",
+            "body": "{\"first\":1,\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}],\"last\":2}",
+            "status": 422,
+            "response": "{\"message\":\"The first field must be missing. (and 1 more error)\",\"errors\":{\"first\":[\"The first field must be missing.\"],\"last\":[\"The last field must be missing.\"]}}"
+        },
+        {
+            "name": "an extra key in mark",
+            "path": "/api/known/entries",
+            "body": "{\"kind\":\"probe\",\"group\":\"g\",\"mark\":{\"code\":\"c\",\"level\":1,\"extra\":1}}",
+            "status": 422,
+            "response": "{\"message\":\"The mark.extra field must be missing.\",\"errors\":{\"mark.extra\":[\"The mark.extra field must be missing.\"]}}"
+        },
+        {
+            "name": "an extra key in a reading",
+            "path": "/api/known/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1,\"extra\":1},{\"label\":\"b\",\"value\":2}]}",
+            "status": 422,
+            "response": "{\"message\":\"The readings.0.extra field must be missing.\",\"errors\":{\"readings.0.extra\":[\"The readings.0.extra field must be missing.\"]}}"
+        },
+        {
+            "name": "extra keys in readings given as an object",
+            "path": "/api/known/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":{\"x\":{\"label\":\"a\",\"value\":1,\"extra\":1},\"y.z\":{\"label\":\"b\",\"value\":2,\"more\":2}}}",
+            "status": 422,
+            "response": "{\"message\":\"The readings.x.extra field must be missing. (and 1 more error)\",\"errors\":{\"readings.x.extra\":[\"The readings.x.extra field must be missing.\"],\"readings.y.z.more\":[\"The readings.y.z.more field must be missing.\"]}}"
+        },
+        {
+            "name": "an extra key with errors in readings",
+            "path": "/api/known/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"value\":\"x\",\"extra\":1}],\"extra\":1}",
+            "status": 422,
+            "response": "{\"message\":\"The readings.0.extra field must be missing. (and 3 more errors)\",\"errors\":{\"readings.0.extra\":[\"The readings.0.extra field must be missing.\"],\"extra\":[\"The extra field must be missing.\"],\"readings.0.label\":[\"The readings.0.label field is required.\"],\"readings.0.value\":[\"The readings.0.value field must be a number.\"]}}"
+        },
+        {
+            "name": "a dotted extra key",
+            "path": "/api/known/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}],\"a.b\":1}",
+            "status": 422,
+            "response": "{\"message\":\"The a.b field must be missing.\",\"errors\":{\"a.b\":[\"The a.b field must be missing.\"]}}"
+        },
+        {
+            "name": "a spaced and capitalised extra key",
+            "path": "/api/known/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}],\"Foo Bar\":1,\"fooBaz\":2,\"x_y\":3}",
+            "status": 422,
+            "response": "{\"message\":\"The foo bar field must be missing. (and 2 more errors)\",\"errors\":{\"Foo Bar\":[\"The foo bar field must be missing.\"],\"fooBaz\":[\"The foo baz field must be missing.\"],\"x_y\":[\"The x y field must be missing.\"]}}"
+        },
+        {
+            "name": "a numeric extra key",
+            "path": "/api/known/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}],\"0\":1,\"7\":2}",
+            "status": 422,
+            "response": "{\"message\":\"The 0 field must be missing. (and 1 more error)\",\"errors\":{\"0\":[\"The 0 field must be missing.\"],\"7\":[\"The 7 field must be missing.\"]}}"
+        },
+        {
+            "name": "a probe key in a sample",
+            "path": "/api/known/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}],\"mark\":{\"code\":\"c\"}}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}}"
+        },
+        {
+            "name": "a sample key in a probe",
+            "path": "/api/known/entries",
+            "body": "{\"kind\":\"probe\",\"group\":\"g\",\"mark\":{\"code\":\"c\",\"level\":1},\"readings\":[{\"label\":\"a\",\"extra\":1}],\"weight\":1}",
+            "status": 422,
+            "response": "{\"message\":\"The readings.0.extra field must be missing.\",\"errors\":{\"readings.0.extra\":[\"The readings.0.extra field must be missing.\"]}}"
+        },
+        {
+            "name": "a key inside a string field",
+            "path": "/api/known/entries",
+            "body": "{\"kind\":\"sample\",\"group\":{\"a\":1},\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 422,
+            "response": "{\"message\":\"The group field must be a string.\",\"errors\":{\"group\":[\"The group field must be a string.\"]}}"
+        },
+        {
+            "name": "a key inside a scalar item",
+            "path": "/api/known/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1},7]}",
+            "status": 422,
+            "response": "{\"message\":\"The readings.1.label field is required. (and 1 more error)\",\"errors\":{\"readings.1.label\":[\"The readings.1.label field is required.\"],\"readings.1.value\":[\"The readings.1.value field is required.\"]}}"
+        },
+        {
+            "name": "the top level a scalar",
+            "path": "/api/known/entries",
+            "body": "5",
+            "status": 422,
+            "response": "{\"message\":\"The kind field is required. (and 2 more errors)\",\"errors\":{\"kind\":[\"The kind field is required.\"],\"group\":[\"The group field is required.\"],\"0\":[\"The 0 field must be missing.\"]}}"
+        },
+        {
+            "name": "the top level a list",
+            "path": "/api/known/entries",
+            "body": "[{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}]",
+            "status": 422,
+            "response": "{\"message\":\"The kind field is required. (and 2 more errors)\",\"errors\":{\"kind\":[\"The kind field is required.\"],\"group\":[\"The group field is required.\"],\"0\":[\"The 0 field must be missing.\"]}}"
+        },
+        {
+            "name": "the top level a string",
+            "path": "/api/known/entries",
+            "body": "\"sample\"",
+            "status": 422,
+            "response": "{\"message\":\"The kind field is required. (and 2 more errors)\",\"errors\":{\"kind\":[\"The kind field is required.\"],\"group\":[\"The group field is required.\"],\"0\":[\"The 0 field must be missing.\"]}}"
+        },
+        {
+            "name": "empty body",
+            "path": "/api/known/entries",
+            "body": "",
+            "status": 422,
+            "response": "{\"message\":\"The kind field is required. (and 1 more error)\",\"errors\":{\"kind\":[\"The kind field is required.\"],\"group\":[\"The group field is required.\"]}}"
+        },
+        {
+            "name": "twelve extra keys",
+            "path": "/api/known/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}],\"k0\":0,\"k1\":1,\"k2\":2,\"k3\":3,\"k4\":4,\"k5\":5,\"k6\":6,\"k7\":7,\"k8\":8,\"k9\":9,\"k10\":10,\"k11\":11}",
+            "status": 422,
+            "response": "{\"message\":\"The k0 field must be missing. (and 11 more errors)\",\"errors\":{\"k0\":[\"The k0 field must be missing.\"],\"k1\":[\"The k1 field must be missing.\"],\"k2\":[\"The k2 field must be missing.\"],\"k3\":[\"The k3 field must be missing.\"],\"k4\":[\"The k4 field must be missing.\"],\"k5\":[\"The k5 field must be missing.\"],\"k6\":[\"The k6 field must be missing.\"],\"k7\":[\"The k7 field must be missing.\"],\"k8\":[\"The k8 field must be missing.\"],\"k9\":[\"The k9 field must be missing.\"],\"k10\":[\"The k10 field must be missing.\"],\"k11\":[\"The k11 field must be missing.\"]}}"
+        },
+        {
+            "name": "an extra key holding a placeholder",
+            "path": "/api/known/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}],\":input\":\"x\"}",
+            "status": 422,
+            "response": "{\"message\":\"The x field must be missing.\",\"errors\":{\":input\":[\"The x field must be missing.\"]}}"
+        },
+        {
+            "name": "text/plain body",
+            "path": "/api/known/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}],\"extra\":1}",
+            "content_type": "text/plain",
+            "status": 422,
+            "response": "{\"message\":\"The kind field is required. (and 1 more error)\",\"errors\":{\"kind\":[\"The kind field is required.\"],\"group\":[\"The group field is required.\"]}}"
+        },
+        {
+            "name": "crate valid",
+            "path": "/api/known/crates/3",
+            "body": "",
+            "status": 200,
+            "response": "{\"valid\":{\"crate\":\"3\"}}"
+        },
+        {
+            "name": "crate with a body key",
+            "path": "/api/known/crates/3",
+            "body": "{\"crate\":5,\"other\":1}",
+            "status": 422,
+            "response": "{\"message\":\"The other field must be missing.\",\"errors\":{\"other\":[\"The other field must be missing.\"]}}"
+        },
+        {
+            "name": "crate with a bad route and a body key",
+            "path": "/api/known/crates/0",
+            "body": "{\"other\":1}",
+            "status": 422,
+            "response": "{\"message\":\"The crate field must be at least 1. (and 1 more error)\",\"errors\":{\"crate\":[\"The crate field must be at least 1.\"],\"other\":[\"The other field must be missing.\"]}}"
+        },
+        {
+            "name": "round valid",
+            "path": "/api/known/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01\",\"closed_at\":\"2026-01-02\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01\",\"closed_at\":\"2026-01-02\"}}"
+        },
+        {
+            "name": "round with an extra key",
+            "path": "/api/known/rounds",
+            "body": "{\"owner_id\":0,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01\",\"closed_at\":\"2026-01-02\",\"extra\":1}",
+            "status": 422,
+            "response": "{\"message\":\"The owner id field must be at least 1. (and 1 more error)\",\"errors\":{\"owner_id\":[\"The owner id field must be at least 1.\"],\"extra\":[\"The extra field must be missing.\"]}}"
+        }
+    ],
+    "recorded_with": {
+        "laravel/framework": "v13.43.0",
+        "nesbot/carbon": "3.15.1",
+        "brick/math": "1.0.0",
+        "symfony/http-foundation": "v8.2.0",
+        "php": "8.5.12",
+        "pcre2": "10.42",
+        "post_max_size": "0"
+    }
+}

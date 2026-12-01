@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -45,5 +46,36 @@ func run(b *testing.B, validate func(*http.Request) (*array, *Refusal), body str
 		req := httptest.NewRequest(http.MethodPost, "/", bytes.NewReader([]byte(body)))
 		req.Header.Set("Content-Type", "application/json")
 		validate(req)
+	}
+}
+
+// The same, under the policies: the ISO date pattern, the PlainText scan and the KnownFields walk.
+func BenchmarkPolicies(b *testing.B) {
+	long := strings.Repeat("1", 100_000)
+	for _, c := range []struct {
+		name   string
+		policy Policy
+		round  bool
+		body   string
+	}{
+		{"ISODates on 100 kB of digits", Policy{ISODates: true}, true, `{"owner_id":1,"round":1,"round_label":"r","opened_at":"` + long + `","closed_at":"2026-` + long + `"}`},
+		{"ISODates on a 100 kB fraction", Policy{ISODates: true}, true, `{"owner_id":1,"round":1,"round_label":"r","opened_at":"2026-01-01T10:00:00.` + long + `","closed_at":"2026-01-01T10:00:01Z"}`},
+		{"PlainText on a 100 kB label", Policy{PlainText: true}, false, `{"kind":"sample","group":"g","weight":1,"readings":[{"label":"` + strings.Repeat("é", 50_000) + `","value":1}]}`},
+		{"KnownFields on 100 000 keys", Policy{KnownFields: true}, false, `{"kind":"sample","group":"g","weight":1,"readings":[{"label":"a","value":1}]` + func() string {
+			var s strings.Builder
+			for i := range 100_000 {
+				s.WriteString(`,"k` + strconv.Itoa(i) + `":1`)
+			}
+
+			return s.String()
+		}() + `}`},
+		{"KnownFields on 100 000 readings", Policy{KnownFields: true}, false, `{"kind":"sample","group":"g","weight":1,"readings":[` + strings.Repeat(`{"label":"a","value":1,"x":1},`, 100_000) + `{"label":"a","value":1}]}`},
+	} {
+		if c.round {
+			b.Run(c.name, func(b *testing.B) { run(b, MustNew[Round](c.policy).validate, c.body) })
+
+			continue
+		}
+		b.Run(c.name, func(b *testing.B) { run(b, MustNew[Entry](c.policy).validate, c.body) })
 	}
 }
