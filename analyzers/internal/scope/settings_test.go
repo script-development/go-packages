@@ -5,6 +5,7 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"go/types"
 	"slices"
 	"testing"
 
@@ -80,10 +81,15 @@ func TestUnsetReportsOnceAtThePackageClause(t *testing.T) {
 		t.Fatal(err)
 	}
 	var got []analysis.Diagnostic
-	pass := &analysis.Pass{Fset: fset, Files: []*ast.File{f}, Report: func(d analysis.Diagnostic) { got = append(got, d) }}
+	report := func(d analysis.Diagnostic) { got = append(got, d) }
 	empty := errors.New(`rule: "allow" is empty`)
 
 	var u Unset
+	testMain := &analysis.Pass{Pkg: types.NewPackage("example.test/m/a.test", "main"), Fset: fset, Files: []*ast.File{f}, Report: report}
+	if err := u.Report(testMain, empty); err != nil || len(got) != 0 {
+		t.Fatalf("at a test binary's main: returned %v, reported %v; want neither", err, got)
+	}
+	pass := &analysis.Pass{Pkg: types.NewPackage("example.test/m/a", "a"), Fset: fset, Files: []*ast.File{f}, Report: report}
 	for range 2 {
 		if err := u.Report(pass, empty); err != nil {
 			t.Fatalf("Report returned %v, want a diagnostic", err)

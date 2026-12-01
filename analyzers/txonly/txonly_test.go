@@ -4,6 +4,7 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"go/types"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -113,7 +114,7 @@ func reported(t *testing.T) []string {
 		t.Fatal(err)
 	}
 	var got []string
-	pass := &analysis.Pass{Fset: fset, Files: []*ast.File{f}, Report: func(d analysis.Diagnostic) { got = append(got, d.Message) }}
+	pass := &analysis.Pass{Pkg: types.NewPackage("example.test/orchard/a", "a"), Fset: fset, Files: []*ast.File{f}, Report: func(d analysis.Diagnostic) { got = append(got, d.Message) }}
 	if _, err := Analyzer.Run(pass); err != nil {
 		t.Fatalf("Run returned %v, want a diagnostic", err)
 	}

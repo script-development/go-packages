@@ -69,13 +69,17 @@ func (p *Package) Subtrees() bool { return false }
 func Reset(v flag.Value) error { return v.Set(v.String()) }
 
 // Unset fails a run whose required setting is empty. It reports the error at the package clause of
-// the first file the rule sees, once, instead of returning it: go vet caches a run whose analyzer
-// returned an error, and replays it on the next run as one that found nothing.
+// the first file the rule sees, a test binary's generated main aside, once, instead of returning it:
+// go vet caches a run whose analyzer returned an error, and replays it on the next run as one that
+// found nothing.
 type Unset struct{ once sync.Once }
 
 func (u *Unset) Report(pass *analysis.Pass, err error) error {
 	if len(pass.Files) == 0 {
 		return err
+	}
+	if Path(pass) == "" {
+		return nil
 	}
 	u.once.Do(func() { pass.Report(analysis.Diagnostic{Pos: pass.Files[0].Package, Message: err.Error()}) })
 
