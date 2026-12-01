@@ -1,6 +1,6 @@
-// Package golangci registers actionshape, intenum, rawsql and txonly as golangci-lint module
-// plugins. A linter's settings in golangci-lint's config are its rule's Settings, keyed by the
-// names of its containment flags.
+// Package golangci registers actionshape, dtoshape, intenum, rawsql and txonly as golangci-lint
+// module plugins. A linter's settings in golangci-lint's config are its rule's Settings, keyed by
+// the names of its containment flags.
 package golangci
 
 import (
@@ -8,6 +8,7 @@ import (
 	"golang.org/x/tools/go/analysis"
 
 	"github.com/script-development/go-packages/analyzers/actionshape"
+	"github.com/script-development/go-packages/analyzers/dtoshape"
 	"github.com/script-development/go-packages/analyzers/intenum"
 	"github.com/script-development/go-packages/analyzers/rawsql"
 	"github.com/script-development/go-packages/analyzers/txonly"
@@ -15,6 +16,7 @@ import (
 
 func init() {
 	add(actionshape.Analyzer.Name, actionshape.New)
+	add(dtoshape.Analyzer.Name, dtoshape.New)
 	add(intenum.Analyzer.Name, intenum.New)
 	add(rawsql.Analyzer.Name, rawsql.New)
 	add(txonly.Analyzer.Name, txonly.New)

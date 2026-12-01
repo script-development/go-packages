@@ -28,6 +28,7 @@ var parityCases = []struct {
 	settings map[string]any
 }{
 	{"actionshape", "actionshape/testdata", map[string]any{"packages": []any{"example.test/orchard/internal/steps"}}},
+	{"dtoshape", "dtoshape/testdata", dtoshapeSettings},
 	{"intenum", "intenum/testdata", map[string]any{"packages": []any{"example.test/orchard/internal/grade"}}},
 	{"rawsql", "rawsql/testdata", map[string]any{"allow": []any{"example.test/orchard/internal/vault", "example.test/orchard/internal/probe", "example.test/orchard/internal/fixtures"}}},
 	{"txonly", "txonly/testdata", map[string]any{"package": "example.test/orchard/internal/ledger/writes", "allow": []any{"example.test/orchard/internal/vault"}}},
@@ -44,10 +45,45 @@ var refusedCases = []struct {
 	reason          string
 }{
 	{"actionshape", "actionshape/testdata", map[string]any{}, 3, `"packages" is empty`},
+	{"dtoshape", "dtoshape/testdata", without(dtoshapeSettings, "actions"), 3, `"actions" is empty`},
+	{"dtoshape", "dtoshape/testdata", with(dtoshapeSettings, "rawjson", []any{"Seed.Payload"}), 2, `"Seed.Payload" isn't importpath.Type.Field`},
 	{"intenum", "intenum/testdata", map[string]any{"packages": []any{" "}}, 3, `"packages" is empty`},
 	{"rawsql", "rawsql/testdata", map[string]any{"allow": []any{}}, 3, `"allow" is empty`},
 	{"txonly", "txonly/testdata", map[string]any{"allow": []any{"example.test/orchard/internal/vault"}}, 3, `"package" is empty`},
 	{"txonly", "txonly/testdata", map[string]any{"package": "a,b", "allow": []any{"example.test/orchard/internal/vault"}}, 2, "takes one import path, not a list"},
+}
+
+var dtoshapeSettings = map[string]any{
+	"actions": []any{"example.test/orchard/internal/steps"},
+	"inputs":  []any{"example.test/orchard/internal/baskets"},
+	"results": []any{"example.test/orchard/internal/yields"},
+	"forbid":  []any{"example.test/orchard/internal/ledger", "example.test/orchard/internal/web"},
+	"rawjson": []any{
+		"example.test/orchard/internal/baskets.Seed.Payload",
+		"example.test/orchard/internal/baskets.Seed.Batch",
+		"example.test/orchard/internal/baskets.Sack.Stale",
+		"example.test/orchard/internal/baskets.Sack.Mixed",
+		"example.test/orchard/internal/baskets.Sack.Gone",
+		"example.test/orchard/internal/baskets.Sack.Envelope",
+		"example.test/orchard/internal/baskets.Sack.Pair",
+		"example.test/orchard/internal/baskets.Seed.Boxed",
+		"example.test/orchard/internal/baskets.Hush.Size",
+		"example.test/orchard/internal/tally.Note.Extra",
+	},
+}
+
+func with(settings map[string]any, key string, value any) map[string]any {
+	changed := maps.Clone(settings)
+	changed[key] = value
+
+	return changed
+}
+
+func without(settings map[string]any, key string) map[string]any {
+	changed := maps.Clone(settings)
+	delete(changed, key)
+
+	return changed
 }
 
 type diagnostic struct {

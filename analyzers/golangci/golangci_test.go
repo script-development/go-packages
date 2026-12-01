@@ -15,6 +15,7 @@ func TestPlugins(t *testing.T) {
 		refused map[string]any
 	}{
 		{"actionshape", map[string]any{"packages": []any{"example.test/orchard/internal/steps"}}, map[string]any{"packages": []any{" "}}},
+		{"dtoshape", map[string]any{"actions": []any{"example.test/orchard/internal/steps"}, "inputs": []any{"example.test/orchard/internal/baskets"}, "results": []any{"example.test/orchard/internal/yields"}, "forbid": []any{"example.test/orchard/internal/ledger"}, "rawjson": []any{"example.test/orchard/internal/baskets.Seed.Payload"}}, map[string]any{"actions": []any{"example.test/orchard/internal/steps"}, "inputs": []any{"example.test/orchard/internal/baskets"}, "results": []any{"example.test/orchard/internal/yields"}, "forbid": []any{" "}}},
 		{"intenum", map[string]any{"packages": []any{"example.test/orchard/internal/grade"}}, map[string]any{}},
 		{"rawsql", map[string]any{"allow": []any{"example.test/orchard/internal/vault"}}, map[string]any{"allow": []any{}}},
 		{"txonly", map[string]any{"package": "example.test/orchard/internal/ledger/writes", "allow": []any{"example.test/orchard/internal/vault"}, "dbtx": "Handle", "queries": "Store", "new": "Open"}, map[string]any{"package": "a,b", "allow": []any{"example.test/orchard/internal/vault"}}},

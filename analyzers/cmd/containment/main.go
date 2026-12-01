@@ -9,6 +9,7 @@ import (
 	"golang.org/x/tools/go/analysis/multichecker"
 
 	"github.com/script-development/go-packages/analyzers/actionshape"
+	"github.com/script-development/go-packages/analyzers/dtoshape"
 	"github.com/script-development/go-packages/analyzers/environment"
 	"github.com/script-development/go-packages/analyzers/httptimeouts"
 	"github.com/script-development/go-packages/analyzers/intenum"
@@ -29,6 +30,7 @@ func main() {
 		printing.Analyzer,
 		subtests.Analyzer,
 		actionshape.Analyzer,
+		dtoshape.Analyzer,
 		intenum.Analyzer,
 		rawsql.Analyzer,
 		txonly.Analyzer,
