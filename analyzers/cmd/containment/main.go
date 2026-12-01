@@ -5,6 +5,7 @@
 package main
 
 import (
+	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/multichecker"
 
 	"github.com/script-development/go-packages/analyzers/actionshape"
@@ -20,7 +21,7 @@ import (
 )
 
 func main() {
-	multichecker.Main(
+	analyzers := []*analysis.Analyzer{
 		layers.Analyzer,
 		environment.Analyzer,
 		httptimeouts.Analyzer,
@@ -31,5 +32,7 @@ func main() {
 		intenum.Analyzer,
 		rawsql.Analyzer,
 		txonly.Analyzer,
-	)
+	}
+	guard(analyzers, goList)
+	multichecker.Main(analyzers...)
 }

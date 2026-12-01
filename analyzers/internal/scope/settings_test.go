@@ -12,6 +12,11 @@ import (
 	"golang.org/x/tools/go/analysis"
 )
 
+var (
+	_ PathSetting = (*Tree)(nil)
+	_ PathSetting = (*Package)(nil)
+)
+
 func TestTreeCovers(t *testing.T) {
 	var tree Tree
 	if err := tree.Set(" example.test/m/internal/steps , ,example.test/m/cmd"); err != nil {
