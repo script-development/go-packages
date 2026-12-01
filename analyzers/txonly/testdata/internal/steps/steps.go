@@ -1,6 +1,7 @@
 package steps
 
 import (
+	"context"
 	"database/sql"
 
 	"example.test/orchard/internal/ledger/reads"
@@ -27,4 +28,13 @@ func callWith(f func(writes.DBTX) *writes.Queries, tx *sql.Tx) *writes.Queries {
 func clean(q *writes.Queries, tx *sql.Tx) {
 	_ = q.WithTx(tx)
 	_ = reads.New(tx)
+}
+
+func pairOnTheDB(ctx context.Context, conn *sql.DB) (context.Context, *sql.DB) { return ctx, conn }
+
+func pairOnATx(ctx context.Context, tx *sql.Tx) (context.Context, *sql.Tx) { return ctx, tx }
+
+func spread(ctx context.Context, conn *sql.DB, tx *sql.Tx) {
+	_, _ = writes.Prepare(pairOnATx(ctx, tx))     // want `writes.Prepare called outside the packages that may run write queries`
+	_, _ = writes.Prepare(pairOnTheDB(ctx, conn)) // want `writes.Prepare called outside` `writes.Prepare gets \*database/sql.DB, not a \*sql.Tx`
 }

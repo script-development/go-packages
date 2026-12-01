@@ -63,3 +63,12 @@ func flagged(ctx context.Context, conn *sql.DB, c *sql.Conn, tx *sql.Tx) {
 func rebuild(db writes.DBTX) *writes.Queries {
 	return writes.New(db) // want `writes.New gets example.test/orchard/internal/ledger/writes.DBTX`
 }
+
+func pairOnTheDB(ctx context.Context, conn *sql.DB) (context.Context, *sql.DB) { return ctx, conn }
+
+func pairOnATx(ctx context.Context, tx *sql.Tx) (context.Context, *sql.Tx) { return ctx, tx }
+
+func spread(ctx context.Context, conn *sql.DB, tx *sql.Tx) {
+	_, _ = writes.Prepare(pairOnATx(ctx, tx))
+	_, _ = writes.Prepare(pairOnTheDB(ctx, conn)) // want `writes.Prepare gets \*database/sql.DB, not a \*sql.Tx`
+}
