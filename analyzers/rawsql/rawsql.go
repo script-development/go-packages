@@ -62,7 +62,6 @@ var runsSQL = map[string]bool{
 	"Query": true, "QueryContext": true,
 	"QueryRow": true, "QueryRowContext": true,
 	"Prepare": true, "PrepareContext": true,
-	"Begin": true, "BeginTx": true,
 	"Raw": true, "Driver": true,
 }
 
@@ -96,10 +95,7 @@ func check(pass *analysis.Pass, sel *ast.SelectorExpr) {
 	}
 	recv := fn.Signature().Recv().Type()
 	if h := handle(recv); h != "" {
-		// The transactions rule reports a handle's Begin and BeginTx; it can't see an interface's.
-		if fn.Name() != "Begin" && fn.Name() != "BeginTx" {
-			pass.Reportf(sel.Sel.Pos(), "(*sql.%s).%s runs SQL outside the packages that may", h, fn.Name())
-		}
+		pass.Reportf(sel.Sel.Pos(), "(*sql.%s).%s runs SQL outside the packages that may", h, fn.Name())
 	} else if types.IsInterface(recv) {
 		if h := satisfiedBy(fn); h != "" {
 			pass.Reportf(sel.Sel.Pos(), "%s.%s can run SQL on a *sql.%s outside the packages that may",

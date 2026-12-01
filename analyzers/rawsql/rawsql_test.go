@@ -20,7 +20,10 @@ import (
 	"github.com/script-development/go-packages/analyzers/transactions"
 )
 
-const allow = "example.test/orchard/internal/vault,example.test/orchard/internal/probe,example.test/orchard/internal/fixtures"
+const (
+	vault = "example.test/orchard/internal/vault"
+	allow = vault + ",example.test/orchard/internal/probe,example.test/orchard/internal/fixtures"
+)
 
 func setFlag(t *testing.T, a *analysis.Analyzer, name, value string) {
 	t.Helper()
@@ -72,9 +75,40 @@ func TestRawSQLNeedsItsAllowList(t *testing.T) {
 	}
 }
 
-func TestBeginIsReportedOnce(t *testing.T) {
-	setFlag(t, Analyzer, "allow", allow)
-	setFlag(t, transactions.Analyzer, "allow", "example.test/orchard/internal/vault")
+func TestTransactionsAloneJudgeABegin(t *testing.T) {
+	const steps = "example.test/orchard/internal/steps"
+	for _, c := range []struct {
+		name, rawAllow, txAllow string
+		inSteps                 int
+	}{
+		{"should report each Begin once", allow, vault, 1},
+		{"should report a Begin in a package only rawsql allows", allow + "," + steps, vault, 1},
+		{"should leave a Begin in a package only transactions allows", allow, vault + "," + steps, 0},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			setFlag(t, Analyzer, "allow", c.rawAllow)
+			setFlag(t, transactions.Analyzer, "allow", c.txAllow)
+			reports, begins := beginReports(t)
+			if len(begins) != 6 {
+				t.Fatalf("found %d Begin and BeginTx calls in begin.go and vault.go, want the six planted", len(begins))
+			}
+			for at, inVault := range begins {
+				want := c.inSteps
+				if inVault {
+					want = 0
+				}
+				if reports[at] != want {
+					t.Errorf("%s: reported %d times, want %d", at, reports[at], want)
+				}
+			}
+		})
+	}
+}
+
+// beginReports runs rawsql and transactions together, and gives the diagnostics at each line, and
+// each Begin and BeginTx in begin.go and vault.go, true for vault.go's.
+func beginReports(t *testing.T) (map[string]int, map[string]bool) {
+	t.Helper()
 	pkgs, err := packages.Load(&packages.Config{Mode: packages.LoadAllSyntax, Dir: testdata(t)}, "./...")
 	if err != nil {
 		t.Fatal(err)
@@ -83,7 +117,6 @@ func TestBeginIsReportedOnce(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-
 	reports := map[string]int{}
 	for act := range graph.All() {
 		if act.Err != nil {
@@ -93,8 +126,7 @@ func TestBeginIsReportedOnce(t *testing.T) {
 			reports[where(act.Package.Fset.Position(d.Pos))]++
 		}
 	}
-
-	want := map[string]int{}
+	begins := map[string]bool{}
 	for _, pkg := range pkgs {
 		for _, f := range pkg.Syntax {
 			name := filepath.Base(pkg.Fset.File(f.Pos()).Name())
@@ -103,25 +135,15 @@ func TestBeginIsReportedOnce(t *testing.T) {
 			}
 			ast.Inspect(f, func(n ast.Node) bool {
 				if sel, ok := n.(*ast.SelectorExpr); ok && (sel.Sel.Name == "Begin" || sel.Sel.Name == "BeginTx") {
-					if name == "begin.go" {
-						want[where(pkg.Fset.Position(sel.Sel.Pos()))] = 1
-					} else {
-						want[where(pkg.Fset.Position(sel.Sel.Pos()))] = 0
-					}
+					begins[where(pkg.Fset.Position(sel.Sel.Pos()))] = name == "vault.go"
 				}
 
 				return true
 			})
 		}
 	}
-	if len(want) != 6 {
-		t.Fatalf("found %d Begin and BeginTx calls in begin.go and vault.go, want the six planted", len(want))
-	}
-	for at, n := range want {
-		if reports[at] != n {
-			t.Errorf("%s: reported %d times, want %d", at, reports[at], n)
-		}
-	}
+
+	return reports, begins
 }
 
 func where(p token.Position) string { return fmt.Sprintf("%s:%d", filepath.Base(p.Filename), p.Line) }

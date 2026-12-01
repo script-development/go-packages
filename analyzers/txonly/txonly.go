@@ -158,21 +158,50 @@ func (s Settings) checkCall(pass *analysis.Pass, path string, call *ast.CallExpr
 	if !ok || fn.Pkg() == nil || fn.Pkg().Path() != string(s.Package) {
 		return
 	}
-	sig := fn.Signature()
-	takesDBTX := false
-	for i := 0; i < sig.Params().Len() && i < len(call.Args); i++ {
-		if !s.isDBTX(sig.Params().At(i).Type()) {
+	if !s.takesDBTX(fn) {
+		return
+	}
+	params, args := fn.Signature().Params(), argTypes(pass, call)
+	for i := 0; i < params.Len() && i < len(args); i++ {
+		if !s.isDBTX(params.At(i).Type()) {
 			continue
 		}
-		takesDBTX = true
-		if got := pass.TypesInfo.TypeOf(call.Args[i]); !isTx(got) {
-			pass.Reportf(call.Args[i].Pos(), "%s.%s gets %s, not a *sql.Tx: a write query runs only inside a transaction",
+		if got := args[i]; !isTx(got) {
+			pass.Reportf(argPos(call, i).Pos(), "%s.%s gets %s, not a *sql.Tx: a write query runs only inside a transaction",
 				fn.Pkg().Name(), fn.Name(), types.TypeString(got, types.RelativeTo(pass.Pkg)))
 		}
 	}
-	if takesDBTX && !s.Allow.Contains(path) {
+	if !s.Allow.Contains(path) {
 		pass.Reportf(call.Pos(), "%s.%s called outside the packages that may run write queries", fn.Pkg().Name(), fn.Name())
 	}
+}
+
+// argTypes are the types of the values a call passes, with f(g()) passing each of g's results.
+func argTypes(pass *analysis.Pass, call *ast.CallExpr) []types.Type {
+	if len(call.Args) == 1 {
+		if tuple, ok := pass.TypesInfo.TypeOf(call.Args[0]).(*types.Tuple); ok {
+			args := make([]types.Type, tuple.Len())
+			for i := range tuple.Len() {
+				args[i] = tuple.At(i).Type()
+			}
+
+			return args
+		}
+	}
+	args := make([]types.Type, len(call.Args))
+	for i, arg := range call.Args {
+		args[i] = pass.TypesInfo.TypeOf(arg)
+	}
+
+	return args
+}
+
+func argPos(call *ast.CallExpr, i int) ast.Expr {
+	if i < len(call.Args) {
+		return call.Args[i]
+	}
+
+	return call.Args[0]
 }
 
 func (s Settings) queries(t types.Type) *types.Named { return s.named(t, s.Queries) }
