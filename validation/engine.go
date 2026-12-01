@@ -1,0 +1,670 @@
+package validation
+
+import (
+	"strconv"
+	"strings"
+	"unicode"
+	"unicode/utf8"
+)
+
+type rule struct {
+	name   string
+	params []string
+}
+
+// attribute is one key the rules judge. path holds its segments; an attribute expanded from a
+// wildcard holds the item's own key, which may itself contain a dot.
+type attribute struct {
+	path  []key
+	rules []rule
+	name  string
+	enc   string // the key as Laravel holds it, see placeholderKey
+}
+
+func newAttribute(path []key, rules []rule) *attribute {
+	segs := make([]string, len(path))
+	for i, k := range path {
+		segs[i] = k.text()
+	}
+
+	return &attribute{path: path, rules: rules, name: strings.Join(segs, "."), enc: placeholderKey(segs)}
+}
+
+func (a *attribute) has(name string) bool {
+	for _, r := range a.rules {
+		if r.name == name {
+			return true
+		}
+	}
+
+	return false
+}
+
+// declared is a rule from a tag: a path whose segments may hold one "*".
+type declared struct {
+	path  []string
+	rules []rule
+}
+
+type validator struct {
+	data   *array
+	attrs  []*attribute
+	errors *array // attribute key => list of messages, as MessageBag keeps them
+	failed map[string]map[string]bool
+	// implicit holds every expanded attribute as Laravel writes it with its dot placeholder, so
+	// that only an item key without "." or "*" shows raw in a message.
+	implicit map[string]bool
+	// grown counts what placeholders in the request's own keys added to messages, and
+	// exhausted is set once it passes maxGrowth.
+	grown     int
+	exhausted bool
+}
+
+// maxGrowth bounds what replacing placeholders inside a request's keys may add to its messages:
+// each ":ATTRIBUTE" in a key adds the key once more, so a key of n bytes can make a message of n²/10.
+// PHP builds it until memory_limit stops the request with a 500; this answers 500 at 16 MiB.
+const maxGrowth = 16 << 20
+
+func newValidator(data *array, rules []declared) *validator {
+	v := &validator{data: data, errors: newArray(), failed: map[string]map[string]bool{}, implicit: map[string]bool{}}
+	var wildcards []declared
+	for _, d := range rules {
+		if indexOf(d.path, "*") >= 0 {
+			wildcards = append(wildcards, d)
+
+			continue
+		}
+		v.attrs = append(v.attrs, newAttribute(keysOf(d.path), d.rules))
+	}
+	// ValidationRuleParser drops each wildcard rule from its place and appends what it expands to,
+	// so every expanded attribute comes after every explicit one.
+	for _, d := range wildcards {
+		v.expand(d)
+	}
+
+	return v
+}
+
+func (v *validator) expand(d declared) {
+	star := indexOf(d.path, "*")
+	prefix, suffix := keysOf(d.path[:star]), keysOf(d.path[star+1:])
+	items, ok := lookup(v.root(), prefix)
+	if !ok || items.k != kArray {
+		return
+	}
+	for _, k := range items.a.keys {
+		path := append(append(append(make([]key, 0, len(prefix)+1+len(suffix)), prefix...), k), suffix...)
+		a := newAttribute(path, d.rules)
+		v.implicit[a.enc] = true
+		v.attrs = append(v.attrs, a)
+	}
+}
+
+// placeholderKey is the attribute as Laravel holds it, with each "." and "*" inside a key
+// replaced: by a byte valid UTF-8 never holds, where Laravel uses a random hash.
+func placeholderKey(path []string) string {
+	parts := make([]string, len(path))
+	for i, p := range path {
+		parts[i] = p
+		if strings.ContainsAny(p, ".*") {
+			parts[i] = placeholders.Replace(p)
+		}
+	}
+
+	return strings.Join(parts, ".")
+}
+
+var placeholders = strings.NewReplacer(".", "\xffd", "*", "\xffa")
+
+func indexOf(path []string, s string) int {
+	for i, p := range path {
+		if p == s {
+			return i
+		}
+	}
+
+	return -1
+}
+
+func (v *validator) root() value { return value{k: kArray, a: v.data} }
+
+func (v *validator) value(a *attribute) (value, bool) { return lookup(v.root(), a.path) }
+
+// present is Arr::has: an empty input has nothing.
+func (v *validator) present(a *attribute) bool {
+	if v.data.len() == 0 {
+		return false
+	}
+	_, ok := v.value(a)
+
+	return ok
+}
+
+func (v *validator) passes() bool {
+	for _, a := range v.attrs {
+		for _, r := range a.rules {
+			v.validate(a, r)
+			if v.exhausted {
+				return false
+			}
+			if v.stop(a) {
+				break
+			}
+		}
+	}
+
+	return v.errors.len() == 0
+}
+
+func (v *validator) validate(a *attribute, r rule) {
+	val, _ := v.value(a)
+	if !v.validatable(a, r, val) {
+		return
+	}
+	if !v.check(a, r, val) {
+		v.fail(a, r)
+	}
+}
+
+// implicit rules run on a value that is absent, null or blank; required is the only one here.
+func implicitRule(r rule) bool { return r.name == "required" }
+
+func (v *validator) validatable(a *attribute, r rule, val value) bool {
+	if val.k == kString && phpTrim(val.s) == "" {
+		if !implicitRule(r) {
+			return false
+		}
+	} else if !v.present(a) && !implicitRule(r) {
+		return false
+	}
+	if a.has("sometimes") && !v.present(a) {
+		return false
+	}
+	if !implicitRule(r) && a.has("nullable") && v.present(a) && val.k == kNull {
+		return false
+	}
+
+	return true
+}
+
+// stop ends an attribute's rules once required has failed on it.
+func (v *validator) stop(a *attribute) bool {
+	return a.has("required") && v.failed[a.name]["required"]
+}
+
+func (v *validator) check(a *attribute, r rule, val value) bool {
+	switch r.name {
+	case "required":
+		switch val.k {
+		case kNull:
+			return false
+		case kString:
+			return phpTrim(val.s) != ""
+		case kArray:
+			return val.a.len() > 0
+		}
+
+		return true
+	case "string":
+		return val.k == kString
+	case "integer":
+		_, ok := filterInt(val)
+
+		return ok
+	case "numeric":
+		return isNumeric(val)
+	case "array":
+		return val.k == kArray
+	case "in":
+		if val.k == kArray {
+			return false
+		}
+		s := phpString(val)
+		for _, p := range r.params {
+			if p == s {
+				return true
+			}
+		}
+
+		return false
+	case "min", "max":
+		size, ok := v.size(a, val)
+		if !ok {
+			return false
+		}
+		limit, _ := parseDecimal(r.params[0])
+		if r.name == "min" {
+			return size.cmp(limit) >= 0
+		}
+
+		return size.cmp(limit) <= 0
+	case "date":
+		return isDate(val)
+	case "after":
+		return v.after(val, r.params[0])
+	}
+
+	return true // sometimes, nullable
+}
+
+// size is getSize, as brick/math reads it: a number's value when the attribute is numeric, an
+// array's count, or the code points of a string. ok is false where brick/math refuses the text,
+// or where the exponent passes Laravel's ±1000, which fails the rule.
+func (v *validator) size(a *attribute, val value) (decimal, bool) {
+	if isNumeric(val) && (a.has("numeric") || a.has("integer")) {
+		var s string
+		if val.k == kString {
+			s = phpTrim(val.s)
+		} else {
+			s = phpString(val)
+		}
+		if i := strings.IndexAny(s, "eE"); i >= 0 {
+			if e, err := strconv.ParseInt(strings.TrimPrefix(s[i+1:], "+"), 10, 64); err != nil || e > 1000 || e < -1000 {
+				return decimal{}, false
+			}
+		}
+
+		return parseDecimal(s)
+	}
+	n := 0
+	if val.k == kArray {
+		n = val.a.len()
+	} else {
+		n = mbStrlen(phpString(val))
+	}
+	d, _ := parseDecimal(strconv.Itoa(n))
+
+	return d, true
+}
+
+// after is compareDates with '>': each side's timestamp, where a missing one is PHP's null and
+// compares as false does.
+func (v *validator) after(val value, other string) bool {
+	if val.k != kString && !isNumeric(val) {
+		return false
+	}
+	first, firstOK := timestamp(val)
+	o, _ := lookup(v.root(), keysOf(strings.Split(other, ".")))
+	second, secondOK := timestamp(o)
+	switch {
+	case !firstOK:
+		return false
+	case !secondOK:
+		return first != 0
+	}
+
+	return first > second
+}
+
+func (v *validator) fail(a *attribute, r rule) {
+	v.addMessage(a.name, v.message(a, r))
+	if v.failed[a.name] == nil {
+		v.failed[a.name] = map[string]bool{}
+	}
+	v.failed[a.name][r.name] = true
+}
+
+// addMessage is MessageBag::add: a message already under the key isn't added twice.
+func (v *validator) addMessage(name, msg string) {
+	k := phpKey(name)
+	list, ok := v.errors.get(k)
+	if !ok {
+		list = value{k: kArray, a: newArray()}
+		v.errors.set(k, list)
+	}
+	for _, m := range list.a.vals {
+		if m.s == msg {
+			return
+		}
+	}
+	list.a.set(key{isInt: true, i: int64(list.a.len())}, value{k: kString, s: msg})
+}
+
+var lines = map[string]string{
+	"required": "The :attribute field is required.",
+	"string":   "The :attribute field must be a string.",
+	"integer":  "The :attribute field must be an integer.",
+	"numeric":  "The :attribute field must be a number.",
+	"array":    "The :attribute field must be an array.",
+	"in":       "The selected :attribute is invalid.",
+	"date":     "The :attribute field must be a valid date.",
+	"after":    "The :attribute field must be a date after :date.",
+
+	"min.numeric": "The :attribute field must be at least :min.",
+	"min.array":   "The :attribute field must have at least :min items.",
+	"min.string":  "The :attribute field must be at least :min characters.",
+	"max.numeric": "The :attribute field must not be greater than :max.",
+	"max.array":   "The :attribute field must not have more than :max items.",
+	"max.string":  "The :attribute field must not be greater than :max characters.",
+}
+
+// message is getMessage then makeReplacements: Laravel 13's English line, and each placeholder
+// replaced in Laravel's order, over the text the earlier replacements left.
+func (v *validator) message(a *attribute, r rule) string {
+	line := lines[r.name]
+	if r.name == "min" || r.name == "max" {
+		typ := "string"
+		switch {
+		case a.has("numeric") || a.has("integer"):
+			typ = "numeric"
+		case a.has("array"):
+			typ = "array"
+		}
+		line = lines[r.name+"."+typ]
+	}
+	key := a.name
+	shown := v.displayable(key)
+	m := strings.Replace(line, ":attribute", shown, 1)
+	m = v.replace(m, ":ATTRIBUTE", strings.ToUpper(shown))
+	m = v.replace(m, ":Attribute", ucfirst(shown))
+	if strings.Contains(m, ":input") {
+		if val, _ := v.value(a); val.k != kArray {
+			m = v.replace(m, ":input", displayableValue(val))
+		}
+	}
+	m = v.indexPlaceholder(m, key, "index", func(n int64) string { return strconv.FormatInt(n, 10) })
+	m = v.indexPlaceholder(m, key, "position", func(n int64) string { return strconv.FormatInt(n+1, 10) })
+	m = v.indexPlaceholder(m, key, "ordinal-position", func(n int64) string { return ordinal(n + 1) })
+	switch r.name {
+	case "min":
+		m = v.replace(m, ":min", r.params[0])
+	case "max":
+		m = v.replace(m, ":max", r.params[0])
+	case "in":
+		joined := strings.Join(r.params, ", ")
+		titled := make([]string, len(r.params))
+		for i, p := range r.params {
+			titled[i] = ucfirst(p)
+		}
+		m = v.replace(m, ":values", joined)
+		m = v.replace(m, ":VALUES", strings.ToUpper(joined))
+		m = v.replace(m, ":Values", strings.Join(titled, ", "))
+	case "after":
+		m = v.replace(m, ":date", v.displayable(r.params[0]))
+	}
+
+	return m
+}
+
+// replace is str_replace after the line's own :attribute is filled, where any further match is
+// in the request's text, and counts what it adds against maxGrowth.
+func (v *validator) replace(m, old, repl string) string {
+	return v.replaceFunc(m, old, repl, strings.Index)
+}
+
+func (v *validator) replaceFunc(m, old, repl string, index func(string, string) int) string {
+	if v.exhausted {
+		return m
+	}
+	search := m
+	if index == nil {
+		search, index = asciiLower(m), strings.Index
+	}
+	var b strings.Builder
+	last := 0
+	for {
+		i := index(search[last:], old)
+		if i < 0 {
+			break
+		}
+		if v.grown += len(repl) - len(old); v.grown > maxGrowth {
+			v.exhausted = true
+
+			return m
+		}
+		b.WriteString(m[last : last+i])
+		b.WriteString(repl)
+		last += i + len(old)
+	}
+	if last == 0 {
+		return m
+	}
+	b.WriteString(m[last:])
+
+	return b.String()
+}
+
+// displayable is getDisplayableAttribute without custom names: an expanded attribute as it is,
+// anything else snake-cased with "_" as a space.
+func (v *validator) displayable(key string) string {
+	if v.implicit[key] {
+		return key
+	}
+
+	return strings.ReplaceAll(snake(key), "_", " ")
+}
+
+func displayableValue(val value) string {
+	switch val.k {
+	case kBool:
+		if val.b {
+			return "true"
+		}
+
+		return "false"
+	case kNull:
+		return "empty"
+	}
+
+	return phpString(val)
+}
+
+// snake is Str::snake: unchanged when every byte is a lower-case ASCII letter; otherwise words
+// capitalised, PCRE's Unicode whitespace dropped, "_" put before each A-Z that follows a
+// character, and the whole lower-cased.
+func snake(s string) string {
+	lower := s != ""
+	for i := 0; i < len(s); i++ {
+		if s[i] < 'a' || s[i] > 'z' {
+			lower = false
+
+			break
+		}
+	}
+	if lower {
+		return s
+	}
+	var b strings.Builder
+	start := true
+	for _, r := range s {
+		if r < utf8.RuneSelf && start && r >= 'a' && r <= 'z' {
+			r -= 'a' - 'A'
+		}
+		start = r == ' ' || (r >= '\t' && r <= '\r')
+		if pcreSpace(r) {
+			continue
+		}
+		if b.Len() > 0 && r >= 'A' && r <= 'Z' {
+			b.WriteByte('_')
+		}
+		b.WriteRune(r)
+	}
+
+	return strings.Map(unicode.ToLower, b.String())
+}
+
+// pcreSpace is \s under PCRE2 10.42 with /u; testdata/trim.json pins it.
+func pcreSpace(r rune) bool {
+	switch {
+	case r >= 0x09 && r <= 0x0D, r == 0x20, r == 0x85, r == 0xA0, r == 0x1680, r == 0x180E,
+		r >= 0x2000 && r <= 0x200A, r == 0x2028, r == 0x2029, r == 0x202F, r == 0x205F, r == 0x3000:
+		return true
+	}
+
+	return false
+}
+
+func ucfirst(s string) string {
+	r, size := utf8.DecodeRuneInString(s)
+	if size == 0 {
+		return s
+	}
+
+	return string(unicode.ToTitle(r)) + s[size:]
+}
+
+var positionWords = []string{"first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth"}
+
+// indexPlaceholder is replaceIndexOrPositionPlaceholder: each numeric segment of the key, in
+// turn, fills ":first-<name>", ":second-<name>" and so on, and the first also fills ":<name>",
+// case-insensitively. From the eleventh on, every segment fills ":other-<name>", which only the
+// eleventh can still find.
+func (v *validator) indexPlaceholder(m, key, name string, format func(int64) string) string {
+	lower := asciiLower(m)
+	if !strings.Contains(lower, ":"+name) && !strings.Contains(lower, "-"+name) {
+		return m
+	}
+	nth := 1
+	for rest, more := key, true; more && nth <= len(positionWords)+1; {
+		var seg string
+		seg, rest, more = strings.Cut(rest, ".")
+		if !numericString(seg) {
+			continue
+		}
+		n := phpIntCast(seg)
+		if nth == 1 {
+			m = v.replaceFunc(m, ":"+name, format(n), nil)
+		}
+		word := "other"
+		if nth <= len(positionWords) {
+			word = positionWords[nth-1]
+		}
+		m = v.replaceFunc(m, ":"+word+"-"+name, format(n), nil)
+		nth++
+	}
+
+	return m
+}
+
+// asciiLower is PHP 8's strtolower: A-Z only, so every byte keeps its place.
+func asciiLower(s string) string {
+	b := []byte(s)
+	for i, c := range b {
+		if c >= 'A' && c <= 'Z' {
+			b[i] = c + 'a' - 'A'
+		}
+	}
+
+	return string(b)
+}
+
+// phpIntCast is (int) on a numeric string: its integer part, saturated to int64.
+func phpIntCast(s string) int64 {
+	s = strings.TrimLeft(s, " \t\n\r\v\f")
+	f, err := strconv.ParseFloat(strings.TrimRight(s, " \t\n\r\v\f"), 64)
+	if err != nil && f == 0 {
+		return 0
+	}
+	if n, err := strconv.ParseInt(strings.TrimRight(s, " \t\n\r\v\f"), 10, 64); err == nil {
+		return n
+	}
+	switch {
+	case f >= 9.2233720368547758e18:
+		return 1<<63 - 1
+	case f <= -9.2233720368547758e18:
+		return -1 << 63
+	}
+
+	return int64(f)
+}
+
+// ordinal is NumberFormatter's English ordinal: grouped digits and st, nd, rd or th, and a minus
+// sign (U+2212) on a negative.
+func ordinal(n int64) string {
+	digits := strconv.FormatInt(n, 10)
+	neg := strings.HasPrefix(digits, "-")
+	digits = strings.TrimPrefix(digits, "-")
+	var b strings.Builder
+	for i, c := range digits {
+		if i > 0 && (len(digits)-i)%3 == 0 {
+			b.WriteByte(',')
+		}
+		b.WriteRune(c)
+	}
+	suffix := "th"
+	if m := abs(n) % 100; m < 11 || m > 13 {
+		switch abs(n) % 10 {
+		case 1:
+			suffix = "st"
+		case 2:
+			suffix = "nd"
+		case 3:
+			suffix = "rd"
+		}
+	}
+	if neg {
+		return "\u2212" + b.String() + suffix
+	}
+
+	return b.String() + suffix
+}
+
+func abs(n int64) int64 {
+	if n < 0 {
+		return -n
+	}
+
+	return n
+}
+
+// validated is Validator::validated() with unvalidated array keys excluded, Laravel's default:
+// each attribute's value set at its path, except an array whose children have rules of their own.
+func (v *validator) validated() *array {
+	arrays, parents := map[string]bool{}, map[string]bool{}
+	for _, a := range v.attrs {
+		if a.has("array") {
+			arrays[a.enc] = true
+		}
+	}
+	for _, a := range v.attrs {
+		for i := range len(a.enc) {
+			if a.enc[i] == '.' && arrays[a.enc[:i]] {
+				parents[a.enc[:i]] = true
+			}
+		}
+	}
+	results := newArray()
+	for _, a := range v.attrs {
+		val, ok := v.value(a)
+		if !ok || (val.k != kNull && parents[a.enc]) {
+			continue
+		}
+		set(results, a.path, val)
+	}
+
+	return results
+}
+
+// set is Arr::set: each step that isn't an array becomes an empty one.
+func set(a *array, path []key, val value) {
+	for _, k := range path[:len(path)-1] {
+		next, ok := a.get(k)
+		if !ok || next.k != kArray {
+			next = value{k: kArray, a: newArray()}
+			a.set(k, next)
+		}
+		a = next.a
+	}
+	a.set(path[len(path)-1], val)
+}
+
+// summary is ValidationException's message: the first error, and how many more there are.
+func summary(errors *array) string {
+	var all []string
+	for _, list := range errors.vals {
+		for _, m := range list.a.vals {
+			all = append(all, m.s)
+		}
+	}
+	if len(all) == 0 {
+		return "The given data was invalid."
+	}
+	switch n := len(all) - 1; n {
+	case 0:
+		return all[0]
+	case 1:
+		return all[0] + " (and 1 more error)"
+	default:
+		return all[0] + " (and " + strconv.Itoa(n) + " more errors)"
+	}
+}

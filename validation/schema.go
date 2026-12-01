@@ -1,0 +1,424 @@
+package validation
+
+import (
+	"errors"
+	"fmt"
+	"reflect"
+	"strconv"
+	"strings"
+)
+
+type fieldKind uint8
+
+const (
+	kindString fieldKind = iota
+	kindInt
+	kindNumber
+	kindDate
+	kindObject
+	kindList
+)
+
+type field struct {
+	index int
+	key   string
+	kind  fieldKind
+	elem  *schema // the struct of an object, or of a list's items
+}
+
+type schema struct{ fields []field }
+
+type compiled struct {
+	root     *schema
+	params   []string // route parameters, merged over the body as prepareForValidation merges them
+	selector string
+	base     []declared
+	sets     map[string][]declared
+}
+
+// rulesFor is what the FormRequest's rules() returns for this input: the base rules, then the set
+// the selector names, when it is exactly one of the selector's values.
+func (c *compiled) rulesFor(data *array) []declared {
+	if c.selector != "" {
+		if v, ok := data.get(phpKey(c.selector)); ok {
+			if set, ok := c.sets[v.s]; ok {
+				return append(append([]declared(nil), c.base...), set...)
+			}
+		}
+	}
+
+	return c.base
+}
+
+var (
+	fillerType = reflect.TypeFor[filler]()
+	numberType = reflect.TypeFor[Number]()
+	dateType   = reflect.TypeFor[Date]()
+	int64Type  = reflect.TypeFor[int64]()
+	stringType = reflect.TypeFor[string]()
+)
+
+func compile(t reflect.Type) (*compiled, error) {
+	if t.Kind() != reflect.Struct {
+		return nil, fmt.Errorf("validation: %s is not a struct", t)
+	}
+	c := &compiled{sets: map[string][]declared{}}
+	setRules := map[string][]declared{}
+	var err error
+	if c.root, err = c.walk(t, nil, setRules); err != nil {
+		return nil, err
+	}
+	for name, rules := range setRules {
+		if _, ok := c.sets[name]; !ok {
+			return nil, fmt.Errorf("validation: rules.%s names no value of a select tag", name)
+		}
+		c.sets[name] = rules
+	}
+	known := map[string]bool{}
+	for _, d := range c.all() {
+		known[strings.Join(d.path, ".")] = true
+	}
+	for _, d := range c.all() {
+		for _, r := range d.rules {
+			if r.name == "after" && (!known[r.params[0]] || strings.Contains(r.params[0], "*")) {
+				return nil, fmt.Errorf("validation: after:%s names no field of %s", r.params[0], t)
+			}
+		}
+	}
+
+	return c, nil
+}
+
+func (c *compiled) all() []declared {
+	all := append([]declared(nil), c.base...)
+	for _, set := range c.sets {
+		all = append(all, set...)
+	}
+
+	return all
+}
+
+func (c *compiled) walk(t reflect.Type, prefix []string, setRules map[string][]declared) (*schema, error) {
+	s := &schema{}
+	seen := map[string]bool{}
+	for i := range t.NumField() {
+		sf := t.Field(i)
+		where := t.String() + "." + sf.Name
+		if !sf.IsExported() || !reflect.PointerTo(sf.Type).Implements(fillerType) {
+			return nil, fmt.Errorf("validation: %s is not an exported validation.Field", where)
+		}
+		tags, err := parseTag(sf.Tag)
+		if err != nil {
+			return nil, fmt.Errorf("validation: %s: %w", where, err)
+		}
+		key, inPath := tags["json"], false
+		if p, ok := tags["path"]; ok {
+			if _, both := tags["json"]; both || prefix != nil {
+				return nil, fmt.Errorf("validation: %s: a path tag is for a top-level field without a json tag", where)
+			}
+			key, inPath = p, true
+		}
+		if key == "" || strings.ContainsAny(key, ".*,") || seen[key] {
+			return nil, fmt.Errorf("validation: %s needs a json or path key of its own, without . * or ,", where)
+		}
+		seen[key] = true
+		path := append(append([]string(nil), prefix...), key)
+
+		var base []rule
+		sets := map[string][]rule{}
+		for name, text := range tags {
+			switch {
+			case name == "rules":
+				if base, err = parseRules(text); err != nil {
+					return nil, fmt.Errorf("validation: %s: %w", where, err)
+				}
+			case strings.HasPrefix(name, "rules."):
+				if sets[name[len("rules."):]], err = parseRules(text); err != nil {
+					return nil, fmt.Errorf("validation: %s: %w", where, err)
+				}
+			}
+		}
+		if base != nil && len(sets) > 0 {
+			return nil, fmt.Errorf("validation: %s has rules and rules.<value> tags: give it one or the other", where)
+		}
+		if values, ok := tags["select"]; ok {
+			if prefix != nil || inPath || c.selector != "" || values == "" {
+				return nil, fmt.Errorf("validation: %s: one top-level json field may carry select, with values", where)
+			}
+			c.selector = key
+			for _, v := range strings.Split(values, ",") {
+				if v == "" {
+					return nil, fmt.Errorf("validation: %s: an empty select value", where)
+				}
+				c.sets[v] = nil
+			}
+		}
+
+		f := field{index: i, key: key}
+		elem := reflect.New(sf.Type).Interface().(filler).elem()
+		groups := tagged(base, sets)
+		if len(groups) == 0 {
+			return nil, fmt.Errorf("validation: %s has no rules tag", where)
+		}
+		for n, g := range groups {
+			k, err := kindOf(g.rules, elem)
+			if err != nil {
+				return nil, fmt.Errorf("validation: %s: %s: %w", where, g.tag, err)
+			}
+			if n > 0 && k != f.kind {
+				return nil, fmt.Errorf("validation: %s: %s fixes another type than %s", where, g.tag, groups[0].tag)
+			}
+			f.kind = k
+		}
+		if base != nil {
+			c.base = append(c.base, declared{path: path, rules: base})
+		}
+		for _, name := range sortedKeys(sets) {
+			setRules[name] = append(setRules[name], declared{path: path, rules: sets[name]})
+		}
+		switch f.kind {
+		case kindObject:
+			f.elem, err = c.walk(elem, path, setRules)
+		case kindList:
+			if indexOf(prefix, "*") >= 0 {
+				return nil, fmt.Errorf("validation: %s is a list inside a list's items", where)
+			}
+			f.elem, err = c.walk(elem.Elem(), append(path, "*"), setRules)
+		}
+		if err != nil {
+			return nil, err
+		}
+		if inPath {
+			c.params = append(c.params, key)
+		}
+		s.fields = append(s.fields, f)
+	}
+
+	return s, nil
+}
+
+// tagRules is one rules tag of a field. Each fixes the field's type on its own, as a set the
+// selector chooses holds only its own rules.
+type tagRules struct {
+	tag   string
+	rules []rule
+}
+
+func tagged(base []rule, sets map[string][]rule) []tagRules {
+	var groups []tagRules
+	if base != nil {
+		groups = append(groups, tagRules{"rules", base})
+	}
+	for _, name := range sortedKeys(sets) {
+		groups = append(groups, tagRules{"rules." + name, sets[name]})
+	}
+
+	return groups
+}
+
+func sortedKeys(m map[string][]rule) []string {
+	keys := make([]string, 0, len(m))
+	for k := range m {
+		keys = append(keys, k)
+	}
+	for i := 1; i < len(keys); i++ {
+		for j := i; j > 0 && keys[j] < keys[j-1]; j-- {
+			keys[j], keys[j-1] = keys[j-1], keys[j]
+		}
+	}
+
+	return keys
+}
+
+func kindOf(rules []rule, elem reflect.Type) (fieldKind, error) {
+	kinds := map[fieldKind]bool{}
+	hasDate := false
+	for _, r := range rules {
+		switch r.name {
+		case "integer":
+			kinds[kindInt] = true
+		case "numeric":
+			kinds[kindNumber] = true
+		case "string":
+			kinds[kindString] = true
+		case "in":
+			if onlyText(r.params) {
+				kinds[kindString] = true
+			}
+		case "date":
+			kinds[kindDate], hasDate = true, true
+		case "array":
+			kinds[kindObject] = true
+		}
+	}
+	for _, r := range rules {
+		if r.name == "after" && !hasDate {
+			return 0, errors.New("after needs the date rule beside it")
+		}
+	}
+	if len(kinds) != 1 {
+		return 0, errors.New("its rules need exactly one of integer, numeric, string, date, array, or in whose values no number or bool casts to")
+	}
+	for k := range kinds {
+		want, ok := map[fieldKind]reflect.Type{kindInt: int64Type, kindNumber: numberType, kindString: stringType, kindDate: dateType}[k]
+		switch {
+		case ok && elem == want:
+			return k, nil
+		case k == kindObject && elem.Kind() == reflect.Struct && elem != numberType && elem != dateType:
+			return kindObject, nil
+		case k == kindObject && elem.Kind() == reflect.Slice && elem.Elem().Kind() == reflect.Struct:
+			return kindList, nil
+		}
+	}
+
+	return 0, fmt.Errorf("its rules don't fit a Field[%s]", elem)
+}
+
+// onlyText reports whether in's values can match only a string: in compares (string) $value,
+// and a number or a bool casts to a numeric text, "", INF, -INF or NAN.
+func onlyText(values []string) bool {
+	for _, v := range values {
+		if v == "" || v == "INF" || v == "-INF" || v == "NAN" || numericString(v) {
+			return false
+		}
+	}
+
+	return true
+}
+
+var params = map[string]int{
+	"required": 0, "sometimes": 0, "nullable": 0, "string": 0, "integer": 0, "numeric": 0,
+	"array": 0, "date": 0, "in": -1, "min": 1, "max": 1, "after": 1,
+}
+
+func parseRules(text string) ([]rule, error) {
+	if text == "" {
+		return nil, errors.New("an empty rules tag")
+	}
+	var rules []rule
+	for _, part := range strings.Split(text, "|") {
+		name, args, hasArgs := strings.Cut(part, ":")
+		want, ok := params[name]
+		if !ok {
+			return nil, fmt.Errorf("rule %q isn't carried", name)
+		}
+		r := rule{name: name}
+		if hasArgs {
+			r.params = strings.Split(args, ",")
+		}
+		switch {
+		case want == 0 && hasArgs, want == 1 && len(r.params) != 1, want == -1 && !hasArgs:
+			return nil, fmt.Errorf("rule %q has the wrong parameters", part)
+		}
+		if name == "min" || name == "max" {
+			if _, ok := parseDecimal(r.params[0]); !ok {
+				return nil, fmt.Errorf("rule %q needs a number", part)
+			}
+		}
+		rules = append(rules, r)
+	}
+
+	return rules, nil
+}
+
+// parseTag reads every key:"value" pair of a struct tag, as reflect.StructTag.Lookup reads one.
+func parseTag(tag reflect.StructTag) (map[string]string, error) {
+	tags := map[string]string{}
+	s := string(tag)
+	for {
+		s = strings.TrimLeft(s, " ")
+		if s == "" {
+			return tags, nil
+		}
+		i := 0
+		for i < len(s) && s[i] > ' ' && s[i] != ':' && s[i] != '"' && s[i] != 0x7f {
+			i++
+		}
+		if i == 0 || i+1 >= len(s) || s[i] != ':' || s[i+1] != '"' {
+			return nil, fmt.Errorf("a malformed tag %q", s)
+		}
+		name := s[:i]
+		s = s[i+1:]
+		i = 1
+		for i < len(s) && s[i] != '"' {
+			if s[i] == '\\' {
+				i++
+			}
+			i++
+		}
+		if i >= len(s) {
+			return nil, fmt.Errorf("a malformed tag %q", s)
+		}
+		v, err := strconv.Unquote(s[:i+1])
+		if err != nil {
+			return nil, fmt.Errorf("a malformed tag %q", s)
+		}
+		if _, dup := tags[name]; dup {
+			return nil, fmt.Errorf("the tag %s is given twice", name)
+		}
+		tags[name] = v
+		s = s[i+1:]
+	}
+}
+
+// fill sets each field of dst from the validated input. A value that doesn't fit the field's Go
+// type, which only an item no rule judged can hold, leaves the field absent.
+func fill(dst reflect.Value, s *schema, node value) {
+	for _, f := range s.fields {
+		v, ok := node.a.get(phpKey(f.key))
+		if !ok {
+			continue
+		}
+		into := dst.Field(f.index).Addr().Interface().(filler)
+		if v.k == kNull {
+			into.setNull()
+
+			continue
+		}
+		if x, ok := convert(f, into.elem(), v); ok {
+			into.set(x)
+		}
+	}
+}
+
+func convert(f field, t reflect.Type, v value) (reflect.Value, bool) {
+	switch f.kind {
+	case kindString:
+		return reflect.ValueOf(v.s), v.k == kString
+	case kindInt:
+		n, ok := filterInt(v)
+
+		return reflect.ValueOf(n), ok
+	case kindNumber:
+		switch v.k {
+		case kInt, kFloat:
+			return reflect.ValueOf(Number{text: v.literal}), true
+		case kString:
+			return reflect.ValueOf(Number{text: v.s}), isNumeric(v)
+		}
+	case kindDate:
+		if t, ok := parseInstant(v.s); ok && v.k == kString {
+			return reflect.ValueOf(Date{text: v.s, unix: t.unix, nsec: t.nsec, offset: t.offset}), true
+		}
+	case kindObject:
+		if v.k == kArray {
+			x := reflect.New(t).Elem()
+			fill(x, f.elem, v)
+
+			return x, true
+		}
+	case kindList:
+		if v.k == kArray {
+			x := reflect.MakeSlice(t, v.a.len(), v.a.len())
+			for n, item := range v.a.vals {
+				if item.k == kArray {
+					fill(x.Index(n), f.elem, item)
+				}
+			}
+
+			return x, true
+		}
+	}
+
+	return reflect.Value{}, false
+}

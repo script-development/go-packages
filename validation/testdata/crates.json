@@ -1,0 +1,266 @@
+{
+    "rows": [
+        {
+            "name": "crate 1",
+            "path": "/api/crates/1",
+            "body": "",
+            "status": 200,
+            "response": "{\"valid\":{\"crate\":\"1\"}}"
+        },
+        {
+            "name": "crate 0",
+            "path": "/api/crates/0",
+            "body": "",
+            "status": 422,
+            "response": "{\"message\":\"The crate field must be at least 1.\",\"errors\":{\"crate\":[\"The crate field must be at least 1.\"]}}"
+        },
+        {
+            "name": "crate -1",
+            "path": "/api/crates/-1",
+            "body": "",
+            "status": 422,
+            "response": "{\"message\":\"The crate field must be at least 1.\",\"errors\":{\"crate\":[\"The crate field must be at least 1.\"]}}"
+        },
+        {
+            "name": "crate 01",
+            "path": "/api/crates/01",
+            "body": "",
+            "status": 422,
+            "response": "{\"message\":\"The crate field must be an integer.\",\"errors\":{\"crate\":[\"The crate field must be an integer.\"]}}"
+        },
+        {
+            "name": "crate 1.0",
+            "path": "/api/crates/1.0",
+            "body": "",
+            "status": 422,
+            "response": "{\"message\":\"The crate field must be an integer.\",\"errors\":{\"crate\":[\"The crate field must be an integer.\"]}}"
+        },
+        {
+            "name": "crate +1",
+            "path": "/api/crates/+1",
+            "body": "",
+            "status": 200,
+            "response": "{\"valid\":{\"crate\":\"+1\"}}"
+        },
+        {
+            "name": "crate escaped plus",
+            "path": "/api/crates/%2B1",
+            "body": "",
+            "status": 200,
+            "response": "{\"valid\":{\"crate\":\"+1\"}}"
+        },
+        {
+            "name": "crate space before",
+            "path": "/api/crates/%201",
+            "body": "",
+            "status": 200,
+            "response": "{\"valid\":{\"crate\":\" 1\"}}"
+        },
+        {
+            "name": "crate space after",
+            "path": "/api/crates/1%20",
+            "body": "",
+            "status": 200,
+            "response": "{\"valid\":{\"crate\":\"1 \"}}"
+        },
+        {
+            "name": "crate tab before",
+            "path": "/api/crates/%091",
+            "body": "",
+            "status": 200,
+            "response": "{\"valid\":{\"crate\":\"\\t1\"}}"
+        },
+        {
+            "name": "crate form feed before",
+            "path": "/api/crates/%0C1",
+            "body": "",
+            "status": 422,
+            "response": "{\"message\":\"The crate field must be an integer. (and 1 more error)\",\"errors\":{\"crate\":[\"The crate field must be an integer.\",\"The crate field must be at least 1.\"]}}"
+        },
+        {
+            "name": "crate nbsp",
+            "path": "/api/crates/%C2%A01",
+            "body": "",
+            "status": 422,
+            "response": "{\"message\":\"The crate field must be an integer.\",\"errors\":{\"crate\":[\"The crate field must be an integer.\"]}}"
+        },
+        {
+            "name": "crate only space",
+            "path": "/api/crates/%20",
+            "body": "",
+            "status": 422,
+            "response": "{\"message\":\"The crate field is required.\",\"errors\":{\"crate\":[\"The crate field is required.\"]}}"
+        },
+        {
+            "name": "crate nul",
+            "path": "/api/crates/%00",
+            "body": "",
+            "status": 422,
+            "response": "{\"message\":\"The crate field is required.\",\"errors\":{\"crate\":[\"The crate field is required.\"]}}"
+        },
+        {
+            "name": "crate int64 max",
+            "path": "/api/crates/9223372036854775807",
+            "body": "",
+            "status": 200,
+            "response": "{\"valid\":{\"crate\":\"9223372036854775807\"}}"
+        },
+        {
+            "name": "crate int64 max+1",
+            "path": "/api/crates/9223372036854775808",
+            "body": "",
+            "status": 422,
+            "response": "{\"message\":\"The crate field must be an integer.\",\"errors\":{\"crate\":[\"The crate field must be an integer.\"]}}"
+        },
+        {
+            "name": "crate 1e3",
+            "path": "/api/crates/1e3",
+            "body": "",
+            "status": 422,
+            "response": "{\"message\":\"The crate field must be an integer.\",\"errors\":{\"crate\":[\"The crate field must be an integer.\"]}}"
+        },
+        {
+            "name": "crate 0x1A",
+            "path": "/api/crates/0x1A",
+            "body": "",
+            "status": 422,
+            "response": "{\"message\":\"The crate field must be an integer.\",\"errors\":{\"crate\":[\"The crate field must be an integer.\"]}}"
+        },
+        {
+            "name": "crate abc",
+            "path": "/api/crates/abc",
+            "body": "",
+            "status": 422,
+            "response": "{\"message\":\"The crate field must be an integer.\",\"errors\":{\"crate\":[\"The crate field must be an integer.\"]}}"
+        },
+        {
+            "name": "crate 5001",
+            "path": "/api/crates/5001",
+            "body": "",
+            "status": 200,
+            "response": "{\"valid\":{\"crate\":\"5001\"}}"
+        },
+        {
+            "name": "crate -0",
+            "path": "/api/crates/-0",
+            "body": "",
+            "status": 422,
+            "response": "{\"message\":\"The crate field must be at least 1.\",\"errors\":{\"crate\":[\"The crate field must be at least 1.\"]}}"
+        },
+        {
+            "name": "crate +0",
+            "path": "/api/crates/+0",
+            "body": "",
+            "status": 422,
+            "response": "{\"message\":\"The crate field must be at least 1.\",\"errors\":{\"crate\":[\"The crate field must be at least 1.\"]}}"
+        },
+        {
+            "name": "crate long digits",
+            "path": "/api/crates/1111111111111111111111111111111111111111",
+            "body": "",
+            "status": 422,
+            "response": "{\"message\":\"The crate field must be an integer.\",\"errors\":{\"crate\":[\"The crate field must be an integer.\"]}}"
+        },
+        {
+            "name": "crate arabic digit",
+            "path": "/api/crates/%D9%A1",
+            "body": "",
+            "status": 422,
+            "response": "{\"message\":\"The crate field must be an integer.\",\"errors\":{\"crate\":[\"The crate field must be an integer.\"]}}"
+        },
+        {
+            "name": "crate 1 newline",
+            "path": "/api/crates/1%0A",
+            "body": "",
+            "status": 200,
+            "response": "{\"valid\":{\"crate\":\"1\\n\"}}"
+        },
+        {
+            "name": "crate invalid byte",
+            "path": "/api/crates/%FF",
+            "body": "",
+            "status": 400,
+            "response": "{\n    \"message\": \"Malformed URL.\"\n}"
+        },
+        {
+            "name": "crate digit then invalid byte",
+            "path": "/api/crates/1%FF",
+            "body": "",
+            "status": 400,
+            "response": "{\n    \"message\": \"Malformed URL.\"\n}"
+        },
+        {
+            "name": "crate overlong encoding",
+            "path": "/api/crates/%C0%AF",
+            "body": "",
+            "status": 400,
+            "response": "{\n    \"message\": \"Malformed URL.\"\n}"
+        },
+        {
+            "name": "crate encoded surrogate",
+            "path": "/api/crates/%ED%A0%80",
+            "body": "",
+            "status": 400,
+            "response": "{\n    \"message\": \"Malformed URL.\"\n}"
+        },
+        {
+            "name": "body crate overridden",
+            "path": "/api/crates/7",
+            "body": "{\"crate\":5}",
+            "status": 200,
+            "response": "{\"valid\":{\"crate\":\"7\"}}"
+        },
+        {
+            "name": "body crate string overridden",
+            "path": "/api/crates/7",
+            "body": "{\"crate\":\"x\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"crate\":\"7\"}}"
+        },
+        {
+            "name": "body list",
+            "path": "/api/crates/7",
+            "body": "[1]",
+            "status": 200,
+            "response": "{\"valid\":{\"crate\":\"7\"}}"
+        },
+        {
+            "name": "body invalid",
+            "path": "/api/crates/7",
+            "body": "{",
+            "status": 200,
+            "response": "{\"valid\":{\"crate\":\"7\"}}"
+        },
+        {
+            "name": "body crate with a bad route",
+            "path": "/api/crates/0",
+            "body": "{\"crate\":5}",
+            "status": 422,
+            "response": "{\"message\":\"The crate field must be at least 1.\",\"errors\":{\"crate\":[\"The crate field must be at least 1.\"]}}"
+        },
+        {
+            "name": "body other fields",
+            "path": "/api/crates/3",
+            "body": "{\"other\":1,\"crate\":null}",
+            "status": 200,
+            "response": "{\"valid\":{\"crate\":\"3\"}}"
+        },
+        {
+            "name": "text/plain",
+            "path": "/api/crates/3",
+            "content_type": "text/plain",
+            "body": "x",
+            "status": 200,
+            "response": "{\"valid\":{\"crate\":\"3\"}}"
+        }
+    ],
+    "recorded_with": {
+        "laravel/framework": "v13.43.0",
+        "nesbot/carbon": "3.15.1",
+        "brick/math": "1.0.0",
+        "symfony/http-foundation": "v8.2.0",
+        "php": "8.5.12",
+        "pcre2": "10.42",
+        "post_max_size": "0"
+    }
+}

@@ -1,0 +1,650 @@
+{
+    "rows": [
+        {
+            "name": "valid",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01\",\"closed_at\":\"2026-01-02\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01\",\"closed_at\":\"2026-01-02\"}}"
+        },
+        {
+            "name": "empty object",
+            "path": "/api/rounds",
+            "body": "{}",
+            "status": 422,
+            "response": "{\"message\":\"The owner id field is required. (and 4 more errors)\",\"errors\":{\"owner_id\":[\"The owner id field is required.\"],\"round\":[\"The round field is required.\"],\"round_label\":[\"The round label field is required.\"],\"opened_at\":[\"The opened at field is required.\"],\"closed_at\":[\"The closed at field is required.\"]}}"
+        },
+        {
+            "name": "owner_id 0",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":0,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01\",\"closed_at\":\"2026-01-02\"}",
+            "status": 422,
+            "response": "{\"message\":\"The owner id field must be at least 1.\",\"errors\":{\"owner_id\":[\"The owner id field must be at least 1.\"]}}"
+        },
+        {
+            "name": "owner_id 1",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01\",\"closed_at\":\"2026-01-02\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01\",\"closed_at\":\"2026-01-02\"}}"
+        },
+        {
+            "name": "owner_id -1",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":-1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01\",\"closed_at\":\"2026-01-02\"}",
+            "status": 422,
+            "response": "{\"message\":\"The owner id field must be at least 1.\",\"errors\":{\"owner_id\":[\"The owner id field must be at least 1.\"]}}"
+        },
+        {
+            "name": "owner_id \"1\"",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":\"1\",\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01\",\"closed_at\":\"2026-01-02\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"owner_id\":\"1\",\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01\",\"closed_at\":\"2026-01-02\"}}"
+        },
+        {
+            "name": "owner_id true",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":true,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01\",\"closed_at\":\"2026-01-02\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"owner_id\":true,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01\",\"closed_at\":\"2026-01-02\"}}"
+        },
+        {
+            "name": "owner_id 1.0",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1.0,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01\",\"closed_at\":\"2026-01-02\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01\",\"closed_at\":\"2026-01-02\"}}"
+        },
+        {
+            "name": "owner_id int64 max",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":9223372036854775807,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01\",\"closed_at\":\"2026-01-02\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"owner_id\":9223372036854775807,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01\",\"closed_at\":\"2026-01-02\"}}"
+        },
+        {
+            "name": "owner_id null",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":null,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01\",\"closed_at\":\"2026-01-02\"}",
+            "status": 422,
+            "response": "{\"message\":\"The owner id field is required.\",\"errors\":{\"owner_id\":[\"The owner id field is required.\"]}}"
+        },
+        {
+            "name": "owner_id absent",
+            "path": "/api/rounds",
+            "body": "{\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01\",\"closed_at\":\"2026-01-02\"}",
+            "status": 422,
+            "response": "{\"message\":\"The owner id field is required.\",\"errors\":{\"owner_id\":[\"The owner id field is required.\"]}}"
+        },
+        {
+            "name": "owner_id \"x\"",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":\"x\",\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01\",\"closed_at\":\"2026-01-02\"}",
+            "status": 422,
+            "response": "{\"message\":\"The owner id field must be an integer.\",\"errors\":{\"owner_id\":[\"The owner id field must be an integer.\"]}}"
+        },
+        {
+            "name": "owner_id list",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":[],\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01\",\"closed_at\":\"2026-01-02\"}",
+            "status": 422,
+            "response": "{\"message\":\"The owner id field is required.\",\"errors\":{\"owner_id\":[\"The owner id field is required.\"]}}"
+        },
+        {
+            "name": "owner_id 1.5",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1.5,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01\",\"closed_at\":\"2026-01-02\"}",
+            "status": 422,
+            "response": "{\"message\":\"The owner id field must be an integer.\",\"errors\":{\"owner_id\":[\"The owner id field must be an integer.\"]}}"
+        },
+        {
+            "name": "round 0",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":0,\"round_label\":\"r\",\"opened_at\":\"2026-01-01\",\"closed_at\":\"2026-01-02\"}",
+            "status": 422,
+            "response": "{\"message\":\"The round field must be at least 1.\",\"errors\":{\"round\":[\"The round field must be at least 1.\"]}}"
+        },
+        {
+            "name": "round 1",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01\",\"closed_at\":\"2026-01-02\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01\",\"closed_at\":\"2026-01-02\"}}"
+        },
+        {
+            "name": "round -1",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":-1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01\",\"closed_at\":\"2026-01-02\"}",
+            "status": 422,
+            "response": "{\"message\":\"The round field must be at least 1.\",\"errors\":{\"round\":[\"The round field must be at least 1.\"]}}"
+        },
+        {
+            "name": "round \"1\"",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":\"1\",\"round_label\":\"r\",\"opened_at\":\"2026-01-01\",\"closed_at\":\"2026-01-02\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"owner_id\":1,\"round\":\"1\",\"round_label\":\"r\",\"opened_at\":\"2026-01-01\",\"closed_at\":\"2026-01-02\"}}"
+        },
+        {
+            "name": "round true",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":true,\"round_label\":\"r\",\"opened_at\":\"2026-01-01\",\"closed_at\":\"2026-01-02\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"owner_id\":1,\"round\":true,\"round_label\":\"r\",\"opened_at\":\"2026-01-01\",\"closed_at\":\"2026-01-02\"}}"
+        },
+        {
+            "name": "round 1.0",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":1.0,\"round_label\":\"r\",\"opened_at\":\"2026-01-01\",\"closed_at\":\"2026-01-02\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01\",\"closed_at\":\"2026-01-02\"}}"
+        },
+        {
+            "name": "round int64 max",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":9223372036854775807,\"round_label\":\"r\",\"opened_at\":\"2026-01-01\",\"closed_at\":\"2026-01-02\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"owner_id\":1,\"round\":9223372036854775807,\"round_label\":\"r\",\"opened_at\":\"2026-01-01\",\"closed_at\":\"2026-01-02\"}}"
+        },
+        {
+            "name": "round null",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":null,\"round_label\":\"r\",\"opened_at\":\"2026-01-01\",\"closed_at\":\"2026-01-02\"}",
+            "status": 422,
+            "response": "{\"message\":\"The round field is required.\",\"errors\":{\"round\":[\"The round field is required.\"]}}"
+        },
+        {
+            "name": "round absent",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01\",\"closed_at\":\"2026-01-02\"}",
+            "status": 422,
+            "response": "{\"message\":\"The round field is required.\",\"errors\":{\"round\":[\"The round field is required.\"]}}"
+        },
+        {
+            "name": "round \"x\"",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":\"x\",\"round_label\":\"r\",\"opened_at\":\"2026-01-01\",\"closed_at\":\"2026-01-02\"}",
+            "status": 422,
+            "response": "{\"message\":\"The round field must be an integer.\",\"errors\":{\"round\":[\"The round field must be an integer.\"]}}"
+        },
+        {
+            "name": "round list",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":[],\"round_label\":\"r\",\"opened_at\":\"2026-01-01\",\"closed_at\":\"2026-01-02\"}",
+            "status": 422,
+            "response": "{\"message\":\"The round field is required.\",\"errors\":{\"round\":[\"The round field is required.\"]}}"
+        },
+        {
+            "name": "round 1.5",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":1.5,\"round_label\":\"r\",\"opened_at\":\"2026-01-01\",\"closed_at\":\"2026-01-02\"}",
+            "status": 422,
+            "response": "{\"message\":\"The round field must be an integer.\",\"errors\":{\"round\":[\"The round field must be an integer.\"]}}"
+        },
+        {
+            "name": "round_label 128",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":\"rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr\",\"opened_at\":\"2026-01-01\",\"closed_at\":\"2026-01-02\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"owner_id\":1,\"round\":1,\"round_label\":\"rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr\",\"opened_at\":\"2026-01-01\",\"closed_at\":\"2026-01-02\"}}"
+        },
+        {
+            "name": "round_label 129",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":\"rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr\",\"opened_at\":\"2026-01-01\",\"closed_at\":\"2026-01-02\"}",
+            "status": 422,
+            "response": "{\"message\":\"The round label field must not be greater than 128 characters.\",\"errors\":{\"round_label\":[\"The round label field must not be greater than 128 characters.\"]}}"
+        },
+        {
+            "name": "round_label 129 four-byte",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":\"😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀\",\"opened_at\":\"2026-01-01\",\"closed_at\":\"2026-01-02\"}",
+            "status": 422,
+            "response": "{\"message\":\"The round label field must not be greater than 128 characters.\",\"errors\":{\"round_label\":[\"The round label field must not be greater than 128 characters.\"]}}"
+        },
+        {
+            "name": "round_label number",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":5,\"opened_at\":\"2026-01-01\",\"closed_at\":\"2026-01-02\"}",
+            "status": 422,
+            "response": "{\"message\":\"The round label field must be a string.\",\"errors\":{\"round_label\":[\"The round label field must be a string.\"]}}"
+        },
+        {
+            "name": "round_label null",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":null,\"opened_at\":\"2026-01-01\",\"closed_at\":\"2026-01-02\"}",
+            "status": 422,
+            "response": "{\"message\":\"The round label field is required.\",\"errors\":{\"round_label\":[\"The round label field is required.\"]}}"
+        },
+        {
+            "name": "round_label absent",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"opened_at\":\"2026-01-01\",\"closed_at\":\"2026-01-02\"}",
+            "status": 422,
+            "response": "{\"message\":\"The round label field is required.\",\"errors\":{\"round_label\":[\"The round label field is required.\"]}}"
+        },
+        {
+            "name": "round_label blank",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":\"  \",\"opened_at\":\"2026-01-01\",\"closed_at\":\"2026-01-02\"}",
+            "status": 422,
+            "response": "{\"message\":\"The round label field is required.\",\"errors\":{\"round_label\":[\"The round label field is required.\"]}}"
+        },
+        {
+            "name": "dates a day apart",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01\",\"closed_at\":\"2026-01-02\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01\",\"closed_at\":\"2026-01-02\"}}"
+        },
+        {
+            "name": "dates equal",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01\",\"closed_at\":\"2026-01-01\"}",
+            "status": 422,
+            "response": "{\"message\":\"The closed at field must be a date after opened at.\",\"errors\":{\"closed_at\":[\"The closed at field must be a date after opened at.\"]}}"
+        },
+        {
+            "name": "closed before opened",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-02\",\"closed_at\":\"2026-01-01\"}",
+            "status": 422,
+            "response": "{\"message\":\"The closed at field must be a date after opened at.\",\"errors\":{\"closed_at\":[\"The closed at field must be a date after opened at.\"]}}"
+        },
+        {
+            "name": "datetimes a second apart",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01T10:00:00\",\"closed_at\":\"2026-01-01 10:00:01\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01T10:00:00\",\"closed_at\":\"2026-01-01 10:00:01\"}}"
+        },
+        {
+            "name": "datetimes equal",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01T10:00:00\",\"closed_at\":\"2026-01-01T10:00:00\"}",
+            "status": 422,
+            "response": "{\"message\":\"The closed at field must be a date after opened at.\",\"errors\":{\"closed_at\":[\"The closed at field must be a date after opened at.\"]}}"
+        },
+        {
+            "name": "fractions in the same second",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01T10:00:00.1\",\"closed_at\":\"2026-01-01T10:00:00.9\"}",
+            "status": 422,
+            "response": "{\"message\":\"The closed at field must be a date after opened at.\",\"errors\":{\"closed_at\":[\"The closed at field must be a date after opened at.\"]}}"
+        },
+        {
+            "name": "fractions reversed in the same second",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01T10:00:00.9\",\"closed_at\":\"2026-01-01T10:00:00.1\"}",
+            "status": 422,
+            "response": "{\"message\":\"The closed at field must be a date after opened at.\",\"errors\":{\"closed_at\":[\"The closed at field must be a date after opened at.\"]}}"
+        },
+        {
+            "name": "fraction into the next second",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01T10:00:00.9\",\"closed_at\":\"2026-01-01T10:00:01.0\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01T10:00:00.9\",\"closed_at\":\"2026-01-01T10:00:01.0\"}}"
+        },
+        {
+            "name": "nanoseconds",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01T10:00:00.123456789Z\",\"closed_at\":\"2026-01-01T10:00:01.987654321Z\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01T10:00:00.123456789Z\",\"closed_at\":\"2026-01-01T10:00:01.987654321Z\"}}"
+        },
+        {
+            "name": "offsets ordered by instant",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01T09:00:00Z\",\"closed_at\":\"2026-01-01T10:00:00+02:00\"}",
+            "status": 422,
+            "response": "{\"message\":\"The closed at field must be a date after opened at.\",\"errors\":{\"closed_at\":[\"The closed at field must be a date after opened at.\"]}}"
+        },
+        {
+            "name": "offsets ordered by instant reversed",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01T07:00:00Z\",\"closed_at\":\"2026-01-01T10:00:00+02:00\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01T07:00:00Z\",\"closed_at\":\"2026-01-01T10:00:00+02:00\"}}"
+        },
+        {
+            "name": "offset without colon",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01T07:00:00Z\",\"closed_at\":\"2026-01-01T10:00:00+0200\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01T07:00:00Z\",\"closed_at\":\"2026-01-01T10:00:00+0200\"}}"
+        },
+        {
+            "name": "offset hours only",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01T07:00:00Z\",\"closed_at\":\"2026-01-01T10:00:00+02\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01T07:00:00Z\",\"closed_at\":\"2026-01-01T10:00:00+02\"}}"
+        },
+        {
+            "name": "negative offset",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01T10:00:00Z\",\"closed_at\":\"2026-01-01T05:00:01-05:00\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01T10:00:00Z\",\"closed_at\":\"2026-01-01T05:00:01-05:00\"}}"
+        },
+        {
+            "name": "lowercase t and z",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01t10:00:00z\",\"closed_at\":\"2026-01-01t10:00:01z\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01t10:00:00z\",\"closed_at\":\"2026-01-01t10:00:01z\"}}"
+        },
+        {
+            "name": "minutes only",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01T10:00\",\"closed_at\":\"2026-01-01T10:01\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01T10:00\",\"closed_at\":\"2026-01-01T10:01\"}}"
+        },
+        {
+            "name": "single-digit month and day",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-1-1\",\"closed_at\":\"2026-1-2\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-1-1\",\"closed_at\":\"2026-1-2\"}}"
+        },
+        {
+            "name": "february 30",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-02-30\",\"closed_at\":\"2026-03-01\"}",
+            "status": 422,
+            "response": "{\"message\":\"The opened at field must be a valid date. (and 1 more error)\",\"errors\":{\"opened_at\":[\"The opened at field must be a valid date.\"],\"closed_at\":[\"The closed at field must be a date after opened at.\"]}}"
+        },
+        {
+            "name": "february 30 rolls over",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-02-30\",\"closed_at\":\"2026-03-03\"}",
+            "status": 422,
+            "response": "{\"message\":\"The opened at field must be a valid date.\",\"errors\":{\"opened_at\":[\"The opened at field must be a valid date.\"]}}"
+        },
+        {
+            "name": "february 31 and 32",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-02-31\",\"closed_at\":\"2026-02-32\"}",
+            "status": 422,
+            "response": "{\"message\":\"The opened at field must be a valid date. (and 2 more errors)\",\"errors\":{\"opened_at\":[\"The opened at field must be a valid date.\"],\"closed_at\":[\"The closed at field must be a valid date.\",\"The closed at field must be a date after opened at.\"]}}"
+        },
+        {
+            "name": "leap day",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2024-02-29\",\"closed_at\":\"2024-03-01\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2024-02-29\",\"closed_at\":\"2024-03-01\"}}"
+        },
+        {
+            "name": "leap day in a common year",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-02-29\",\"closed_at\":\"2026-03-02\"}",
+            "status": 422,
+            "response": "{\"message\":\"The opened at field must be a valid date.\",\"errors\":{\"opened_at\":[\"The opened at field must be a valid date.\"]}}"
+        },
+        {
+            "name": "month 13",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-13-01\",\"closed_at\":\"2026-12-31\"}",
+            "status": 422,
+            "response": "{\"message\":\"The opened at field must be a valid date.\",\"errors\":{\"opened_at\":[\"The opened at field must be a valid date.\"]}}"
+        },
+        {
+            "name": "month 0",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-00-10\",\"closed_at\":\"2026-01-01\"}",
+            "status": 422,
+            "response": "{\"message\":\"The opened at field must be a valid date.\",\"errors\":{\"opened_at\":[\"The opened at field must be a valid date.\"]}}"
+        },
+        {
+            "name": "day 0",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-02-00\",\"closed_at\":\"2026-02-01\"}",
+            "status": 422,
+            "response": "{\"message\":\"The opened at field must be a valid date.\",\"errors\":{\"opened_at\":[\"The opened at field must be a valid date.\"]}}"
+        },
+        {
+            "name": "hour 24",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01T23:59:59\",\"closed_at\":\"2026-01-01T24:00:00\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01T23:59:59\",\"closed_at\":\"2026-01-01T24:00:00\"}}"
+        },
+        {
+            "name": "hour 25",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01T00:00:00\",\"closed_at\":\"2026-01-01T25:00:00\"}",
+            "status": 422,
+            "response": "{\"message\":\"The closed at field must be a valid date. (and 1 more error)\",\"errors\":{\"closed_at\":[\"The closed at field must be a valid date.\",\"The closed at field must be a date after opened at.\"]}}"
+        },
+        {
+            "name": "second 60",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01T10:00:59\",\"closed_at\":\"2026-01-01T10:00:60\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01T10:00:59\",\"closed_at\":\"2026-01-01T10:00:60\"}}"
+        },
+        {
+            "name": "minute 60",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01T10:00:00\",\"closed_at\":\"2026-01-01T10:60:00\"}",
+            "status": 422,
+            "response": "{\"message\":\"The closed at field must be a valid date. (and 1 more error)\",\"errors\":{\"closed_at\":[\"The closed at field must be a valid date.\",\"The closed at field must be a date after opened at.\"]}}"
+        },
+        {
+            "name": "year 0000",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"0000-01-01\",\"closed_at\":\"0000-01-02\"}",
+            "status": 422,
+            "response": "{\"message\":\"The opened at field must be a valid date. (and 1 more error)\",\"errors\":{\"opened_at\":[\"The opened at field must be a valid date.\"],\"closed_at\":[\"The closed at field must be a valid date.\"]}}"
+        },
+        {
+            "name": "year 9999",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"9999-12-30\",\"closed_at\":\"9999-12-31\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"9999-12-30\",\"closed_at\":\"9999-12-31\"}}"
+        },
+        {
+            "name": "before 1970",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"1969-12-31\",\"closed_at\":\"1970-01-01\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"1969-12-31\",\"closed_at\":\"1970-01-01\"}}"
+        },
+        {
+            "name": "unix epoch closed",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"closed_at\":\"1970-01-01\"}",
+            "status": 422,
+            "response": "{\"message\":\"The opened at field is required. (and 1 more error)\",\"errors\":{\"opened_at\":[\"The opened at field is required.\"],\"closed_at\":[\"The closed at field must be a date after opened at.\"]}}"
+        },
+        {
+            "name": "unix epoch opened",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"1970-01-01\",\"closed_at\":\"1970-01-01T00:00:01Z\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"1970-01-01\",\"closed_at\":\"1970-01-01T00:00:01Z\"}}"
+        },
+        {
+            "name": "timestamps",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"@1700000000\",\"closed_at\":\"@1700000001\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"@1700000000\",\"closed_at\":\"@1700000001\"}}"
+        },
+        {
+            "name": "negative timestamp",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"@-1\",\"closed_at\":\"@0\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"@-1\",\"closed_at\":\"@0\"}}"
+        },
+        {
+            "name": "opened absent",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"closed_at\":\"2026-01-02\"}",
+            "status": 422,
+            "response": "{\"message\":\"The opened at field is required.\",\"errors\":{\"opened_at\":[\"The opened at field is required.\"]}}"
+        },
+        {
+            "name": "opened null",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":null,\"closed_at\":\"2026-01-02\"}",
+            "status": 422,
+            "response": "{\"message\":\"The opened at field is required.\",\"errors\":{\"opened_at\":[\"The opened at field is required.\"]}}"
+        },
+        {
+            "name": "opened not a date",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"abc\",\"closed_at\":\"2026-01-02\"}",
+            "status": 422,
+            "response": "{\"message\":\"The opened at field must be a valid date.\",\"errors\":{\"opened_at\":[\"The opened at field must be a valid date.\"]}}"
+        },
+        {
+            "name": "opened blank",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"  \",\"closed_at\":\"2026-01-02\"}",
+            "status": 422,
+            "response": "{\"message\":\"The opened at field is required.\",\"errors\":{\"opened_at\":[\"The opened at field is required.\"]}}"
+        },
+        {
+            "name": "closed absent",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01\"}",
+            "status": 422,
+            "response": "{\"message\":\"The closed at field is required.\",\"errors\":{\"closed_at\":[\"The closed at field is required.\"]}}"
+        },
+        {
+            "name": "closed not a date",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01\",\"closed_at\":\"abc\"}",
+            "status": 422,
+            "response": "{\"message\":\"The closed at field must be a valid date. (and 1 more error)\",\"errors\":{\"closed_at\":[\"The closed at field must be a valid date.\",\"The closed at field must be a date after opened at.\"]}}"
+        },
+        {
+            "name": "closed a number",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01\",\"closed_at\":5}",
+            "status": 422,
+            "response": "{\"message\":\"The closed at field must be a valid date. (and 1 more error)\",\"errors\":{\"closed_at\":[\"The closed at field must be a valid date.\",\"The closed at field must be a date after opened at.\"]}}"
+        },
+        {
+            "name": "timestamp numbers",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":1700000000,\"closed_at\":1700000001}",
+            "status": 422,
+            "response": "{\"message\":\"The opened at field must be a valid date. (and 1 more error)\",\"errors\":{\"opened_at\":[\"The opened at field must be a valid date.\"],\"closed_at\":[\"The closed at field must be a valid date.\"]}}"
+        },
+        {
+            "name": "timestamp numbers reversed",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":1700000001,\"closed_at\":1700000000}",
+            "status": 422,
+            "response": "{\"message\":\"The opened at field must be a valid date. (and 2 more errors)\",\"errors\":{\"opened_at\":[\"The opened at field must be a valid date.\"],\"closed_at\":[\"The closed at field must be a valid date.\",\"The closed at field must be a date after opened at.\"]}}"
+        },
+        {
+            "name": "timestamp number after a date",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01\",\"closed_at\":1800000000}",
+            "status": 422,
+            "response": "{\"message\":\"The closed at field must be a valid date.\",\"errors\":{\"closed_at\":[\"The closed at field must be a valid date.\"]}}"
+        },
+        {
+            "name": "negative fraction number",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":-1.5,\"closed_at\":0}",
+            "status": 422,
+            "response": "{\"message\":\"The opened at field must be a valid date. (and 1 more error)\",\"errors\":{\"opened_at\":[\"The opened at field must be a valid date.\"],\"closed_at\":[\"The closed at field must be a valid date.\"]}}"
+        },
+        {
+            "name": "fraction numbers",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":1.5,\"closed_at\":1.9}",
+            "status": 422,
+            "response": "{\"message\":\"The opened at field must be a valid date. (and 2 more errors)\",\"errors\":{\"opened_at\":[\"The opened at field must be a valid date.\"],\"closed_at\":[\"The closed at field must be a valid date.\",\"The closed at field must be a date after opened at.\"]}}"
+        },
+        {
+            "name": "closed a list",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01\",\"closed_at\":[\"2026-01-02\"]}",
+            "status": 422,
+            "response": "{\"message\":\"The closed at field must be a valid date. (and 1 more error)\",\"errors\":{\"closed_at\":[\"The closed at field must be a valid date.\",\"The closed at field must be a date after opened at.\"]}}"
+        },
+        {
+            "name": "closed true",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01\",\"closed_at\":true}",
+            "status": 422,
+            "response": "{\"message\":\"The closed at field must be a valid date. (and 1 more error)\",\"errors\":{\"closed_at\":[\"The closed at field must be a valid date.\",\"The closed at field must be a date after opened at.\"]}}"
+        },
+        {
+            "name": "empty strings",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"\",\"closed_at\":\"\"}",
+            "status": 422,
+            "response": "{\"message\":\"The opened at field is required. (and 1 more error)\",\"errors\":{\"opened_at\":[\"The opened at field is required.\"],\"closed_at\":[\"The closed at field is required.\"]}}"
+        },
+        {
+            "name": "three-digit day",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-001\",\"closed_at\":\"2026-01-02\"}",
+            "status": 422,
+            "response": "{\"message\":\"The opened at field must be a valid date.\",\"errors\":{\"opened_at\":[\"The opened at field must be a valid date.\"]}}"
+        },
+        {
+            "name": "trimmed spaces",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\" 2026-01-01 \",\"closed_at\":\" 2026-01-02 \"}",
+            "status": 200,
+            "response": "{\"valid\":{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01\",\"closed_at\":\"2026-01-02\"}}"
+        },
+        {
+            "name": "comma fraction",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01T10:00:00,5\",\"closed_at\":\"2026-01-01T10:00:01\"}",
+            "status": 422,
+            "response": "{\"message\":\"The opened at field must be a valid date.\",\"errors\":{\"opened_at\":[\"The opened at field must be a valid date.\"]}}"
+        },
+        {
+            "name": "offset past 24 hours",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01T10:00:00+25:00\",\"closed_at\":\"2026-01-02\"}",
+            "status": 422,
+            "response": "{\"message\":\"The opened at field must be a valid date.\",\"errors\":{\"opened_at\":[\"The opened at field must be a valid date.\"]}}"
+        },
+        {
+            "name": "offset minutes 60",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01T10:00:00+02:60\",\"closed_at\":\"2026-01-02\"}",
+            "status": 422,
+            "response": "{\"message\":\"The opened at field must be a valid date.\",\"errors\":{\"opened_at\":[\"The opened at field must be a valid date.\"]}}"
+        },
+        {
+            "name": "date with offset only",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01+02:00\",\"closed_at\":\"2026-01-01Z\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01+02:00\",\"closed_at\":\"2026-01-01Z\"}}"
+        },
+        {
+            "name": "time without seconds and offset",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01T10:00+02:00\",\"closed_at\":\"2026-01-01T10:00Z\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01T10:00+02:00\",\"closed_at\":\"2026-01-01T10:00Z\"}}"
+        }
+    ],
+    "recorded_with": {
+        "laravel/framework": "v13.43.0",
+        "nesbot/carbon": "3.15.1",
+        "brick/math": "1.0.0",
+        "symfony/http-foundation": "v8.2.0",
+        "php": "8.5.12",
+        "pcre2": "10.42",
+        "post_max_size": "0"
+    }
+}
