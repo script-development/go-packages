@@ -15,6 +15,7 @@ import (
 	"os/exec"
 	"regexp"
 	"slices"
+	"strings"
 )
 
 // Rule says which versions of an allowed module may enter, and never one that is replaced.
@@ -56,16 +57,43 @@ type listedPackage struct {
 	DepsErrors []struct{ Err string }
 }
 
-// Check lists pkg's dependencies in the module at dir under the release build's settings, which win
-// over the caller's environment and env, and returns every violation. Allowed maps a module's path
-// to the versions it may enter at.
+// graphKeys are the variables of go help environment that change which packages a build takes in, and
+// GOENV, which the fence sets off so that none of them comes from a go env -w file either. Release must
+// set CGO_ENABLED to 0 or 1, and GOWORK, because their defaults read the machine: cgo goes off when CC
+// is unset and the C compiler isn't on the PATH, and an unset GOWORK finds a go.work above dir. Each
+// other key that release doesn't set takes a default the toolchain fixes, as in a clean build. With
+// CGO_ENABLED set, CC and the CGO_ variables change nothing go list sees. Left to the caller: GOTOOLCHAIN
+// and GOROOT, which pick the toolchain that lists, and with it those defaults; and GODEBUG. With GOENV
+// off, a go env -w GOPROXY, GOPRIVATE or GONOSUMDB is dropped too, and a module that needs one fails go
+// list, and with it Check, until env passes it.
+var graphKeys = []string{
+	"GOFLAGS", "GOOS", "GOARCH", "CGO_ENABLED", "GOEXPERIMENT", "GOFIPS140", "GOWORK", "GO111MODULE",
+	"GO386", "GOAMD64", "GOARM", "GOARM64", "GOMIPS", "GOMIPS64", "GOPPC64", "GORISCV64", "GOWASM",
+	"GOENV",
+}
+
+// isGraphKey ignores case, as Windows does, and spaces around the key, so a near miss is refused rather
+// than passed on.
+func isGraphKey(key string) bool {
+	return slices.ContainsFunc(graphKeys, func(k string) bool { return strings.EqualFold(strings.TrimSpace(key), k) })
+}
+
+// Check lists pkg's dependencies in the module at dir under the release build's settings, and returns
+// every violation. Allowed maps a module's path to the versions it may enter at. Release wins over env
+// key by key, and env over the caller's environment, from which every graph key is dropped. Env may
+// not name a graph key, so a flag such as -modcacherw goes in release's GOFLAGS.
 func Check(dir, pkg string, release, env []string, allowed map[string]Rule) ([]string, error) {
-	own, err := ownModule(dir, release, env)
+	cmdEnv, err := buildEnv(release, env)
 	if err != nil {
 		return nil, err
 	}
 
-	pkgs, err := listDeps("go", dir, pkg, release, env)
+	own, err := ownModule(dir, cmdEnv)
+	if err != nil {
+		return nil, err
+	}
+
+	pkgs, err := listDeps("go", dir, pkg, cmdEnv)
 	if err != nil {
 		return nil, err
 	}
@@ -73,10 +101,50 @@ func Check(dir, pkg string, release, env []string, allowed map[string]Rule) ([]s
 	return violations(pkgs, own, allowed), nil
 }
 
-func ownModule(dir string, release, env []string) (string, error) {
+func buildEnv(release, env []string) ([]string, error) {
+	for _, kv := range env {
+		key, _, ok := strings.Cut(kv, "=")
+		if !ok {
+			return nil, fmt.Errorf("env entry %q is no KEY=value", kv)
+		}
+		if isGraphKey(key) {
+			return nil, fmt.Errorf("env entry %q sets what the release build decides", kv)
+		}
+	}
+
+	if cgo := releaseValue(release, "CGO_ENABLED"); cgo != "0" && cgo != "1" {
+		return nil, errors.New("release sets no CGO_ENABLED of 0 or 1, so the machine's C compiler would decide it")
+	}
+	if work := releaseValue(release, "GOWORK"); work == "" || work == "auto" {
+		return nil, errors.New("release sets no GOWORK, so a go.work above dir would decide it")
+	}
+
+	cmdEnv := slices.DeleteFunc(os.Environ(), func(kv string) bool {
+		key, _, _ := strings.Cut(kv, "=")
+
+		return isGraphKey(key)
+	})
+	cmdEnv = append(append(append(cmdEnv, env...), release...), "GOENV=off")
+
+	return cmdEnv, nil
+}
+
+// releaseValue is the value the go command sees: the last that release gives the key.
+func releaseValue(release []string, key string) string {
+	value := ""
+	for _, kv := range release {
+		if k, v, ok := strings.Cut(kv, "="); ok && k == key {
+			value = v
+		}
+	}
+
+	return value
+}
+
+func ownModule(dir string, cmdEnv []string) (string, error) {
 	cmd := exec.Command("go", "mod", "edit", "-json")
 	cmd.Dir = dir
-	cmd.Env = append(append(os.Environ(), release...), env...)
+	cmd.Env = cmdEnv
 	out, err := cmd.Output()
 	if err != nil {
 		return "", fmt.Errorf("go mod edit -json: %w", err)
@@ -90,10 +158,10 @@ func ownModule(dir string, release, env []string) (string, error) {
 	return mod.Module.Path, nil
 }
 
-func listDeps(goBin, dir, pkg string, release, env []string) ([]listedPackage, error) {
+func listDeps(goBin, dir, pkg string, cmdEnv []string) ([]listedPackage, error) {
 	cmd := exec.Command(goBin, "list", "-deps", "-json", pkg)
 	cmd.Dir = dir
-	cmd.Env = append(append(os.Environ(), release...), env...)
+	cmd.Env = cmdEnv
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
 	out, err := cmd.Output()

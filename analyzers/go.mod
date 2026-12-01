@@ -2,7 +2,10 @@ module github.com/script-development/go-packages/analyzers
 
 go 1.27
 
-require golang.org/x/tools v0.53.0
+require (
+	github.com/golangci/plugin-module-register v0.1.2
+	golang.org/x/tools v0.53.0
+)
 
 require (
 	golang.org/x/mod v0.43.0 // indirect

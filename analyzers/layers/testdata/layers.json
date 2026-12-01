@@ -12,7 +12,8 @@
 		"internal/report": "support",
 		"internal/worker/fetch": "worker",
 		"internal/worker/probe": "worker",
-		"example.test/kit/sqlkit": "data"
+		"example.test/kit/sqlkit": "data",
+		"encoding/csv": "data"
 	},
 	"may": {
 		"cmd": ["ui", "service", "data", "support"],

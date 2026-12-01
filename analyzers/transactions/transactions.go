@@ -13,7 +13,7 @@ import (
 
 var Analyzer = &analysis.Analyzer{
 	Name: "transactions",
-	Doc:  "reports database/sql's Begin and BeginTx outside the packages that own transactions",
+	Doc:  "reports database/sql's Begin and BeginTx, called on a handle or through an interface one satisfies, outside the packages that own transactions",
 	Run:  run,
 }
 
@@ -24,11 +24,17 @@ func init() {
 }
 
 func begins(fn *types.Func) bool {
-	if fn.Pkg() == nil || fn.Pkg().Path() != "database/sql" || (fn.Name() != "Begin" && fn.Name() != "BeginTx") {
+	if fn.Name() != "Begin" && fn.Name() != "BeginTx" {
 		return false
 	}
 	recv := fn.Signature().Recv()
 	if recv == nil {
+		return false
+	}
+	if types.IsInterface(recv.Type()) {
+		return aDBHas(fn)
+	}
+	if fn.Pkg() == nil || fn.Pkg().Path() != "database/sql" {
 		return false
 	}
 	ptr, ok := recv.Type().(*types.Pointer)
@@ -38,6 +44,29 @@ func begins(fn *types.Func) bool {
 	named, ok := ptr.Elem().(*types.Named)
 
 	return ok && (named.Obj().Name() == "DB" || named.Obj().Name() == "Conn")
+}
+
+func aDBHas(fn *types.Func) bool {
+	results := fn.Signature().Results()
+	if results.Len() == 0 {
+		return false
+	}
+	ptr, ok := types.Unalias(results.At(0).Type()).(*types.Pointer)
+	if !ok {
+		return false
+	}
+	tx, ok := types.Unalias(ptr.Elem()).(*types.Named)
+	if !ok || tx.Obj().Pkg() == nil || tx.Obj().Pkg().Path() != "database/sql" {
+		return false
+	}
+	db, ok := tx.Obj().Pkg().Scope().Lookup("DB").(*types.TypeName)
+	if !ok {
+		return false
+	}
+	obj, _, _ := types.LookupFieldOrMethod(types.NewPointer(db.Type()), true, db.Pkg(), fn.Name())
+	method, ok := obj.(*types.Func)
+
+	return ok && types.Identical(method.Signature(), fn.Signature())
 }
 
 func run(pass *analysis.Pass) (any, error) {

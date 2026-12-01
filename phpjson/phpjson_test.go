@@ -38,6 +38,16 @@ func TestJSONString(t *testing.T) {
 	})
 }
 
+func TestJSONInvalidUTF8(t *testing.T) {
+	t.Run("should write an invalid byte as \\ufffd, as the package doc says, where json_encode refuses the string", func(t *testing.T) {
+		var j Writer
+		j.String("a\xffb")
+		if got, want := j.b.String(), `"a\ufffdb"`; got != want {
+			t.Fatalf("got %s, want %s", got, want)
+		}
+	})
+}
+
 func TestJSONInfinity(t *testing.T) {
 	t.Run("should refuse an infinity, as json_encode does", func(t *testing.T) {
 		var j Writer

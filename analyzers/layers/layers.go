@@ -155,9 +155,6 @@ func run(pass *analysis.Pass) (any, error) {
 			}
 			to, own := t.relative(path)
 			if !own {
-				if !external(path) {
-					continue
-				}
 				to = path
 			}
 			other, placed := t.Packages[to]
