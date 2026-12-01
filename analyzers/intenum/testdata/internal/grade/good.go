@@ -31,6 +31,6 @@ const (
 const ripen time.Duration = 3 * time.Hour
 
 const (
-	quick time.Duration = iota
-	slow
+	brisk time.Duration = iota
+	gentle
 )

@@ -24,7 +24,7 @@ type driverish interface {
 
 type boxed struct{ *sql.DB }
 
-func red(ctx context.Context, d *sql.DB, tx *sql.Tx, c *sql.Conn, s *sql.Stmt, q reads.DBTX, r runner, raw rawish, b boxed) {
+func flagged(ctx context.Context, d *sql.DB, tx *sql.Tx, c *sql.Conn, s *sql.Stmt, q reads.DBTX, r runner, raw rawish, b boxed) {
 	_, _ = d.ExecContext(ctx, "UPDATE crates SET full = 1")  // want `\(\*sql.DB\).ExecContext runs SQL outside the packages that may`
 	_, _ = d.Exec("UPDATE crates SET full = 1")              // want `\(\*sql.DB\).Exec runs SQL`
 	_, _ = d.QueryContext(ctx, "UPDATE crates SET full = 1") // want `\(\*sql.DB\).QueryContext runs SQL`
@@ -50,19 +50,19 @@ func red(ctx context.Context, d *sql.DB, tx *sql.Tx, c *sql.Conn, s *sql.Stmt, q
 	_, _ = h(q, ctx, "UPDATE crates SET full = 1")
 }
 
-func redDriver(d *sql.DB, dr driverish) {
-	conn, _ := d.Driver().Open("example.test") // want `\(\*sql.DB\).Driver runs SQL`
+func reachDriver(d *sql.DB, dr driverish) {
+	conn, _ := d.Driver().Open("orchard") // want `\(\*sql.DB\).Driver runs SQL`
 	_ = conn
 	open := d.Driver // want `\(\*sql.DB\).Driver runs SQL`
 	_ = open()
 	_ = dr.Driver() // want `driverish.Driver can run SQL on a \*sql.DB`
 }
 
-func generic[T runner](ctx context.Context, t T) {
+func viaTypeParam[T runner](ctx context.Context, t T) {
 	_, _ = t.ExecContext(ctx, "UPDATE crates SET full = 1") // want `ExecContext can run SQL on a \*sql.DB`
 }
 
-type notDriver struct{}
+type fakeDriver struct{}
 
 type lookalike interface {
 	Exec(string) error
@@ -71,10 +71,10 @@ type lookalike interface {
 	Raw(func(any)) error
 	ExecContext(context.Context) (sql.Result, error)
 	BeginTx(context.Context) (*sql.Tx, error)
-	Driver() notDriver
+	Driver() fakeDriver
 }
 
-func green(ctx context.Context, d *sql.DB, n lookalike) error {
+func clean(ctx context.Context, d *sql.DB, n lookalike) error {
 	_ = reads.New(d).Pear(ctx, 1)
 	_ = n.Exec("x")
 	_ = n.Query("x")

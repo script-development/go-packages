@@ -6,5 +6,5 @@ import (
 )
 
 func Version(ctx context.Context, d *sql.DB) error {
-	return d.QueryRowContext(ctx, "SELECT VERSION()").Err()
+	return d.QueryRowContext(ctx, "SELECT CURRENT_DATE").Err()
 }

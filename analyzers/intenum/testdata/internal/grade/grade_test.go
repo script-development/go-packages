@@ -1,10 +1,10 @@
 package grade
 
-type Label string
+type Taste string
 
 const (
-	Sweet Label = "sweet"
-	Sour  Label = "sour"
+	Sweet Taste = "sweet"
+	Sour  Taste = "sour"
 )
 
 const (

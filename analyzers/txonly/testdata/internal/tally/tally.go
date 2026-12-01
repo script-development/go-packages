@@ -6,6 +6,6 @@ import (
 	"example.test/orchard/internal/ledger/reads"
 )
 
-func count(tx *sql.Tx) *reads.Queries {
+func tallyRows(tx *sql.Tx) *reads.Queries {
 	return reads.New(tx)
 }

@@ -20,7 +20,7 @@ const (
 
 type Share float64 // want `enum Share is over float64`
 
-const Half Share = 0.5
+const Quarter Share = 0.25
 
 type Season int
 
@@ -30,6 +30,6 @@ const (
 )
 
 func sort() {
-	const first Crate = iota // want `enum constant first is computed from iota`
-	_ = first
+	const opening Crate = iota // want `enum constant opening is computed from iota`
+	_ = opening
 }
