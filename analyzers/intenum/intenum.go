@@ -40,7 +40,6 @@ func init() {
 	Analyzer.Flags.Var(&flagged.Packages, "packages", "comma-separated import paths of the packages whose enums are judged; each covers its subpackages too")
 }
 
-// New builds the rule from settings decoded elsewhere than its flags.
 func New(s Settings) (*analysis.Analyzer, error) {
 	if err := scope.Reset(&s.Packages); err != nil {
 		return nil, fmt.Errorf("intenum: packages: %w", err)

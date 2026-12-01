@@ -39,7 +39,6 @@ func (t *Tree) Paths() []string { return *t }
 
 func (t *Tree) Subtrees() bool { return true }
 
-// Package is one import path, as a flag.
 type Package string
 
 func (p *Package) String() string { return string(*p) }

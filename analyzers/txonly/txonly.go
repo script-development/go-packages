@@ -51,7 +51,6 @@ func init() {
 	Analyzer.Flags.StringVar(&flagged.New, "new", "New", "the name of the function that builds that type")
 }
 
-// New builds the rule from settings decoded elsewhere than its flags.
 func New(s Settings) (*analysis.Analyzer, error) {
 	if err := scope.Reset(&s.Package); err != nil {
 		return nil, fmt.Errorf("txonly: package: %w", err)

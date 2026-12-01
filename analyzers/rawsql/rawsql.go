@@ -38,7 +38,6 @@ func init() {
 	Analyzer.Flags.Var(&flagged.Allow, "allow", "comma-separated import paths of the packages that may run SQL on a database/sql handle")
 }
 
-// New builds the rule from settings decoded elsewhere than its flags.
 func New(s Settings) (*analysis.Analyzer, error) {
 	if err := scope.Reset(&s.Allow); err != nil {
 		return nil, fmt.Errorf("rawsql: allow: %w", err)
