@@ -182,6 +182,57 @@ Where it answers differently from Laravel:
 - A urlencoded body past 10 MiB, Go's bound for a form, isn't read for `_token`.
 - `_token` given as an array, as `_token[]`, refuses the request even when a plain `_token` comes after it, where PHP keeps whichever came last.
 
+## schedule
+
+`schedule` runs an app's daily and weekly jobs inside its binary, so no cron container or worker is needed. A job is declared with `Daily(hour, minute, loc)` or `Weekly(day, hour, minute, loc)`, `loc` from `time.LoadLocation`, so the binary needs the zone data, from the system or by importing `time/tzdata`.
+
+Each run serves a slot, the occurrence it is for, read from the clock and never from the process's start. The store keeps each job's last succeeded slot, and a job is due when its latest slot is later. Slots missed while nothing ran are run once, as the latest, and one log line counts the skipped ones. A job with no record runs once, for its latest slot, and replays nothing. A wall time in a daylight-saving gap runs at the gap's end, and one in a fold runs once, at its first occurrence. A runner reads the clock at least once a minute, so a step of the wall clock or a suspend delays a slot by at most that.
+
+Every run, scheduled, at start or by `RunNow`, takes the job's ownership through the `Store`, reads the last succeeded slot, skips if its slot isn't later, runs the job, records the success and releases. No second run of a job starts while a live holder has its ownership, within a process or across processes. In one process, a slot that comes due while its job runs is skipped and logged, and runs once the job ends. Across processes, an acquire that a live holder refuses is skipped and logged, and tried again a minute later. When a holder's ownership is lost while its job runs, the job's context is canceled as soon as the store reports the loss, and its success write is refused. A holder learns of its loss later than the store does, so a peer may start the job before then, and a job that ignores its context can still overlap its successor until it returns. Each run is logged with its job, slot, start, duration and outcome. A failed run's error, and a recovered panic's value and stack, are logged as they are, so a job that puts personal data in either puts it in the app's log. A run that fails, panics or can't record its success is retried after 1 minute, then 2, 4 and so on, doubling up to 1 hour between tries, each through the same steps, until it succeeds or a later slot comes due, which starts the count over.
+
+`Stop(ctx)` starts no run after it is called and waits for the running ones until `ctx` ends. Then a running job sees its context canceled, and `Stop` returns `ctx.Err()` while the job may still be finishing.
+
+**A job must be idempotent per slot**, whatever the store guarantees: a job whose success can't be recorded runs again for the same slot. Key its effects on the slot, so the second run finds them in place:
+
+```go
+Run: func(ctx context.Context, slot time.Time, _ int64) error {
+	_, err := db.ExecContext(ctx, "INSERT INTO digests (slot) VALUES ($1) ON CONFLICT (slot) DO NOTHING", slot)
+	return err
+},
+```
+
+Each run also gets its acquisition's fencing token, which rises per job. A write made conditional on it, in the same transaction as the job's effects, refuses a holder that lost its ownership once a later holder has written, so the effects of two overlapping runs never double:
+
+```go
+Run: func(ctx context.Context, slot time.Time, token int64) error {
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	res, err := tx.ExecContext(ctx, "UPDATE fences SET token = $1 WHERE job = 'digest' AND token <= $1", token)
+	if err != nil {
+		return err
+	}
+	if n, err := res.RowsAffected(); err != nil {
+		return err
+	} else if n == 0 {
+		return errors.New("a later holder has written")
+	}
+	if _, err := tx.ExecContext(ctx, "INSERT INTO digests (slot) VALUES ($1) ON CONFLICT (slot) DO NOTHING", slot); err != nil {
+		return err
+	}
+	return tx.Commit()
+},
+```
+
+The package holds no database store. A `Store` hands out ownership that ends when its holder's process or connection dies, with a fencing token higher than any earlier acquisition of the job got. A `Hold`'s `Lost` is closed once the store knows the ownership has ended, and its `RecordSuccess` fails from then on. One shape on Postgres, a sketch that is untested here:
+
+- `Acquire` takes a dedicated `*sql.Conn` and runs `SELECT pg_try_advisory_lock($1)` on it, with a key the app reserves for the job. A session-level advisory lock is held until it is released or the session ends. On `false`, a live holder has it. Holding the lock, it takes the token from a counter row on the same connection: `INSERT INTO schedule_tokens (job, token) VALUES ($1, 1) ON CONFLICT (job) DO UPDATE SET token = schedule_tokens.token + 1 RETURNING token`.
+- The store notices a loss only through the connection's next failed read, so it runs one, such as `SELECT 1`, every few seconds while the lock is held, and closes `Lost` when it fails.
+- `LastSuccess` and `RecordSuccess` run on that same connection, so once the session has ended, the lock with it, they write nothing.
+- `Release` runs `pg_advisory_unlock($1)` and gives the connection back with `Close`. When the unlock fails, `Close` isn't enough, as it returns the connection to the pool with the lock still held. It runs `conn.Raw` with a function that returns `driver.ErrBadConn` instead, so database/sql discards the connection, which ends the session and its lock.
+
 ## Versions
 
 Releases are tags on `main`, `vX.Y.Z` for the root module and `analyzers/vX.Y.Z` for the analyzers. Depend on a tagged version, never on a pseudo-version or through a `replace`. To change this module and an app together, use a local `go.work`, which `.gitignore` keeps out of the repo.
