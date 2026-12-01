@@ -1,0 +1,125 @@
+{
+    "rows": [
+        {
+            "name": "slashed date",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"01/02/2026\",\"closed_at\":\"2026-02-01\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"01\\/02\\/2026\",\"closed_at\":\"2026-02-01\"}}"
+        },
+        {
+            "name": "two-digit year",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"26-01-01\",\"closed_at\":\"2026-01-02\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"26-01-01\",\"closed_at\":\"2026-01-02\"}}"
+        },
+        {
+            "name": "month name",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"1 January 2026\",\"closed_at\":\"2026-01-02\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"1 January 2026\",\"closed_at\":\"2026-01-02\"}}"
+        },
+        {
+            "name": "timezone name",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01 Europe/Amsterdam\",\"closed_at\":\"2026-01-02\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01 Europe\\/Amsterdam\",\"closed_at\":\"2026-01-02\"}}"
+        },
+        {
+            "name": "timezone abbreviation",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01 UTC\",\"closed_at\":\"2026-01-02\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01 UTC\",\"closed_at\":\"2026-01-02\"}}"
+        },
+        {
+            "name": "compact date",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"20260101\",\"closed_at\":\"2026-01-02\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"20260101\",\"closed_at\":\"2026-01-02\"}}"
+        },
+        {
+            "name": "relative words",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01\",\"closed_at\":\"tomorrow\"}",
+            "status": 422,
+            "response": "{\"message\":\"The closed at field must be a valid date.\",\"errors\":{\"closed_at\":[\"The closed at field must be a valid date.\"]}}"
+        },
+        {
+            "name": "single-digit hour",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-1-1T1:00\",\"closed_at\":\"2026-01-02\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-1-1T1:00\",\"closed_at\":\"2026-01-02\"}}"
+        },
+        {
+            "name": "compact date as a number",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":20260101,\"closed_at\":\"2026-01-02\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":20260101,\"closed_at\":\"2026-01-02\"}}"
+        },
+        {
+            "name": "timestamp number past the safe range",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01\",\"closed_at\":999999999999999}",
+            "status": 500,
+            "response": "{\n    \"message\": \"Server Error\"\n}"
+        },
+        {
+            "name": "fractional timestamp",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"@1.5\",\"closed_at\":\"@2\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"@1.5\",\"closed_at\":\"@2\"}}"
+        },
+        {
+            "name": "numeric string",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01\",\"closed_at\":\"1800000000.5\"}",
+            "status": 422,
+            "response": "{\"message\":\"The closed at field must be a valid date.\",\"errors\":{\"closed_at\":[\"The closed at field must be a valid date.\"]}}"
+        },
+        {
+            "name": "trailing T",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01T\",\"closed_at\":\"2026-01-02T\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01T\",\"closed_at\":\"2026-01-02T\"}}"
+        },
+        {
+            "name": "year with five digits",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"02026-01-01\",\"closed_at\":\"2026-01-02\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"02026-01-01\",\"closed_at\":\"2026-01-02\"}}"
+        },
+        {
+            "name": "double space before time",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01  10:00\",\"closed_at\":\"2026-01-01  10:01\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01  10:00\",\"closed_at\":\"2026-01-01  10:01\"}}"
+        },
+        {
+            "name": "offset with space",
+            "path": "/api/rounds",
+            "body": "{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01T10:00:00 +02:00\",\"closed_at\":\"2026-01-01T10:00:00 Z\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"owner_id\":1,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01T10:00:00 +02:00\",\"closed_at\":\"2026-01-01T10:00:00 Z\"}}"
+        }
+    ],
+    "recorded_with": {
+        "laravel/framework": "v13.43.0",
+        "nesbot/carbon": "3.15.1",
+        "brick/math": "1.0.0",
+        "symfony/http-foundation": "v8.2.0",
+        "php": "8.5.12",
+        "pcre2": "10.42",
+        "post_max_size": "0"
+    }
+}

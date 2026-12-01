@@ -1,0 +1,190 @@
+package validation
+
+import (
+	"bytes"
+	"encoding/base64"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"strings"
+	"testing"
+
+	"github.com/script-development/go-packages/phpjson"
+)
+
+type Entry struct {
+	Kind     Field[string]    `json:"kind" select:"sample,probe" rules:"required|in:sample,probe"`
+	Group    Field[string]    `json:"group" rules:"required|string|max:64"`
+	Bay      Field[string]    `json:"bay" rules:"nullable|string|max:64"`
+	Weight   Field[int64]     `json:"weight" rules.sample:"required|integer|min:1|max:5000" rules.probe:"sometimes|integer|min:0|max:5000"`
+	Readings Field[[]Reading] `json:"readings" rules.sample:"required|array|min:1" rules.probe:"sometimes|array"`
+	Mark     Field[Mark]      `json:"mark" rules.probe:"required|array"`
+}
+
+type Reading struct {
+	Label Field[string] `json:"label" rules.sample:"required|string|max:128"`
+	Value Field[Number] `json:"value" rules.sample:"required|numeric"`
+}
+
+type Mark struct {
+	Code  Field[string] `json:"code" rules.probe:"required|string|max:128"`
+	Level Field[Number] `json:"level" rules.probe:"required|numeric"`
+}
+
+type Crate struct {
+	Crate Field[int64] `path:"crate" rules:"required|integer|min:1"`
+}
+
+type Round struct {
+	OwnerID    Field[int64]  `json:"owner_id" rules:"required|integer|min:1"`
+	Round      Field[int64]  `json:"round" rules:"required|integer|min:1"`
+	RoundLabel Field[string] `json:"round_label" rules:"required|string|max:128"`
+	OpenedAt   Field[Date]   `json:"opened_at" rules:"required|date"`
+	ClosedAt   Field[Date]   `json:"closed_at" rules:"required|date|after:opened_at"`
+}
+
+type fixture struct {
+	RecordedWith map[string]string `json:"recorded_with"`
+	Rows         []fixtureRow      `json:"rows"`
+}
+
+type fixtureRow struct {
+	Name        string   `json:"name"`
+	Path        string   `json:"path"`
+	ContentType *string  `json:"content_type"`
+	Body        *string  `json:"body"`
+	BodyBase64  *string  `json:"body_base64"`
+	BodyParts   [][2]any `json:"body_parts"`
+	Status      int      `json:"status"`
+	Response    string   `json:"response"`
+}
+
+func (r fixtureRow) body(t *testing.T) []byte {
+	switch {
+	case r.BodyBase64 != nil:
+		b, err := base64.StdEncoding.DecodeString(*r.BodyBase64)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		return b
+	case r.BodyParts != nil:
+		var b bytes.Buffer
+		for _, part := range r.BodyParts {
+			b.WriteString(strings.Repeat(part[0].(string), int(part[1].(float64))))
+		}
+
+		return b.Bytes()
+	}
+
+	return []byte(*r.Body)
+}
+
+func loadFixture(t *testing.T, name string) fixture {
+	t.Helper()
+	b, err := os.ReadFile("testdata/" + name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var f fixture
+	if err := json.Unmarshal(b, &f); err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]string{
+		"laravel/framework": "v13.43.0", "php": "8.5.12", "pcre2": "10.42", "nesbot/carbon": "3.15.1",
+		"brick/math": "1.0.0", "symfony/http-foundation": "v8.2.0", "post_max_size": "0",
+	}
+	for k, v := range want {
+		if f.RecordedWith[k] != v {
+			t.Fatalf("%s was recorded with %s %q, not %q", name, k, f.RecordedWith[k], v)
+		}
+	}
+
+	return f
+}
+
+// answer serves one row as the recorder's routes do: a refusal as it is, and a request that
+// passes as {"valid": validated()}, which JsonResponse can't encode when it holds INF.
+func answer(t *testing.T, r fixtureRow) (int, string) {
+	t.Helper()
+	mux := http.NewServeMux()
+	route := func(pattern string, validate func(*http.Request) (*array, *Refusal)) {
+		mux.HandleFunc(pattern, func(w http.ResponseWriter, req *http.Request) {
+			valid, refusal := validate(req)
+			if refusal != nil {
+				refusal.Write(w)
+
+				return
+			}
+			var j phpjson.Writer
+			j.Raw(`{"valid":`)
+			if err := encode(&j, value{k: kArray, a: valid}); errors.Is(err, phpjson.ErrInfinity) {
+				w.WriteHeader(http.StatusInternalServerError)
+				_, _ = w.Write([]byte("{\n    \"message\": \"Server Error\"\n}"))
+
+				return
+			}
+			j.Raw("}")
+			_, _ = w.Write([]byte(j.Text()))
+		})
+	}
+	route("POST /api/entries", MustNew[Entry](Policy{}).validate)
+	route("POST /api/crates/{crate}", MustNew[Crate](Policy{}).validate)
+	route("POST /api/rounds", MustNew[Round](Policy{}).validate)
+
+	req := httptest.NewRequest(http.MethodPost, r.Path, bytes.NewReader(r.body(t)))
+	ct := "application/json"
+	if r.ContentType != nil {
+		ct = *r.ContentType
+	}
+	if ct != "" {
+		req.Header.Set("Content-Type", ct)
+	}
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, req)
+
+	return rec.Code, rec.Body.String()
+}
+
+// TestFixtures holds every recorded row: the same status and the same bytes as Laravel's.
+func TestFixtures(t *testing.T) {
+	for _, name := range []string{"entries.json", "crates.json", "rounds.json"} {
+		for _, r := range loadFixture(t, name).Rows {
+			t.Run(strings.TrimSuffix(name, ".json")+"/"+r.Name, func(t *testing.T) {
+				status, body := answer(t, r)
+				if status != r.Status || body != r.Response {
+					t.Errorf("got %d %s\nLaravel %d %s", status, clip(body), r.Status, clip(r.Response))
+				}
+			})
+		}
+	}
+}
+
+// TestDatesDivergent holds the rows where this package's date grammar reads less than PHP's
+// strtotime and Carbon do: each answers differently, and the README names each.
+func TestDatesDivergent(t *testing.T) {
+	readme, err := os.ReadFile("../README.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, r := range loadFixture(t, "dates-divergent.json").Rows {
+		t.Run(r.Name, func(t *testing.T) {
+			if status, body := answer(t, r); status == r.Status && body == r.Response {
+				t.Errorf("answers as Laravel does, so it isn't a divergence: %d %s", status, clip(body))
+			}
+			if !strings.Contains(string(readme), "`"+r.Name+"`") {
+				t.Errorf("the README doesn't name %q", r.Name)
+			}
+		})
+	}
+}
+
+func clip(s string) string {
+	if len(s) > 600 {
+		return s[:600] + "…"
+	}
+
+	return s
+}

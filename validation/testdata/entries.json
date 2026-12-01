@@ -1,0 +1,2571 @@
+{
+    "rows": [
+        {
+            "name": "sample valid",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}}"
+        },
+        {
+            "name": "probe valid",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"probe\",\"group\":\"g\",\"mark\":{\"code\":\"c\",\"level\":1}}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"probe\",\"group\":\"g\",\"mark\":{\"code\":\"c\",\"level\":1}}}"
+        },
+        {
+            "name": "sample valid with bay",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}],\"bay\":\"b\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"bay\":\"b\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}}"
+        },
+        {
+            "name": "empty object",
+            "path": "/api/entries",
+            "body": "{}",
+            "status": 422,
+            "response": "{\"message\":\"The kind field is required. (and 1 more error)\",\"errors\":{\"kind\":[\"The kind field is required.\"],\"group\":[\"The group field is required.\"]}}"
+        },
+        {
+            "name": "sample weight 0",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"readings\":[{\"label\":\"a\",\"value\":1}],\"weight\":0}",
+            "status": 422,
+            "response": "{\"message\":\"The weight field must be at least 1.\",\"errors\":{\"weight\":[\"The weight field must be at least 1.\"]}}"
+        },
+        {
+            "name": "sample weight 1",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"readings\":[{\"label\":\"a\",\"value\":1}],\"weight\":1}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}}"
+        },
+        {
+            "name": "sample weight 5000",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"readings\":[{\"label\":\"a\",\"value\":1}],\"weight\":5000}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":5000,\"readings\":[{\"label\":\"a\",\"value\":1}]}}"
+        },
+        {
+            "name": "sample weight 5001",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"readings\":[{\"label\":\"a\",\"value\":1}],\"weight\":5001}",
+            "status": 422,
+            "response": "{\"message\":\"The weight field must not be greater than 5000.\",\"errors\":{\"weight\":[\"The weight field must not be greater than 5000.\"]}}"
+        },
+        {
+            "name": "sample weight -1",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"readings\":[{\"label\":\"a\",\"value\":1}],\"weight\":-1}",
+            "status": 422,
+            "response": "{\"message\":\"The weight field must be at least 1.\",\"errors\":{\"weight\":[\"The weight field must be at least 1.\"]}}"
+        },
+        {
+            "name": "sample weight 1.0",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"readings\":[{\"label\":\"a\",\"value\":1}],\"weight\":1.0}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}}"
+        },
+        {
+            "name": "sample weight 5000.0",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"readings\":[{\"label\":\"a\",\"value\":1}],\"weight\":5000.0}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":5000,\"readings\":[{\"label\":\"a\",\"value\":1}]}}"
+        },
+        {
+            "name": "sample weight 5000.0000000000001",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"readings\":[{\"label\":\"a\",\"value\":1}],\"weight\":5000.0000000000001}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":5000,\"readings\":[{\"label\":\"a\",\"value\":1}]}}"
+        },
+        {
+            "name": "sample weight 4999.99999999999999",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"readings\":[{\"label\":\"a\",\"value\":1}],\"weight\":4999.99999999999999}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":5000,\"readings\":[{\"label\":\"a\",\"value\":1}]}}"
+        },
+        {
+            "name": "sample weight 5000.5",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"readings\":[{\"label\":\"a\",\"value\":1}],\"weight\":5000.5}",
+            "status": 422,
+            "response": "{\"message\":\"The weight field must be an integer. (and 1 more error)\",\"errors\":{\"weight\":[\"The weight field must be an integer.\",\"The weight field must not be greater than 5000.\"]}}"
+        },
+        {
+            "name": "sample weight 0.5",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"readings\":[{\"label\":\"a\",\"value\":1}],\"weight\":0.5}",
+            "status": 422,
+            "response": "{\"message\":\"The weight field must be an integer. (and 1 more error)\",\"errors\":{\"weight\":[\"The weight field must be an integer.\",\"The weight field must be at least 1.\"]}}"
+        },
+        {
+            "name": "sample weight 1.5",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"readings\":[{\"label\":\"a\",\"value\":1}],\"weight\":1.5}",
+            "status": 422,
+            "response": "{\"message\":\"The weight field must be an integer.\",\"errors\":{\"weight\":[\"The weight field must be an integer.\"]}}"
+        },
+        {
+            "name": "sample weight 1e3 number",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"readings\":[{\"label\":\"a\",\"value\":1}],\"weight\":1e3}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1000,\"readings\":[{\"label\":\"a\",\"value\":1}]}}"
+        },
+        {
+            "name": "sample weight 1E3 number",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"readings\":[{\"label\":\"a\",\"value\":1}],\"weight\":1E3}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1000,\"readings\":[{\"label\":\"a\",\"value\":1}]}}"
+        },
+        {
+            "name": "sample weight 5001.0",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"readings\":[{\"label\":\"a\",\"value\":1}],\"weight\":5001.0}",
+            "status": 422,
+            "response": "{\"message\":\"The weight field must not be greater than 5000.\",\"errors\":{\"weight\":[\"The weight field must not be greater than 5000.\"]}}"
+        },
+        {
+            "name": "sample weight -0 number",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"readings\":[{\"label\":\"a\",\"value\":1}],\"weight\":-0}",
+            "status": 422,
+            "response": "{\"message\":\"The weight field must be at least 1.\",\"errors\":{\"weight\":[\"The weight field must be at least 1.\"]}}"
+        },
+        {
+            "name": "sample weight -0.0 number",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"readings\":[{\"label\":\"a\",\"value\":1}],\"weight\":-0.0}",
+            "status": 422,
+            "response": "{\"message\":\"The weight field must be at least 1.\",\"errors\":{\"weight\":[\"The weight field must be at least 1.\"]}}"
+        },
+        {
+            "name": "sample weight 1e400 number",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"readings\":[{\"label\":\"a\",\"value\":1}],\"weight\":1e400}",
+            "status": 422,
+            "response": "{\"message\":\"The weight field must be an integer. (and 2 more errors)\",\"errors\":{\"weight\":[\"The weight field must be an integer.\",\"The weight field must be at least 1.\",\"The weight field must not be greater than 5000.\"]}}"
+        },
+        {
+            "name": "sample weight -1e400 number",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"readings\":[{\"label\":\"a\",\"value\":1}],\"weight\":-1e400}",
+            "status": 422,
+            "response": "{\"message\":\"The weight field must be an integer. (and 2 more errors)\",\"errors\":{\"weight\":[\"The weight field must be an integer.\",\"The weight field must be at least 1.\",\"The weight field must not be greater than 5000.\"]}}"
+        },
+        {
+            "name": "sample weight int64 max",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"readings\":[{\"label\":\"a\",\"value\":1}],\"weight\":9223372036854775807}",
+            "status": 422,
+            "response": "{\"message\":\"The weight field must not be greater than 5000.\",\"errors\":{\"weight\":[\"The weight field must not be greater than 5000.\"]}}"
+        },
+        {
+            "name": "sample weight int64 max+1",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"readings\":[{\"label\":\"a\",\"value\":1}],\"weight\":9223372036854775808}",
+            "status": 422,
+            "response": "{\"message\":\"The weight field must be an integer. (and 1 more error)\",\"errors\":{\"weight\":[\"The weight field must be an integer.\",\"The weight field must not be greater than 5000.\"]}}"
+        },
+        {
+            "name": "sample weight int64 min",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"readings\":[{\"label\":\"a\",\"value\":1}],\"weight\":-9223372036854775808}",
+            "status": 422,
+            "response": "{\"message\":\"The weight field must be at least 1.\",\"errors\":{\"weight\":[\"The weight field must be at least 1.\"]}}"
+        },
+        {
+            "name": "sample weight int64 min-1",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"readings\":[{\"label\":\"a\",\"value\":1}],\"weight\":-9223372036854775809}",
+            "status": 422,
+            "response": "{\"message\":\"The weight field must be an integer. (and 1 more error)\",\"errors\":{\"weight\":[\"The weight field must be an integer.\",\"The weight field must be at least 1.\"]}}"
+        },
+        {
+            "name": "sample weight true",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"readings\":[{\"label\":\"a\",\"value\":1}],\"weight\":true}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":true,\"readings\":[{\"label\":\"a\",\"value\":1}]}}"
+        },
+        {
+            "name": "sample weight false",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"readings\":[{\"label\":\"a\",\"value\":1}],\"weight\":false}",
+            "status": 422,
+            "response": "{\"message\":\"The weight field must be an integer. (and 1 more error)\",\"errors\":{\"weight\":[\"The weight field must be an integer.\",\"The weight field must be at least 1.\"]}}"
+        },
+        {
+            "name": "sample weight null",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"readings\":[{\"label\":\"a\",\"value\":1}],\"weight\":null}",
+            "status": 422,
+            "response": "{\"message\":\"The weight field is required.\",\"errors\":{\"weight\":[\"The weight field is required.\"]}}"
+        },
+        {
+            "name": "sample weight empty list",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"readings\":[{\"label\":\"a\",\"value\":1}],\"weight\":[]}",
+            "status": 422,
+            "response": "{\"message\":\"The weight field is required.\",\"errors\":{\"weight\":[\"The weight field is required.\"]}}"
+        },
+        {
+            "name": "sample weight empty object",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"readings\":[{\"label\":\"a\",\"value\":1}],\"weight\":{}}",
+            "status": 422,
+            "response": "{\"message\":\"The weight field is required.\",\"errors\":{\"weight\":[\"The weight field is required.\"]}}"
+        },
+        {
+            "name": "sample weight list",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"readings\":[{\"label\":\"a\",\"value\":1}],\"weight\":[1]}",
+            "status": 422,
+            "response": "{\"message\":\"The weight field must be an integer.\",\"errors\":{\"weight\":[\"The weight field must be an integer.\"]}}"
+        },
+        {
+            "name": "sample weight list of two",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"readings\":[{\"label\":\"a\",\"value\":1}],\"weight\":[1,2]}",
+            "status": 422,
+            "response": "{\"message\":\"The weight field must be an integer.\",\"errors\":{\"weight\":[\"The weight field must be an integer.\"]}}"
+        },
+        {
+            "name": "sample weight \"1\"",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"readings\":[{\"label\":\"a\",\"value\":1}],\"weight\":\"1\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":\"1\",\"readings\":[{\"label\":\"a\",\"value\":1}]}}"
+        },
+        {
+            "name": "sample weight \"0\"",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"readings\":[{\"label\":\"a\",\"value\":1}],\"weight\":\"0\"}",
+            "status": 422,
+            "response": "{\"message\":\"The weight field must be at least 1.\",\"errors\":{\"weight\":[\"The weight field must be at least 1.\"]}}"
+        },
+        {
+            "name": "sample weight \"5000\"",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"readings\":[{\"label\":\"a\",\"value\":1}],\"weight\":\"5000\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":\"5000\",\"readings\":[{\"label\":\"a\",\"value\":1}]}}"
+        },
+        {
+            "name": "sample weight \"5001\"",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"readings\":[{\"label\":\"a\",\"value\":1}],\"weight\":\"5001\"}",
+            "status": 422,
+            "response": "{\"message\":\"The weight field must not be greater than 5000.\",\"errors\":{\"weight\":[\"The weight field must not be greater than 5000.\"]}}"
+        },
+        {
+            "name": "sample weight \"1.0\"",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"readings\":[{\"label\":\"a\",\"value\":1}],\"weight\":\"1.0\"}",
+            "status": 422,
+            "response": "{\"message\":\"The weight field must be an integer.\",\"errors\":{\"weight\":[\"The weight field must be an integer.\"]}}"
+        },
+        {
+            "name": "sample weight \" 1\"",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"readings\":[{\"label\":\"a\",\"value\":1}],\"weight\":\" 1\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":\"1\",\"readings\":[{\"label\":\"a\",\"value\":1}]}}"
+        },
+        {
+            "name": "sample weight \"1 \"",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"readings\":[{\"label\":\"a\",\"value\":1}],\"weight\":\"1 \"}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":\"1\",\"readings\":[{\"label\":\"a\",\"value\":1}]}}"
+        },
+        {
+            "name": "sample weight \"+1\"",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"readings\":[{\"label\":\"a\",\"value\":1}],\"weight\":\"+1\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":\"+1\",\"readings\":[{\"label\":\"a\",\"value\":1}]}}"
+        },
+        {
+            "name": "sample weight \"-0\"",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"readings\":[{\"label\":\"a\",\"value\":1}],\"weight\":\"-0\"}",
+            "status": 422,
+            "response": "{\"message\":\"The weight field must be at least 1.\",\"errors\":{\"weight\":[\"The weight field must be at least 1.\"]}}"
+        },
+        {
+            "name": "sample weight \"01\"",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"readings\":[{\"label\":\"a\",\"value\":1}],\"weight\":\"01\"}",
+            "status": 422,
+            "response": "{\"message\":\"The weight field must be an integer.\",\"errors\":{\"weight\":[\"The weight field must be an integer.\"]}}"
+        },
+        {
+            "name": "sample weight \"0x1A\"",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"readings\":[{\"label\":\"a\",\"value\":1}],\"weight\":\"0x1A\"}",
+            "status": 422,
+            "response": "{\"message\":\"The weight field must be an integer.\",\"errors\":{\"weight\":[\"The weight field must be an integer.\"]}}"
+        },
+        {
+            "name": "sample weight \"1e3\"",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"readings\":[{\"label\":\"a\",\"value\":1}],\"weight\":\"1e3\"}",
+            "status": 422,
+            "response": "{\"message\":\"The weight field must be an integer.\",\"errors\":{\"weight\":[\"The weight field must be an integer.\"]}}"
+        },
+        {
+            "name": "sample weight \"abc\"",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"readings\":[{\"label\":\"a\",\"value\":1}],\"weight\":\"abc\"}",
+            "status": 422,
+            "response": "{\"message\":\"The weight field must be an integer.\",\"errors\":{\"weight\":[\"The weight field must be an integer.\"]}}"
+        },
+        {
+            "name": "sample weight \"int64 max\"",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"readings\":[{\"label\":\"a\",\"value\":1}],\"weight\":\"9223372036854775807\"}",
+            "status": 422,
+            "response": "{\"message\":\"The weight field must not be greater than 5000.\",\"errors\":{\"weight\":[\"The weight field must not be greater than 5000.\"]}}"
+        },
+        {
+            "name": "sample weight \"int64 max+1\"",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"readings\":[{\"label\":\"a\",\"value\":1}],\"weight\":\"9223372036854775808\"}",
+            "status": 422,
+            "response": "{\"message\":\"The weight field must be an integer. (and 1 more error)\",\"errors\":{\"weight\":[\"The weight field must be an integer.\",\"The weight field must not be greater than 5000.\"]}}"
+        },
+        {
+            "name": "sample weight \"int64 min\"",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"readings\":[{\"label\":\"a\",\"value\":1}],\"weight\":\"-9223372036854775808\"}",
+            "status": 422,
+            "response": "{\"message\":\"The weight field must be at least 1.\",\"errors\":{\"weight\":[\"The weight field must be at least 1.\"]}}"
+        },
+        {
+            "name": "sample weight \"\"",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"readings\":[{\"label\":\"a\",\"value\":1}],\"weight\":\"\"}",
+            "status": 422,
+            "response": "{\"message\":\"The weight field is required.\",\"errors\":{\"weight\":[\"The weight field is required.\"]}}"
+        },
+        {
+            "name": "sample weight \"   \"",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"readings\":[{\"label\":\"a\",\"value\":1}],\"weight\":\"   \"}",
+            "status": 422,
+            "response": "{\"message\":\"The weight field is required.\",\"errors\":{\"weight\":[\"The weight field is required.\"]}}"
+        },
+        {
+            "name": "sample weight \"\\u00a01\"",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"readings\":[{\"label\":\"a\",\"value\":1}],\"weight\":\"\\u00a01\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":\"1\",\"readings\":[{\"label\":\"a\",\"value\":1}]}}"
+        },
+        {
+            "name": "sample weight \"1\\u2003\"",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"readings\":[{\"label\":\"a\",\"value\":1}],\"weight\":\"1\\u2003\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":\"1\",\"readings\":[{\"label\":\"a\",\"value\":1}]}}"
+        },
+        {
+            "name": "sample weight \"\\t1\"",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"readings\":[{\"label\":\"a\",\"value\":1}],\"weight\":\"\\t1\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":\"1\",\"readings\":[{\"label\":\"a\",\"value\":1}]}}"
+        },
+        {
+            "name": "sample weight \"1\\f\"",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"readings\":[{\"label\":\"a\",\"value\":1}],\"weight\":\"1\\f\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":\"1\",\"readings\":[{\"label\":\"a\",\"value\":1}]}}"
+        },
+        {
+            "name": "sample weight \"1\\u0000\"",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"readings\":[{\"label\":\"a\",\"value\":1}],\"weight\":\"1\\u0000\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":\"1\",\"readings\":[{\"label\":\"a\",\"value\":1}]}}"
+        },
+        {
+            "name": "sample weight \"\\u0661\"",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"readings\":[{\"label\":\"a\",\"value\":1}],\"weight\":\"\\u0661\"}",
+            "status": 422,
+            "response": "{\"message\":\"The weight field must be an integer.\",\"errors\":{\"weight\":[\"The weight field must be an integer.\"]}}"
+        },
+        {
+            "name": "sample weight \"+0\"",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"readings\":[{\"label\":\"a\",\"value\":1}],\"weight\":\"+0\"}",
+            "status": 422,
+            "response": "{\"message\":\"The weight field must be at least 1.\",\"errors\":{\"weight\":[\"The weight field must be at least 1.\"]}}"
+        },
+        {
+            "name": "sample weight \"00\"",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"readings\":[{\"label\":\"a\",\"value\":1}],\"weight\":\"00\"}",
+            "status": 422,
+            "response": "{\"message\":\"The weight field must be an integer. (and 1 more error)\",\"errors\":{\"weight\":[\"The weight field must be an integer.\",\"The weight field must be at least 1.\"]}}"
+        },
+        {
+            "name": "sample weight \"1e1000\"",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"readings\":[{\"label\":\"a\",\"value\":1}],\"weight\":\"1e1000\"}",
+            "status": 422,
+            "response": "{\"message\":\"The weight field must be an integer. (and 1 more error)\",\"errors\":{\"weight\":[\"The weight field must be an integer.\",\"The weight field must not be greater than 5000.\"]}}"
+        },
+        {
+            "name": "sample weight \"1e1001\"",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"readings\":[{\"label\":\"a\",\"value\":1}],\"weight\":\"1e1001\"}",
+            "status": 422,
+            "response": "{\"message\":\"The weight field must be an integer. (and 2 more errors)\",\"errors\":{\"weight\":[\"The weight field must be an integer.\",\"The weight field must be at least 1.\",\"The weight field must not be greater than 5000.\"]}}"
+        },
+        {
+            "name": "sample weight \"-1e1001\"",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"readings\":[{\"label\":\"a\",\"value\":1}],\"weight\":\"-1e1001\"}",
+            "status": 422,
+            "response": "{\"message\":\"The weight field must be an integer. (and 2 more errors)\",\"errors\":{\"weight\":[\"The weight field must be an integer.\",\"The weight field must be at least 1.\",\"The weight field must not be greater than 5000.\"]}}"
+        },
+        {
+            "name": "sample weight \"1e-1000\"",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"readings\":[{\"label\":\"a\",\"value\":1}],\"weight\":\"1e-1000\"}",
+            "status": 422,
+            "response": "{\"message\":\"The weight field must be an integer. (and 1 more error)\",\"errors\":{\"weight\":[\"The weight field must be an integer.\",\"The weight field must be at least 1.\"]}}"
+        },
+        {
+            "name": "sample weight \"1e-1001\"",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"readings\":[{\"label\":\"a\",\"value\":1}],\"weight\":\"1e-1001\"}",
+            "status": 422,
+            "response": "{\"message\":\"The weight field must be an integer. (and 2 more errors)\",\"errors\":{\"weight\":[\"The weight field must be an integer.\",\"The weight field must be at least 1.\",\"The weight field must not be greater than 5000.\"]}}"
+        },
+        {
+            "name": "sample weight \"1E+3\"",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"readings\":[{\"label\":\"a\",\"value\":1}],\"weight\":\"1E+3\"}",
+            "status": 422,
+            "response": "{\"message\":\"The weight field must be an integer.\",\"errors\":{\"weight\":[\"The weight field must be an integer.\"]}}"
+        },
+        {
+            "name": "sample weight \"5e0003\"",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"readings\":[{\"label\":\"a\",\"value\":1}],\"weight\":\"5e0003\"}",
+            "status": 422,
+            "response": "{\"message\":\"The weight field must be an integer.\",\"errors\":{\"weight\":[\"The weight field must be an integer.\"]}}"
+        },
+        {
+            "name": "sample weight \"1e99999999999999999999\"",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"readings\":[{\"label\":\"a\",\"value\":1}],\"weight\":\"1e99999999999999999999\"}",
+            "status": 422,
+            "response": "{\"message\":\"The weight field must be an integer. (and 2 more errors)\",\"errors\":{\"weight\":[\"The weight field must be an integer.\",\"The weight field must be at least 1.\",\"The weight field must not be greater than 5000.\"]}}"
+        },
+        {
+            "name": "sample weight 1.000000000000001",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"readings\":[{\"label\":\"a\",\"value\":1}],\"weight\":1.000000000000001}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1.000000000000001,\"readings\":[{\"label\":\"a\",\"value\":1}]}}"
+        },
+        {
+            "name": "sample weight 1.00000000000001",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"readings\":[{\"label\":\"a\",\"value\":1}],\"weight\":1.00000000000001}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1.00000000000001,\"readings\":[{\"label\":\"a\",\"value\":1}]}}"
+        },
+        {
+            "name": "sample weight 4999.999999999999",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"readings\":[{\"label\":\"a\",\"value\":1}],\"weight\":4999.999999999999}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":4999.999999999999,\"readings\":[{\"label\":\"a\",\"value\":1}]}}"
+        },
+        {
+            "name": "sample weight 5000.000000000001",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"readings\":[{\"label\":\"a\",\"value\":1}],\"weight\":5000.000000000001}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":5000.000000000001,\"readings\":[{\"label\":\"a\",\"value\":1}]}}"
+        },
+        {
+            "name": "sample weight 5000.00000000001",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"readings\":[{\"label\":\"a\",\"value\":1}],\"weight\":5000.00000000001}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":5000.00000000001,\"readings\":[{\"label\":\"a\",\"value\":1}]}}"
+        },
+        {
+            "name": "sample weight 1e15",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"readings\":[{\"label\":\"a\",\"value\":1}],\"weight\":1e15}",
+            "status": 422,
+            "response": "{\"message\":\"The weight field must be an integer. (and 1 more error)\",\"errors\":{\"weight\":[\"The weight field must be an integer.\",\"The weight field must not be greater than 5000.\"]}}"
+        },
+        {
+            "name": "sample weight 123456789012345.6",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"readings\":[{\"label\":\"a\",\"value\":1}],\"weight\":123456789012345.6}",
+            "status": 422,
+            "response": "{\"message\":\"The weight field must be an integer. (and 1 more error)\",\"errors\":{\"weight\":[\"The weight field must be an integer.\",\"The weight field must not be greater than 5000.\"]}}"
+        },
+        {
+            "name": "sample weight absent",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 422,
+            "response": "{\"message\":\"The weight field is required.\",\"errors\":{\"weight\":[\"The weight field is required.\"]}}"
+        },
+        {
+            "name": "probe weight absent",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"probe\",\"group\":\"g\",\"mark\":{\"code\":\"c\",\"level\":1}}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"probe\",\"group\":\"g\",\"mark\":{\"code\":\"c\",\"level\":1}}}"
+        },
+        {
+            "name": "probe weight 0",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"probe\",\"group\":\"g\",\"mark\":{\"code\":\"c\",\"level\":1},\"weight\":0}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"probe\",\"group\":\"g\",\"weight\":0,\"mark\":{\"code\":\"c\",\"level\":1}}}"
+        },
+        {
+            "name": "probe weight -1",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"probe\",\"group\":\"g\",\"mark\":{\"code\":\"c\",\"level\":1},\"weight\":-1}",
+            "status": 422,
+            "response": "{\"message\":\"The weight field must be at least 0.\",\"errors\":{\"weight\":[\"The weight field must be at least 0.\"]}}"
+        },
+        {
+            "name": "probe weight 5000",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"probe\",\"group\":\"g\",\"mark\":{\"code\":\"c\",\"level\":1},\"weight\":5000}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"probe\",\"group\":\"g\",\"weight\":5000,\"mark\":{\"code\":\"c\",\"level\":1}}}"
+        },
+        {
+            "name": "probe weight 5001",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"probe\",\"group\":\"g\",\"mark\":{\"code\":\"c\",\"level\":1},\"weight\":5001}",
+            "status": 422,
+            "response": "{\"message\":\"The weight field must not be greater than 5000.\",\"errors\":{\"weight\":[\"The weight field must not be greater than 5000.\"]}}"
+        },
+        {
+            "name": "probe weight null",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"probe\",\"group\":\"g\",\"mark\":{\"code\":\"c\",\"level\":1},\"weight\":null}",
+            "status": 422,
+            "response": "{\"message\":\"The weight field must be an integer.\",\"errors\":{\"weight\":[\"The weight field must be an integer.\"]}}"
+        },
+        {
+            "name": "probe weight \"\"",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"probe\",\"group\":\"g\",\"mark\":{\"code\":\"c\",\"level\":1},\"weight\":\"\"}",
+            "status": 422,
+            "response": "{\"message\":\"The weight field must be an integer.\",\"errors\":{\"weight\":[\"The weight field must be an integer.\"]}}"
+        },
+        {
+            "name": "probe weight true",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"probe\",\"group\":\"g\",\"mark\":{\"code\":\"c\",\"level\":1},\"weight\":true}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"probe\",\"group\":\"g\",\"weight\":true,\"mark\":{\"code\":\"c\",\"level\":1}}}"
+        },
+        {
+            "name": "probe weight \"x\"",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"probe\",\"group\":\"g\",\"mark\":{\"code\":\"c\",\"level\":1},\"weight\":\"x\"}",
+            "status": 422,
+            "response": "{\"message\":\"The weight field must be an integer.\",\"errors\":{\"weight\":[\"The weight field must be an integer.\"]}}"
+        },
+        {
+            "name": "probe weight 1.5",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"probe\",\"group\":\"g\",\"mark\":{\"code\":\"c\",\"level\":1},\"weight\":1.5}",
+            "status": 422,
+            "response": "{\"message\":\"The weight field must be an integer.\",\"errors\":{\"weight\":[\"The weight field must be an integer.\"]}}"
+        },
+        {
+            "name": "probe weight empty list",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"probe\",\"group\":\"g\",\"mark\":{\"code\":\"c\",\"level\":1},\"weight\":[]}",
+            "status": 422,
+            "response": "{\"message\":\"The weight field must be an integer.\",\"errors\":{\"weight\":[\"The weight field must be an integer.\"]}}"
+        },
+        {
+            "name": "sample value 1",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}}"
+        },
+        {
+            "name": "sample value 0",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":0}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":0}]}}"
+        },
+        {
+            "name": "sample value -1.5",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":-1.5}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":-1.5}]}}"
+        },
+        {
+            "name": "sample value 1e308",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1e308}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1.0e+308}]}}"
+        },
+        {
+            "name": "sample value 1e400",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1e400}]}",
+            "status": 500,
+            "response": "{\n    \"message\": \"Server Error\"\n}"
+        },
+        {
+            "name": "sample value -0.0",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":-0.0}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":-0}]}}"
+        },
+        {
+            "name": "sample value int64 max+1",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":9223372036854775808}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":9.223372036854776e+18}]}}"
+        },
+        {
+            "name": "sample value \" 1\"",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":\" 1\"}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":\"1\"}]}}"
+        },
+        {
+            "name": "sample value \".5\"",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":\".5\"}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":\".5\"}]}}"
+        },
+        {
+            "name": "sample value \"1.\"",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":\"1.\"}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":\"1.\"}]}}"
+        },
+        {
+            "name": "sample value \"1e3\"",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":\"1e3\"}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":\"1e3\"}]}}"
+        },
+        {
+            "name": "sample value \"1E3\"",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":\"1E3\"}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":\"1E3\"}]}}"
+        },
+        {
+            "name": "sample value \"+1\"",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":\"+1\"}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":\"+1\"}]}}"
+        },
+        {
+            "name": "sample value \"-0\"",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":\"-0\"}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":\"-0\"}]}}"
+        },
+        {
+            "name": "sample value \"1e1001\"",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":\"1e1001\"}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":\"1e1001\"}]}}"
+        },
+        {
+            "name": "sample value \"1e1000\"",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":\"1e1000\"}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":\"1e1000\"}]}}"
+        },
+        {
+            "name": "sample value \"1e400\"",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":\"1e400\"}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":\"1e400\"}]}}"
+        },
+        {
+            "name": "sample value \"-.5e-3\"",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":\"-.5e-3\"}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":\"-.5e-3\"}]}}"
+        },
+        {
+            "name": "sample value \"+.5\"",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":\"+.5\"}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":\"+.5\"}]}}"
+        },
+        {
+            "name": "sample value true",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":true}]}",
+            "status": 422,
+            "response": "{\"message\":\"The readings.0.value field must be a number.\",\"errors\":{\"readings.0.value\":[\"The readings.0.value field must be a number.\"]}}"
+        },
+        {
+            "name": "sample value false",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":false}]}",
+            "status": 422,
+            "response": "{\"message\":\"The readings.0.value field must be a number.\",\"errors\":{\"readings.0.value\":[\"The readings.0.value field must be a number.\"]}}"
+        },
+        {
+            "name": "sample value \"0x1A\"",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":\"0x1A\"}]}",
+            "status": 422,
+            "response": "{\"message\":\"The readings.0.value field must be a number.\",\"errors\":{\"readings.0.value\":[\"The readings.0.value field must be a number.\"]}}"
+        },
+        {
+            "name": "sample value \"1_000\"",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":\"1_000\"}]}",
+            "status": 422,
+            "response": "{\"message\":\"The readings.0.value field must be a number.\",\"errors\":{\"readings.0.value\":[\"The readings.0.value field must be a number.\"]}}"
+        },
+        {
+            "name": "sample value \"inf\"",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":\"inf\"}]}",
+            "status": 422,
+            "response": "{\"message\":\"The readings.0.value field must be a number.\",\"errors\":{\"readings.0.value\":[\"The readings.0.value field must be a number.\"]}}"
+        },
+        {
+            "name": "sample value \"NAN\"",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":\"NAN\"}]}",
+            "status": 422,
+            "response": "{\"message\":\"The readings.0.value field must be a number.\",\"errors\":{\"readings.0.value\":[\"The readings.0.value field must be a number.\"]}}"
+        },
+        {
+            "name": "sample value \"1e\"",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":\"1e\"}]}",
+            "status": 422,
+            "response": "{\"message\":\"The readings.0.value field must be a number.\",\"errors\":{\"readings.0.value\":[\"The readings.0.value field must be a number.\"]}}"
+        },
+        {
+            "name": "sample value \".\"",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":\".\"}]}",
+            "status": 422,
+            "response": "{\"message\":\"The readings.0.value field must be a number.\",\"errors\":{\"readings.0.value\":[\"The readings.0.value field must be a number.\"]}}"
+        },
+        {
+            "name": "sample value \"1 2\"",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":\"1 2\"}]}",
+            "status": 422,
+            "response": "{\"message\":\"The readings.0.value field must be a number.\",\"errors\":{\"readings.0.value\":[\"The readings.0.value field must be a number.\"]}}"
+        },
+        {
+            "name": "sample value list",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":[1]}]}",
+            "status": 422,
+            "response": "{\"message\":\"The readings.0.value field must be a number.\",\"errors\":{\"readings.0.value\":[\"The readings.0.value field must be a number.\"]}}"
+        },
+        {
+            "name": "sample value object",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":{\"a\":1}}]}",
+            "status": 422,
+            "response": "{\"message\":\"The readings.0.value field must be a number.\",\"errors\":{\"readings.0.value\":[\"The readings.0.value field must be a number.\"]}}"
+        },
+        {
+            "name": "sample value \"\\u0661\"",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":\"\\u0661\"}]}",
+            "status": 422,
+            "response": "{\"message\":\"The readings.0.value field must be a number.\",\"errors\":{\"readings.0.value\":[\"The readings.0.value field must be a number.\"]}}"
+        },
+        {
+            "name": "sample value \"\\uff11\"",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":\"\\uff11\"}]}",
+            "status": 422,
+            "response": "{\"message\":\"The readings.0.value field must be a number.\",\"errors\":{\"readings.0.value\":[\"The readings.0.value field must be a number.\"]}}"
+        },
+        {
+            "name": "sample value \"1\\t\"",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":\"1\\t\"}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":\"1\"}]}}"
+        },
+        {
+            "name": "sample value \"1\\u0085\"",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":\"1\\u0085\"}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":\"1\"}]}}"
+        },
+        {
+            "name": "sample value \"1\\u3000\"",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":\"1\\u3000\"}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":\"1\"}]}}"
+        },
+        {
+            "name": "sample value \"1\\u000b\"",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":\"1\\u000b\"}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":\"1\"}]}}"
+        },
+        {
+            "name": "sample value \"1\\u0000\"",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":\"1\\u0000\"}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":\"1\"}]}}"
+        },
+        {
+            "name": "sample value \"1\\u2028\"",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":\"1\\u2028\"}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":\"1\"}]}}"
+        },
+        {
+            "name": "sample value \"1\\f\"",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":\"1\\f\"}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":\"1\"}]}}"
+        },
+        {
+            "name": "sample value null",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":null}]}",
+            "status": 422,
+            "response": "{\"message\":\"The readings.0.value field is required.\",\"errors\":{\"readings.0.value\":[\"The readings.0.value field is required.\"]}}"
+        },
+        {
+            "name": "sample value \"\"",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":\"\"}]}",
+            "status": 422,
+            "response": "{\"message\":\"The readings.0.value field is required.\",\"errors\":{\"readings.0.value\":[\"The readings.0.value field is required.\"]}}"
+        },
+        {
+            "name": "sample value \"   \"",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":\"   \"}]}",
+            "status": 422,
+            "response": "{\"message\":\"The readings.0.value field is required.\",\"errors\":{\"readings.0.value\":[\"The readings.0.value field is required.\"]}}"
+        },
+        {
+            "name": "sample value \"1e-1001\"",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":\"1e-1001\"}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":\"1e-1001\"}]}}"
+        },
+        {
+            "name": "sample value \"1e5 \"",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":\"1e5 \"}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":\"1e5\"}]}}"
+        },
+        {
+            "name": "sample value \"--1\"",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":\"--1\"}]}",
+            "status": 422,
+            "response": "{\"message\":\"The readings.0.value field must be a number.\",\"errors\":{\"readings.0.value\":[\"The readings.0.value field must be a number.\"]}}"
+        },
+        {
+            "name": "sample value \"1e+5\"",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":\"1e+5\"}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":\"1e+5\"}]}}"
+        },
+        {
+            "name": "sample value \"١٢\"",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":\"١٢\"}]}",
+            "status": 422,
+            "response": "{\"message\":\"The readings.0.value field must be a number.\",\"errors\":{\"readings.0.value\":[\"The readings.0.value field must be a number.\"]}}"
+        },
+        {
+            "name": "sample value absent",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\"}]}",
+            "status": 422,
+            "response": "{\"message\":\"The readings.0.value field is required.\",\"errors\":{\"readings.0.value\":[\"The readings.0.value field is required.\"]}}"
+        },
+        {
+            "name": "sample label 128 ascii",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"value\":1}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"value\":1}]}}"
+        },
+        {
+            "name": "sample label 129 ascii",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"value\":1}]}",
+            "status": 422,
+            "response": "{\"message\":\"The readings.0.label field must not be greater than 128 characters.\",\"errors\":{\"readings.0.label\":[\"The readings.0.label field must not be greater than 128 characters.\"]}}"
+        },
+        {
+            "name": "sample label 128 two-byte",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé\",\"value\":1}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\",\"value\":1}]}}"
+        },
+        {
+            "name": "sample label 129 two-byte",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé\",\"value\":1}]}",
+            "status": 422,
+            "response": "{\"message\":\"The readings.0.label field must not be greater than 128 characters.\",\"errors\":{\"readings.0.label\":[\"The readings.0.label field must not be greater than 128 characters.\"]}}"
+        },
+        {
+            "name": "sample label 128 four-byte",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀\",\"value\":1}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\",\"value\":1}]}}"
+        },
+        {
+            "name": "sample label 129 four-byte",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀\",\"value\":1}]}",
+            "status": 422,
+            "response": "{\"message\":\"The readings.0.label field must not be greater than 128 characters.\",\"errors\":{\"readings.0.label\":[\"The readings.0.label field must not be greater than 128 characters.\"]}}"
+        },
+        {
+            "name": "sample label 128 four-byte escaped",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\",\"value\":1}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\",\"value\":1}]}}"
+        },
+        {
+            "name": "sample label number",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":5,\"value\":1}]}",
+            "status": 422,
+            "response": "{\"message\":\"The readings.0.label field must be a string.\",\"errors\":{\"readings.0.label\":[\"The readings.0.label field must be a string.\"]}}"
+        },
+        {
+            "name": "sample label float",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":1.5,\"value\":1}]}",
+            "status": 422,
+            "response": "{\"message\":\"The readings.0.label field must be a string.\",\"errors\":{\"readings.0.label\":[\"The readings.0.label field must be a string.\"]}}"
+        },
+        {
+            "name": "sample label true",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":true,\"value\":1}]}",
+            "status": 422,
+            "response": "{\"message\":\"The readings.0.label field must be a string.\",\"errors\":{\"readings.0.label\":[\"The readings.0.label field must be a string.\"]}}"
+        },
+        {
+            "name": "sample label false",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":false,\"value\":1}]}",
+            "status": 422,
+            "response": "{\"message\":\"The readings.0.label field must be a string.\",\"errors\":{\"readings.0.label\":[\"The readings.0.label field must be a string.\"]}}"
+        },
+        {
+            "name": "sample label list",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":[],\"value\":1}]}",
+            "status": 422,
+            "response": "{\"message\":\"The readings.0.label field is required.\",\"errors\":{\"readings.0.label\":[\"The readings.0.label field is required.\"]}}"
+        },
+        {
+            "name": "sample label list of 129",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],\"value\":1}]}",
+            "status": 422,
+            "response": "{\"message\":\"The readings.0.label field must be a string. (and 1 more error)\",\"errors\":{\"readings.0.label\":[\"The readings.0.label field must be a string.\",\"The readings.0.label field must not be greater than 128 characters.\"]}}"
+        },
+        {
+            "name": "sample label object",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":{\"a\":\"b\"},\"value\":1}]}",
+            "status": 422,
+            "response": "{\"message\":\"The readings.0.label field must be a string.\",\"errors\":{\"readings.0.label\":[\"The readings.0.label field must be a string.\"]}}"
+        },
+        {
+            "name": "sample label null",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":null,\"value\":1}]}",
+            "status": 422,
+            "response": "{\"message\":\"The readings.0.label field is required.\",\"errors\":{\"readings.0.label\":[\"The readings.0.label field is required.\"]}}"
+        },
+        {
+            "name": "sample label \"\"",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"\",\"value\":1}]}",
+            "status": 422,
+            "response": "{\"message\":\"The readings.0.label field is required.\",\"errors\":{\"readings.0.label\":[\"The readings.0.label field is required.\"]}}"
+        },
+        {
+            "name": "sample label \"   \"",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"   \",\"value\":1}]}",
+            "status": 422,
+            "response": "{\"message\":\"The readings.0.label field is required.\",\"errors\":{\"readings.0.label\":[\"The readings.0.label field is required.\"]}}"
+        },
+        {
+            "name": "sample label spaces around",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"  x  \",\"value\":1}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"x\",\"value\":1}]}}"
+        },
+        {
+            "name": "sample label nbsp around",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"\\u00a0x\\u00a0\",\"value\":1}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"x\",\"value\":1}]}}"
+        },
+        {
+            "name": "sample label em space around",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"\\u2003x\\u2003\",\"value\":1}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"x\",\"value\":1}]}}"
+        },
+        {
+            "name": "sample label nel around",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"\\u0085x\\u0085\",\"value\":1}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"x\",\"value\":1}]}}"
+        },
+        {
+            "name": "sample label zwsp around",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"\\u200bx\\u200b\",\"value\":1}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"x\",\"value\":1}]}}"
+        },
+        {
+            "name": "sample label zwj around",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"\\u200dx\\u200d\",\"value\":1}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"x\",\"value\":1}]}}"
+        },
+        {
+            "name": "sample label bom around",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"\\ufeffx\\ufeff\",\"value\":1}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"x\",\"value\":1}]}}"
+        },
+        {
+            "name": "sample label nul around",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"\\u0000x\\u0000\",\"value\":1}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"x\",\"value\":1}]}}"
+        },
+        {
+            "name": "sample label only zwsp",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"\\u200b\",\"value\":1}]}",
+            "status": 422,
+            "response": "{\"message\":\"The readings.0.label field is required.\",\"errors\":{\"readings.0.label\":[\"The readings.0.label field is required.\"]}}"
+        },
+        {
+            "name": "sample label only nbsp",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"\\u00a0\",\"value\":1}]}",
+            "status": 422,
+            "response": "{\"message\":\"The readings.0.label field is required.\",\"errors\":{\"readings.0.label\":[\"The readings.0.label field is required.\"]}}"
+        },
+        {
+            "name": "sample label only nul",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"\\u0000\",\"value\":1}]}",
+            "status": 422,
+            "response": "{\"message\":\"The readings.0.label field is required.\",\"errors\":{\"readings.0.label\":[\"The readings.0.label field is required.\"]}}"
+        },
+        {
+            "name": "sample label inner spaces kept",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"x  \\u00a0 y\",\"value\":1}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"x  \\u00a0 y\",\"value\":1}]}}"
+        },
+        {
+            "name": "sample label tab newline around",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"\\t\\nx\\r\\n\",\"value\":1}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"x\",\"value\":1}]}}"
+        },
+        {
+            "name": "sample label vt ff around",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"\\u000b\\fx\\f\\u000b\",\"value\":1}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"x\",\"value\":1}]}}"
+        },
+        {
+            "name": "sample label line separator around",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"\\u2028x\\u2029\",\"value\":1}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"x\",\"value\":1}]}}"
+        },
+        {
+            "name": "sample label ideographic space around",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"\\u3000x\\u3000\",\"value\":1}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"x\",\"value\":1}]}}"
+        },
+        {
+            "name": "sample label braille blank around",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"\\u2800x\\u2800\",\"value\":1}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"x\",\"value\":1}]}}"
+        },
+        {
+            "name": "sample label hangul filler around",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"\\u3164x\\u3164\",\"value\":1}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"x\",\"value\":1}]}}"
+        },
+        {
+            "name": "sample label mongolian vowel separator around",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"\\u180ex\\u180e\",\"value\":1}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"x\",\"value\":1}]}}"
+        },
+        {
+            "name": "sample label soft hyphen around",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"\\u00adx\\u00ad\",\"value\":1}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"x\",\"value\":1}]}}"
+        },
+        {
+            "name": "sample label tag space around",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"\\udb40\\udc20x\\udb40\\udc20\",\"value\":1}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"x\",\"value\":1}]}}"
+        },
+        {
+            "name": "sample label musical symbol around",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"\\ud834\\udd73x\\ud834\\udd7a\",\"value\":1}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"x\",\"value\":1}]}}"
+        },
+        {
+            "name": "sample label nul inside",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\\u0000b\",\"value\":1}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\\u0000b\",\"value\":1}]}}"
+        },
+        {
+            "name": "sample label slash and unicode",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a/b \\u00e9 \\u2028\",\"value\":1}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\\/b \\u00e9\",\"value\":1}]}}"
+        },
+        {
+            "name": "sample label 128 then spaces",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa   \",\"value\":1}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"value\":1}]}}"
+        },
+        {
+            "name": "sample label 128 plus zwsp",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa​\",\"value\":1}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"value\":1}]}}"
+        },
+        {
+            "name": "sample group 64 ascii",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"gggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"gggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}}"
+        },
+        {
+            "name": "sample group 65 ascii",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"ggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 422,
+            "response": "{\"message\":\"The group field must not be greater than 64 characters.\",\"errors\":{\"group\":[\"The group field must not be greater than 64 characters.\"]}}"
+        },
+        {
+            "name": "sample group 64 two-byte",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}}"
+        },
+        {
+            "name": "sample group 65 two-byte",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 422,
+            "response": "{\"message\":\"The group field must not be greater than 64 characters.\",\"errors\":{\"group\":[\"The group field must not be greater than 64 characters.\"]}}"
+        },
+        {
+            "name": "sample group 64 four-byte",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}}"
+        },
+        {
+            "name": "sample group 65 four-byte",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 422,
+            "response": "{\"message\":\"The group field must not be greater than 64 characters.\",\"errors\":{\"group\":[\"The group field must not be greater than 64 characters.\"]}}"
+        },
+        {
+            "name": "sample group absent",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 422,
+            "response": "{\"message\":\"The group field is required.\",\"errors\":{\"group\":[\"The group field is required.\"]}}"
+        },
+        {
+            "name": "sample group null",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":null,\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 422,
+            "response": "{\"message\":\"The group field is required.\",\"errors\":{\"group\":[\"The group field is required.\"]}}"
+        },
+        {
+            "name": "sample group \"\"",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 422,
+            "response": "{\"message\":\"The group field is required.\",\"errors\":{\"group\":[\"The group field is required.\"]}}"
+        },
+        {
+            "name": "sample group \"   \"",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"   \",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 422,
+            "response": "{\"message\":\"The group field is required.\",\"errors\":{\"group\":[\"The group field is required.\"]}}"
+        },
+        {
+            "name": "sample group only nbsp",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"\\u00a0\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 422,
+            "response": "{\"message\":\"The group field is required.\",\"errors\":{\"group\":[\"The group field is required.\"]}}"
+        },
+        {
+            "name": "sample group number",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":5,\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 422,
+            "response": "{\"message\":\"The group field must be a string.\",\"errors\":{\"group\":[\"The group field must be a string.\"]}}"
+        },
+        {
+            "name": "sample group true",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":true,\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 422,
+            "response": "{\"message\":\"The group field must be a string.\",\"errors\":{\"group\":[\"The group field must be a string.\"]}}"
+        },
+        {
+            "name": "sample group list",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":[],\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 422,
+            "response": "{\"message\":\"The group field is required.\",\"errors\":{\"group\":[\"The group field is required.\"]}}"
+        },
+        {
+            "name": "sample group object",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":{\"a\":1},\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 422,
+            "response": "{\"message\":\"The group field must be a string.\",\"errors\":{\"group\":[\"The group field must be a string.\"]}}"
+        },
+        {
+            "name": "sample group nbsp around",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"\\u00a0g\\u2003\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}}"
+        },
+        {
+            "name": "sample bay 64 ascii",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"bay\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"bay\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}}"
+        },
+        {
+            "name": "sample bay 65 ascii",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"bay\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 422,
+            "response": "{\"message\":\"The bay field must not be greater than 64 characters.\",\"errors\":{\"bay\":[\"The bay field must not be greater than 64 characters.\"]}}"
+        },
+        {
+            "name": "sample bay 65 four-byte",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"bay\":\"😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 422,
+            "response": "{\"message\":\"The bay field must not be greater than 64 characters.\",\"errors\":{\"bay\":[\"The bay field must not be greater than 64 characters.\"]}}"
+        },
+        {
+            "name": "sample bay null",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"bay\":null,\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"bay\":null,\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}}"
+        },
+        {
+            "name": "sample bay \"\"",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"bay\":\"\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"bay\":null,\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}}"
+        },
+        {
+            "name": "sample bay \"   \"",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"bay\":\"   \",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"bay\":null,\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}}"
+        },
+        {
+            "name": "sample bay only zwsp",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"bay\":\"\\u200b\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"bay\":null,\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}}"
+        },
+        {
+            "name": "sample bay number",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"bay\":5,\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 422,
+            "response": "{\"message\":\"The bay field must be a string.\",\"errors\":{\"bay\":[\"The bay field must be a string.\"]}}"
+        },
+        {
+            "name": "sample bay false",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"bay\":false,\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 422,
+            "response": "{\"message\":\"The bay field must be a string.\",\"errors\":{\"bay\":[\"The bay field must be a string.\"]}}"
+        },
+        {
+            "name": "sample bay empty list",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"bay\":[],\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 422,
+            "response": "{\"message\":\"The bay field must be a string.\",\"errors\":{\"bay\":[\"The bay field must be a string.\"]}}"
+        },
+        {
+            "name": "sample bay list",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"bay\":[1],\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 422,
+            "response": "{\"message\":\"The bay field must be a string.\",\"errors\":{\"bay\":[\"The bay field must be a string.\"]}}"
+        },
+        {
+            "name": "sample bay list of 65",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"bay\":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 422,
+            "response": "{\"message\":\"The bay field must be a string. (and 1 more error)\",\"errors\":{\"bay\":[\"The bay field must be a string.\",\"The bay field must not be greater than 64 characters.\"]}}"
+        },
+        {
+            "name": "sample bay object",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"bay\":{\"a\":1},\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 422,
+            "response": "{\"message\":\"The bay field must be a string.\",\"errors\":{\"bay\":[\"The bay field must be a string.\"]}}"
+        },
+        {
+            "name": "probe bay null",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"probe\",\"group\":\"g\",\"mark\":{\"code\":\"c\",\"level\":1},\"bay\":null}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"probe\",\"group\":\"g\",\"bay\":null,\"mark\":{\"code\":\"c\",\"level\":1}}}"
+        },
+        {
+            "name": "sample readings absent",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1}",
+            "status": 422,
+            "response": "{\"message\":\"The readings field is required.\",\"errors\":{\"readings\":[\"The readings field is required.\"]}}"
+        },
+        {
+            "name": "sample readings null",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":null}",
+            "status": 422,
+            "response": "{\"message\":\"The readings field is required.\",\"errors\":{\"readings\":[\"The readings field is required.\"]}}"
+        },
+        {
+            "name": "sample readings empty list",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[]}",
+            "status": 422,
+            "response": "{\"message\":\"The readings field is required.\",\"errors\":{\"readings\":[\"The readings field is required.\"]}}"
+        },
+        {
+            "name": "sample readings empty object",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":{}}",
+            "status": 422,
+            "response": "{\"message\":\"The readings field is required.\",\"errors\":{\"readings\":[\"The readings field is required.\"]}}"
+        },
+        {
+            "name": "sample readings string",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":\"abc\"}",
+            "status": 422,
+            "response": "{\"message\":\"The readings field must be an array.\",\"errors\":{\"readings\":[\"The readings field must be an array.\"]}}"
+        },
+        {
+            "name": "sample readings number",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":5}",
+            "status": 422,
+            "response": "{\"message\":\"The readings field must be an array.\",\"errors\":{\"readings\":[\"The readings field must be an array.\"]}}"
+        },
+        {
+            "name": "sample readings true",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":true}",
+            "status": 422,
+            "response": "{\"message\":\"The readings field must be an array.\",\"errors\":{\"readings\":[\"The readings field must be an array.\"]}}"
+        },
+        {
+            "name": "sample readings item scalar",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[7]}",
+            "status": 422,
+            "response": "{\"message\":\"The readings.0.label field is required. (and 1 more error)\",\"errors\":{\"readings.0.label\":[\"The readings.0.label field is required.\"],\"readings.0.value\":[\"The readings.0.value field is required.\"]}}"
+        },
+        {
+            "name": "sample readings items mixed",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{},{\"label\":5,\"value\":\"x\"},7]}",
+            "status": 422,
+            "response": "{\"message\":\"The readings.0.label field is required. (and 5 more errors)\",\"errors\":{\"readings.0.label\":[\"The readings.0.label field is required.\"],\"readings.1.label\":[\"The readings.1.label field must be a string.\"],\"readings.2.label\":[\"The readings.2.label field is required.\"],\"readings.0.value\":[\"The readings.0.value field is required.\"],\"readings.1.value\":[\"The readings.1.value field must be a number.\"],\"readings.2.value\":[\"The readings.2.value field is required.\"]}}"
+        },
+        {
+            "name": "sample readings item list",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[[\"a\",1]]}",
+            "status": 422,
+            "response": "{\"message\":\"The readings.0.label field is required. (and 1 more error)\",\"errors\":{\"readings.0.label\":[\"The readings.0.label field is required.\"],\"readings.0.value\":[\"The readings.0.value field is required.\"]}}"
+        },
+        {
+            "name": "sample readings item null",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[null]}",
+            "status": 422,
+            "response": "{\"message\":\"The readings.0.label field is required. (and 1 more error)\",\"errors\":{\"readings.0.label\":[\"The readings.0.label field is required.\"],\"readings.0.value\":[\"The readings.0.value field is required.\"]}}"
+        },
+        {
+            "name": "sample readings two items",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1},{\"label\":\"b\",\"value\":\"2.5\"}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1},{\"label\":\"b\",\"value\":\"2.5\"}]}}"
+        },
+        {
+            "name": "sample readings three items in error",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"\",\"value\":\"\"},{\"label\":\"a\"},{\"value\":\"x\"}]}",
+            "status": 422,
+            "response": "{\"message\":\"The readings.0.label field is required. (and 4 more errors)\",\"errors\":{\"readings.0.label\":[\"The readings.0.label field is required.\"],\"readings.2.label\":[\"The readings.2.label field is required.\"],\"readings.0.value\":[\"The readings.0.value field is required.\"],\"readings.1.value\":[\"The readings.1.value field is required.\"],\"readings.2.value\":[\"The readings.2.value field must be a number.\"]}}"
+        },
+        {
+            "name": "sample readings object of items",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":{\"x\":{\"label\":\"a\",\"value\":1},\"y z\":{\"label\":5},\"a.b\":{\"label\":1},\"Q_r\":{}}}",
+            "status": 422,
+            "response": "{\"message\":\"The readings.y z.label field must be a string. (and 5 more errors)\",\"errors\":{\"readings.y z.label\":[\"The readings.y z.label field must be a string.\"],\"readings.a.b.label\":[\"The readings.a.b.label field must be a string.\"],\"readings.Q_r.label\":[\"The readings.Q_r.label field is required.\"],\"readings.y z.value\":[\"The readings.y z.value field is required.\"],\"readings.a.b.value\":[\"The readings.a.b.value field is required.\"],\"readings.Q_r.value\":[\"The readings.Q_r.value field is required.\"]}}"
+        },
+        {
+            "name": "sample readings object with valid items",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":{\"x\":{\"label\":\"a\",\"value\":1},\"y\":{\"label\":\"b\",\"value\":2}}}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":{\"x\":{\"label\":\"a\",\"value\":1},\"y\":{\"label\":\"b\",\"value\":2}}}}"
+        },
+        {
+            "name": "sample readings object with numeric keys in order",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":{\"0\":{\"label\":\"a\",\"value\":1},\"1\":{\"label\":\"b\",\"value\":2}}}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1},{\"label\":\"b\",\"value\":2}]}}"
+        },
+        {
+            "name": "sample readings object with numeric keys reversed",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":{\"1\":{\"label\":\"a\",\"value\":1},\"0\":{\"label\":\"b\",\"value\":2}}}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":{\"1\":{\"label\":\"a\",\"value\":1},\"0\":{\"label\":\"b\",\"value\":2}}}}"
+        },
+        {
+            "name": "sample readings object with numeric keys in error",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":{\"0\":{\"label\":\"a\",\"value\":1},\"1\":{}}}",
+            "status": 422,
+            "response": "{\"message\":\"The readings.1.label field is required. (and 1 more error)\",\"errors\":{\"readings.1.label\":[\"The readings.1.label field is required.\"],\"readings.1.value\":[\"The readings.1.value field is required.\"]}}"
+        },
+        {
+            "name": "sample readings object with dotted mixed-case key",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":{\"A.b_c\":{\"value\":1},\"Ab_c\":{\"value\":1}}}",
+            "status": 422,
+            "response": "{\"message\":\"The readings. a.b c.label field is required. (and 1 more error)\",\"errors\":{\"readings.A.b_c.label\":[\"The readings. a.b c.label field is required.\"],\"readings.Ab_c.label\":[\"The readings.Ab_c.label field is required.\"]}}"
+        },
+        {
+            "name": "sample readings object with an asterisk key",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":{\"*\":{\"label\":\"a\"},\"x*y\":{\"value\":1}}}",
+            "status": 422,
+            "response": "{\"message\":\"The readings.x*y.label field is required. (and 1 more error)\",\"errors\":{\"readings.x*y.label\":[\"The readings.x*y.label field is required.\"],\"readings.*.value\":[\"The readings.*.value field is required.\"]}}"
+        },
+        {
+            "name": "sample readings object with an empty key",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":{\"\":{\"value\":1}}}",
+            "status": 422,
+            "response": "{\"message\":\"The readings..label field is required.\",\"errors\":{\"readings..label\":[\"The readings..label field is required.\"]}}"
+        },
+        {
+            "name": "sample readings object with placeholder keys",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":{\":index\":{\"value\":1},\":position\":{\"value\":1},\":max\":{\"value\":1}}}",
+            "status": 422,
+            "response": "{\"message\":\"The readings.:index.label field is required. (and 2 more errors)\",\"errors\":{\"readings.:index.label\":[\"The readings.:index.label field is required.\"],\"readings.:position.label\":[\"The readings.:position.label field is required.\"],\"readings.:max.label\":[\"The readings.:max.label field is required.\"]}}"
+        },
+        {
+            "name": "sample readings object with dotted placeholder keys",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":{\":index.x\":{\"value\":1},\"a:max.b\":{\"value\":1}}}",
+            "status": 422,
+            "response": "{\"message\":\"The readings.:index.x.label field is required. (and 1 more error)\",\"errors\":{\"readings.:index.x.label\":[\"The readings.:index.x.label field is required.\"],\"readings.a:max.b.label\":[\"The readings.a:max.b.label field is required.\"]}}"
+        },
+        {
+            "name": "sample readings object with spaced dotted key",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":{\"a.b c\":{\"value\":1},\"ÄB.c\":{\"value\":1}}}",
+            "status": 422,
+            "response": "{\"message\":\"The readings.a.b c.label field is required. (and 1 more error)\",\"errors\":{\"readings.a.b c.label\":[\"The readings.a.b c.label field is required.\"],\"readings.\\u00c4B.c.label\":[\"The readings.\\u00e4 b.c.label field is required.\"]}}"
+        },
+        {
+            "name": "sample readings object with non-canonical number keys",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":{\"01\":{\"value\":1},\"-0\":{\"value\":1},\"-1\":{\"value\":1},\"9223372036854775808\":{\"value\":1}}}",
+            "status": 422,
+            "response": "{\"message\":\"The readings.01.label field is required. (and 3 more errors)\",\"errors\":{\"readings.01.label\":[\"The readings.01.label field is required.\"],\"readings.-0.label\":[\"The readings.-0.label field is required.\"],\"readings.-1.label\":[\"The readings.-1.label field is required.\"],\"readings.9223372036854775808.label\":[\"The readings.9223372036854775808.label field is required.\"]}}"
+        },
+        {
+            "name": "sample readings item with extra fields",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1,\"extra\":\"dropped\",\"nested\":{\"x\":1}}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}}"
+        },
+        {
+            "name": "sample readings item with duplicate keys",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1,\"label\":\"b\"}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"b\",\"value\":1}]}}"
+        },
+        {
+            "name": "sample readings item label holding an object",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":{\"label\":\"a\"},\"value\":1}]}",
+            "status": 422,
+            "response": "{\"message\":\"The readings.0.label field must be a string.\",\"errors\":{\"readings.0.label\":[\"The readings.0.label field must be a string.\"]}}"
+        },
+        {
+            "name": "sample readings fifteen items in error",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}]}",
+            "status": 422,
+            "response": "{\"message\":\"The readings.0.label field is required. (and 29 more errors)\",\"errors\":{\"readings.0.label\":[\"The readings.0.label field is required.\"],\"readings.1.label\":[\"The readings.1.label field is required.\"],\"readings.2.label\":[\"The readings.2.label field is required.\"],\"readings.3.label\":[\"The readings.3.label field is required.\"],\"readings.4.label\":[\"The readings.4.label field is required.\"],\"readings.5.label\":[\"The readings.5.label field is required.\"],\"readings.6.label\":[\"The readings.6.label field is required.\"],\"readings.7.label\":[\"The readings.7.label field is required.\"],\"readings.8.label\":[\"The readings.8.label field is required.\"],\"readings.9.label\":[\"The readings.9.label field is required.\"],\"readings.10.label\":[\"The readings.10.label field is required.\"],\"readings.11.label\":[\"The readings.11.label field is required.\"],\"readings.12.label\":[\"The readings.12.label field is required.\"],\"readings.13.label\":[\"The readings.13.label field is required.\"],\"readings.14.label\":[\"The readings.14.label field is required.\"],\"readings.0.value\":[\"The readings.0.value field is required.\"],\"readings.1.value\":[\"The readings.1.value field is required.\"],\"readings.2.value\":[\"The readings.2.value field is required.\"],\"readings.3.value\":[\"The readings.3.value field is required.\"],\"readings.4.value\":[\"The readings.4.value field is required.\"],\"readings.5.value\":[\"The readings.5.value field is required.\"],\"readings.6.value\":[\"The readings.6.value field is required.\"],\"readings.7.value\":[\"The readings.7.value field is required.\"],\"readings.8.value\":[\"The readings.8.value field is required.\"],\"readings.9.value\":[\"The readings.9.value field is required.\"],\"readings.10.value\":[\"The readings.10.value field is required.\"],\"readings.11.value\":[\"The readings.11.value field is required.\"],\"readings.12.value\":[\"The readings.12.value field is required.\"],\"readings.13.value\":[\"The readings.13.value field is required.\"],\"readings.14.value\":[\"The readings.14.value field is required.\"]}}"
+        },
+        {
+            "name": "sample readings object with numbered placeholder keys",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":{\":index.3\":{\"value\":1},\":position.4\":{\"value\":1},\":ordinal-position.21\":{\"value\":1},\":second-index.1.2\":{\"value\":1},\":Second-Position.1.12\":{\"value\":1}}}",
+            "status": 422,
+            "response": "{\"message\":\"The readings.3.3.label field is required. (and 4 more errors)\",\"errors\":{\"readings.:index.3.label\":[\"The readings.3.3.label field is required.\"],\"readings.:position.4.label\":[\"The readings.5.4.label field is required.\"],\"readings.:ordinal-position.21.label\":[\"The readings.22nd.21.label field is required.\"],\"readings.:second-index.1.2.label\":[\"The readings.2.1.2.label field is required.\"],\"readings.:Second-Position.1.12.label\":[\"The readings.: second- position.1.12.label field is required.\"]}}"
+        },
+        {
+            "name": "sample readings object with input and attribute placeholder keys",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":{\":input.0\":{\"value\":1},\"x:ATTRIBUTE.y\":{\"value\":1},\"x:Attribute.y\":{\"value\":1}}}",
+            "status": 422,
+            "response": "{\"message\":\"The readings.empty.0.label field is required. (and 2 more errors)\",\"errors\":{\"readings.:input.0.label\":[\"The readings.empty.0.label field is required.\"],\"readings.x:ATTRIBUTE.y.label\":[\"The readings.x: a t t r i b u t e.y.label field is required.\"],\"readings.x:Attribute.y.label\":[\"The readings.x: attribute.y.label field is required.\"]}}"
+        },
+        {
+            "name": "sample readings object with a max placeholder key past max",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":{\"a:max.b\":{\"label\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"value\":1}}}",
+            "status": 422,
+            "response": "{\"message\":\"The readings.a128.b.label field must not be greater than 128 characters.\",\"errors\":{\"readings.a:max.b.label\":[\"The readings.a128.b.label field must not be greater than 128 characters.\"]}}"
+        },
+        {
+            "name": "sample readings object with an eleventh numbered key",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":{\"1.2.3.4.5.6.7.8.9.10.11:other-index\":{\"value\":1}}}",
+            "status": 422,
+            "response": "{\"message\":\"The readings.1.2.3.4.5.6.7.8.9.10.11:other-index.label field is required.\",\"errors\":{\"readings.1.2.3.4.5.6.7.8.9.10.11:other-index.label\":[\"The readings.1.2.3.4.5.6.7.8.9.10.11:other-index.label field is required.\"]}}"
+        },
+        {
+            "name": "sample readings object with ordinal keys",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":{\":ordinal-position.0\":{\"value\":1},\":ordinal-position.10\":{\"value\":1},\":ordinal-position.111\":{\"value\":1},\":ordinal-position.1000\":{\"value\":1},\":ordinal-position.-3\":{\"value\":1}}}",
+            "status": 422,
+            "response": "{\"message\":\"The readings.1st.0.label field is required. (and 4 more errors)\",\"errors\":{\"readings.:ordinal-position.0.label\":[\"The readings.1st.0.label field is required.\"],\"readings.:ordinal-position.10.label\":[\"The readings.11th.10.label field is required.\"],\"readings.:ordinal-position.111.label\":[\"The readings.112th.111.label field is required.\"],\"readings.:ordinal-position.1000.label\":[\"The readings.1,001st.1000.label field is required.\"],\"readings.:ordinal-position.-3.label\":[\"The readings.\\u22122nd.-3.label field is required.\"]}}"
+        },
+        {
+            "name": "probe readings absent",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"probe\",\"group\":\"g\",\"mark\":{\"code\":\"c\",\"level\":1}}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"probe\",\"group\":\"g\",\"mark\":{\"code\":\"c\",\"level\":1}}}"
+        },
+        {
+            "name": "probe readings null",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"probe\",\"group\":\"g\",\"mark\":{\"code\":\"c\",\"level\":1},\"readings\":null}",
+            "status": 422,
+            "response": "{\"message\":\"The readings field must be an array.\",\"errors\":{\"readings\":[\"The readings field must be an array.\"]}}"
+        },
+        {
+            "name": "probe readings empty list",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"probe\",\"group\":\"g\",\"mark\":{\"code\":\"c\",\"level\":1},\"readings\":[]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"probe\",\"group\":\"g\",\"readings\":[],\"mark\":{\"code\":\"c\",\"level\":1}}}"
+        },
+        {
+            "name": "probe readings string",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"probe\",\"group\":\"g\",\"mark\":{\"code\":\"c\",\"level\":1},\"readings\":\"abc\"}",
+            "status": 422,
+            "response": "{\"message\":\"The readings field must be an array.\",\"errors\":{\"readings\":[\"The readings field must be an array.\"]}}"
+        },
+        {
+            "name": "probe readings unvalidated items",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"probe\",\"group\":\"g\",\"mark\":{\"code\":\"c\",\"level\":1},\"readings\":[5,{\"label\":[]},{\"value\":\"x\",\"b\":1,\"a\":2,\"b\":3}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"probe\",\"group\":\"g\",\"readings\":[5,{\"label\":[]},{\"value\":\"x\",\"b\":3,\"a\":2}],\"mark\":{\"code\":\"c\",\"level\":1}}}"
+        },
+        {
+            "name": "probe readings object",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"probe\",\"group\":\"g\",\"mark\":{\"code\":\"c\",\"level\":1},\"readings\":{\"x\":{\"label\":\"a\"}}}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"probe\",\"group\":\"g\",\"readings\":{\"x\":{\"label\":\"a\"}},\"mark\":{\"code\":\"c\",\"level\":1}}}"
+        },
+        {
+            "name": "probe mark absent",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"probe\",\"group\":\"g\"}",
+            "status": 422,
+            "response": "{\"message\":\"The mark field is required. (and 2 more errors)\",\"errors\":{\"mark\":[\"The mark field is required.\"],\"mark.code\":[\"The mark.code field is required.\"],\"mark.level\":[\"The mark.level field is required.\"]}}"
+        },
+        {
+            "name": "probe mark null",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"probe\",\"group\":\"g\",\"mark\":null}",
+            "status": 422,
+            "response": "{\"message\":\"The mark field is required. (and 2 more errors)\",\"errors\":{\"mark\":[\"The mark field is required.\"],\"mark.code\":[\"The mark.code field is required.\"],\"mark.level\":[\"The mark.level field is required.\"]}}"
+        },
+        {
+            "name": "probe mark empty list",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"probe\",\"group\":\"g\",\"mark\":[]}",
+            "status": 422,
+            "response": "{\"message\":\"The mark field is required. (and 2 more errors)\",\"errors\":{\"mark\":[\"The mark field is required.\"],\"mark.code\":[\"The mark.code field is required.\"],\"mark.level\":[\"The mark.level field is required.\"]}}"
+        },
+        {
+            "name": "probe mark empty object",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"probe\",\"group\":\"g\",\"mark\":{}}",
+            "status": 422,
+            "response": "{\"message\":\"The mark field is required. (and 2 more errors)\",\"errors\":{\"mark\":[\"The mark field is required.\"],\"mark.code\":[\"The mark.code field is required.\"],\"mark.level\":[\"The mark.level field is required.\"]}}"
+        },
+        {
+            "name": "probe mark string",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"probe\",\"group\":\"g\",\"mark\":\"x\"}",
+            "status": 422,
+            "response": "{\"message\":\"The mark field must be an array. (and 2 more errors)\",\"errors\":{\"mark\":[\"The mark field must be an array.\"],\"mark.code\":[\"The mark.code field is required.\"],\"mark.level\":[\"The mark.level field is required.\"]}}"
+        },
+        {
+            "name": "probe mark number",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"probe\",\"group\":\"g\",\"mark\":5}",
+            "status": 422,
+            "response": "{\"message\":\"The mark field must be an array. (and 2 more errors)\",\"errors\":{\"mark\":[\"The mark field must be an array.\"],\"mark.code\":[\"The mark.code field is required.\"],\"mark.level\":[\"The mark.level field is required.\"]}}"
+        },
+        {
+            "name": "probe mark list",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"probe\",\"group\":\"g\",\"mark\":[\"c\",1]}",
+            "status": 422,
+            "response": "{\"message\":\"The mark.code field is required. (and 1 more error)\",\"errors\":{\"mark.code\":[\"The mark.code field is required.\"],\"mark.level\":[\"The mark.level field is required.\"]}}"
+        },
+        {
+            "name": "probe mark code missing",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"probe\",\"group\":\"g\",\"mark\":{\"level\":1}}",
+            "status": 422,
+            "response": "{\"message\":\"The mark.code field is required.\",\"errors\":{\"mark.code\":[\"The mark.code field is required.\"]}}"
+        },
+        {
+            "name": "probe mark level missing",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"probe\",\"group\":\"g\",\"mark\":{\"code\":\"c\"}}",
+            "status": 422,
+            "response": "{\"message\":\"The mark.level field is required.\",\"errors\":{\"mark.level\":[\"The mark.level field is required.\"]}}"
+        },
+        {
+            "name": "probe mark code number",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"probe\",\"group\":\"g\",\"mark\":{\"code\":5,\"level\":1}}",
+            "status": 422,
+            "response": "{\"message\":\"The mark.code field must be a string.\",\"errors\":{\"mark.code\":[\"The mark.code field must be a string.\"]}}"
+        },
+        {
+            "name": "probe mark code 129",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"probe\",\"group\":\"g\",\"mark\":{\"code\":\"ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"level\":1}}",
+            "status": 422,
+            "response": "{\"message\":\"The mark.code field must not be greater than 128 characters.\",\"errors\":{\"mark.code\":[\"The mark.code field must not be greater than 128 characters.\"]}}"
+        },
+        {
+            "name": "probe mark code 128 four-byte",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"probe\",\"group\":\"g\",\"mark\":{\"code\":\"😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀\",\"level\":1}}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"probe\",\"group\":\"g\",\"mark\":{\"code\":\"\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\",\"level\":1}}}"
+        },
+        {
+            "name": "probe mark level string",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"probe\",\"group\":\"g\",\"mark\":{\"code\":\"c\",\"level\":\"x\"}}",
+            "status": 422,
+            "response": "{\"message\":\"The mark.level field must be a number.\",\"errors\":{\"mark.level\":[\"The mark.level field must be a number.\"]}}"
+        },
+        {
+            "name": "probe mark level numeric string",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"probe\",\"group\":\"g\",\"mark\":{\"code\":\"c\",\"level\":\" 1e3 \"}}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"probe\",\"group\":\"g\",\"mark\":{\"code\":\"c\",\"level\":\"1e3\"}}}"
+        },
+        {
+            "name": "probe mark level null",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"probe\",\"group\":\"g\",\"mark\":{\"code\":\"c\",\"level\":null}}",
+            "status": 422,
+            "response": "{\"message\":\"The mark.level field is required.\",\"errors\":{\"mark.level\":[\"The mark.level field is required.\"]}}"
+        },
+        {
+            "name": "probe mark extra field",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"probe\",\"group\":\"g\",\"mark\":{\"code\":\"c\",\"level\":1,\"more\":true}}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"probe\",\"group\":\"g\",\"mark\":{\"code\":\"c\",\"level\":1}}}"
+        },
+        {
+            "name": "probe mark code blank",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"probe\",\"group\":\"g\",\"mark\":{\"code\":\"  \",\"level\":1}}",
+            "status": 422,
+            "response": "{\"message\":\"The mark.code field is required.\",\"errors\":{\"mark.code\":[\"The mark.code field is required.\"]}}"
+        },
+        {
+            "name": "probe mark level float",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"probe\",\"group\":\"g\",\"mark\":{\"code\":\"c\",\"level\":0.1}}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"probe\",\"group\":\"g\",\"mark\":{\"code\":\"c\",\"level\":0.1}}}"
+        },
+        {
+            "name": "probe mark level int64 max+1",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"probe\",\"group\":\"g\",\"mark\":{\"code\":\"c\",\"level\":9223372036854775808}}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"probe\",\"group\":\"g\",\"mark\":{\"code\":\"c\",\"level\":9.223372036854776e+18}}}"
+        },
+        {
+            "name": "probe mark level 1e400",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"probe\",\"group\":\"g\",\"mark\":{\"code\":\"c\",\"level\":1e400}}",
+            "status": 500,
+            "response": "{\n    \"message\": \"Server Error\"\n}"
+        },
+        {
+            "name": "sample ignores mark",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}],\"mark\":\"x\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}}"
+        },
+        {
+            "name": "probe ignores sample rules",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"probe\",\"group\":\"g\",\"mark\":{\"code\":\"c\",\"level\":1},\"readings\":[{\"label\":5}],\"weight\":1}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"probe\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":5}],\"mark\":{\"code\":\"c\",\"level\":1}}}"
+        },
+        {
+            "name": "kind absent",
+            "path": "/api/entries",
+            "body": "{\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 422,
+            "response": "{\"message\":\"The kind field is required.\",\"errors\":{\"kind\":[\"The kind field is required.\"]}}"
+        },
+        {
+            "name": "kind null",
+            "path": "/api/entries",
+            "body": "{\"kind\":null,\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 422,
+            "response": "{\"message\":\"The kind field is required.\",\"errors\":{\"kind\":[\"The kind field is required.\"]}}"
+        },
+        {
+            "name": "kind true",
+            "path": "/api/entries",
+            "body": "{\"kind\":true,\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 422,
+            "response": "{\"message\":\"The selected kind is invalid.\",\"errors\":{\"kind\":[\"The selected kind is invalid.\"]}}"
+        },
+        {
+            "name": "kind false",
+            "path": "/api/entries",
+            "body": "{\"kind\":false,\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 422,
+            "response": "{\"message\":\"The selected kind is invalid.\",\"errors\":{\"kind\":[\"The selected kind is invalid.\"]}}"
+        },
+        {
+            "name": "kind number 1",
+            "path": "/api/entries",
+            "body": "{\"kind\":1,\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 422,
+            "response": "{\"message\":\"The selected kind is invalid.\",\"errors\":{\"kind\":[\"The selected kind is invalid.\"]}}"
+        },
+        {
+            "name": "kind number 0",
+            "path": "/api/entries",
+            "body": "{\"kind\":0,\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 422,
+            "response": "{\"message\":\"The selected kind is invalid.\",\"errors\":{\"kind\":[\"The selected kind is invalid.\"]}}"
+        },
+        {
+            "name": "kind \"SAMPLE\"",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"SAMPLE\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 422,
+            "response": "{\"message\":\"The selected kind is invalid.\",\"errors\":{\"kind\":[\"The selected kind is invalid.\"]}}"
+        },
+        {
+            "name": "kind list",
+            "path": "/api/entries",
+            "body": "{\"kind\":[\"sample\"],\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 422,
+            "response": "{\"message\":\"The selected kind is invalid.\",\"errors\":{\"kind\":[\"The selected kind is invalid.\"]}}"
+        },
+        {
+            "name": "kind object",
+            "path": "/api/entries",
+            "body": "{\"kind\":{\"kind\":\"sample\"},\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 422,
+            "response": "{\"message\":\"The selected kind is invalid.\",\"errors\":{\"kind\":[\"The selected kind is invalid.\"]}}"
+        },
+        {
+            "name": "kind \" sample \"",
+            "path": "/api/entries",
+            "body": "{\"kind\":\" sample \",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}}"
+        },
+        {
+            "name": "kind \"\\u00a0probe\\u200b\"",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"\\u00a0probe\\u200b\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 422,
+            "response": "{\"message\":\"The mark field is required. (and 2 more errors)\",\"errors\":{\"mark\":[\"The mark field is required.\"],\"mark.code\":[\"The mark.code field is required.\"],\"mark.level\":[\"The mark.level field is required.\"]}}"
+        },
+        {
+            "name": "kind \"\"",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 422,
+            "response": "{\"message\":\"The kind field is required.\",\"errors\":{\"kind\":[\"The kind field is required.\"]}}"
+        },
+        {
+            "name": "kind \"other\"",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"other\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 422,
+            "response": "{\"message\":\"The selected kind is invalid.\",\"errors\":{\"kind\":[\"The selected kind is invalid.\"]}}"
+        },
+        {
+            "name": "kind \"sample,probe\"",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample,probe\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 422,
+            "response": "{\"message\":\"The selected kind is invalid.\",\"errors\":{\"kind\":[\"The selected kind is invalid.\"]}}"
+        },
+        {
+            "name": "kind \"1\"",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"1\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 422,
+            "response": "{\"message\":\"The selected kind is invalid.\",\"errors\":{\"kind\":[\"The selected kind is invalid.\"]}}"
+        },
+        {
+            "name": "kind duplicate probe then sample",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"probe\",\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}}"
+        },
+        {
+            "name": "kind duplicate sample then probe",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"kind\":\"probe\",\"mark\":{\"code\":\"c\",\"level\":1}}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"probe\",\"group\":\"g\",\"mark\":{\"code\":\"c\",\"level\":1}}}"
+        },
+        {
+            "name": "kind blank with nothing else",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"   \"}",
+            "status": 422,
+            "response": "{\"message\":\"The kind field is required. (and 1 more error)\",\"errors\":{\"kind\":[\"The kind field is required.\"],\"group\":[\"The group field is required.\"]}}"
+        },
+        {
+            "name": "json invalid byte",
+            "path": "/api/entries",
+            "body_base64": "eyJraW5kIjoic2FtcGxlIiwiZ3JvdXAiOiL/Iiwid2VpZ2h0IjoxfQ==",
+            "status": 422,
+            "response": "{\"message\":\"The kind field is required. (and 1 more error)\",\"errors\":{\"kind\":[\"The kind field is required.\"],\"group\":[\"The group field is required.\"]}}"
+        },
+        {
+            "name": "json overlong encoding",
+            "path": "/api/entries",
+            "body_base64": "eyJraW5kIjoic2FtcGxlIiwiZ3JvdXAiOiLAryJ9",
+            "status": 422,
+            "response": "{\"message\":\"The kind field is required. (and 1 more error)\",\"errors\":{\"kind\":[\"The kind field is required.\"],\"group\":[\"The group field is required.\"]}}"
+        },
+        {
+            "name": "json encoded surrogate",
+            "path": "/api/entries",
+            "body_base64": "eyJraW5kIjoic2FtcGxlIiwiZ3JvdXAiOiLtoIAifQ==",
+            "status": 422,
+            "response": "{\"message\":\"The kind field is required. (and 1 more error)\",\"errors\":{\"kind\":[\"The kind field is required.\"],\"group\":[\"The group field is required.\"]}}"
+        },
+        {
+            "name": "json truncated sequence",
+            "path": "/api/entries",
+            "body_base64": "eyJraW5kIjoic2FtcGxlIiwiZ3JvdXAiOiLigiJ9",
+            "status": 422,
+            "response": "{\"message\":\"The kind field is required. (and 1 more error)\",\"errors\":{\"kind\":[\"The kind field is required.\"],\"group\":[\"The group field is required.\"]}}"
+        },
+        {
+            "name": "json invalid byte in a key",
+            "path": "/api/entries",
+            "body_base64": "eyJraW5kIjoic2FtcGxlIiwi/yI6MX0=",
+            "status": 422,
+            "response": "{\"message\":\"The kind field is required. (and 1 more error)\",\"errors\":{\"kind\":[\"The kind field is required.\"],\"group\":[\"The group field is required.\"]}}"
+        },
+        {
+            "name": "json raw control character",
+            "path": "/api/entries",
+            "body_base64": "eyJraW5kIjoic2FtcGxlIiwiZ3JvdXAiOiJhAWIifQ==",
+            "status": 422,
+            "response": "{\"message\":\"The kind field is required. (and 1 more error)\",\"errors\":{\"kind\":[\"The kind field is required.\"],\"group\":[\"The group field is required.\"]}}"
+        },
+        {
+            "name": "json raw tab in a string",
+            "path": "/api/entries",
+            "body_base64": "eyJraW5kIjoic2FtcGxlIiwiZ3JvdXAiOiJhCWIifQ==",
+            "status": 422,
+            "response": "{\"message\":\"The kind field is required. (and 1 more error)\",\"errors\":{\"kind\":[\"The kind field is required.\"],\"group\":[\"The group field is required.\"]}}"
+        },
+        {
+            "name": "json raw DEL in a string",
+            "path": "/api/entries",
+            "body_base64": "eyJraW5kIjoic2FtcGxlIiwiZ3JvdXAiOiJhf2IiLCJ3ZWlnaHQiOjEsInJlYWRpbmdzIjpbeyJsYWJlbCI6ImEiLCJ2YWx1ZSI6MX1dfQ==",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"ab\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}}"
+        },
+        {
+            "name": "json raw U+2028 in a string",
+            "path": "/api/entries",
+            "body_base64": "eyJraW5kIjoic2FtcGxlIiwiZ3JvdXAiOiJh4oCoYiIsIndlaWdodCI6MSwicmVhZGluZ3MiOlt7ImxhYmVsIjoiYSIsInZhbHVlIjoxfV19",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"a\\u2028b\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}}"
+        },
+        {
+            "name": "json byte order mark",
+            "path": "/api/entries",
+            "body_base64": "77u/eyJraW5kIjoic2FtcGxlIn0=",
+            "status": 422,
+            "response": "{\"message\":\"The kind field is required. (and 1 more error)\",\"errors\":{\"kind\":[\"The kind field is required.\"],\"group\":[\"The group field is required.\"]}}"
+        },
+        {
+            "name": "json vertical tab before",
+            "path": "/api/entries",
+            "body_base64": "C3sia2luZCI6InNhbXBsZSJ9",
+            "status": 422,
+            "response": "{\"message\":\"The kind field is required. (and 1 more error)\",\"errors\":{\"kind\":[\"The kind field is required.\"],\"group\":[\"The group field is required.\"]}}"
+        },
+        {
+            "name": "json nul only",
+            "path": "/api/entries",
+            "body_base64": "AA==",
+            "status": 422,
+            "response": "{\"message\":\"The kind field is required. (and 1 more error)\",\"errors\":{\"kind\":[\"The kind field is required.\"],\"group\":[\"The group field is required.\"]}}"
+        },
+        {
+            "name": "json nul after",
+            "path": "/api/entries",
+            "body_base64": "eyJraW5kIjoic2FtcGxlIn0A",
+            "status": 422,
+            "response": "{\"message\":\"The kind field is required. (and 1 more error)\",\"errors\":{\"kind\":[\"The kind field is required.\"],\"group\":[\"The group field is required.\"]}}"
+        },
+        {
+            "name": "json lone high surrogate",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"\\ud800\"}",
+            "status": 422,
+            "response": "{\"message\":\"The kind field is required. (and 1 more error)\",\"errors\":{\"kind\":[\"The kind field is required.\"],\"group\":[\"The group field is required.\"]}}"
+        },
+        {
+            "name": "json lone low surrogate",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"\\udc00\"}",
+            "status": 422,
+            "response": "{\"message\":\"The kind field is required. (and 1 more error)\",\"errors\":{\"kind\":[\"The kind field is required.\"],\"group\":[\"The group field is required.\"]}}"
+        },
+        {
+            "name": "json reversed surrogates",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"\\ude00\\ud83d\"}",
+            "status": 422,
+            "response": "{\"message\":\"The kind field is required. (and 1 more error)\",\"errors\":{\"kind\":[\"The kind field is required.\"],\"group\":[\"The group field is required.\"]}}"
+        },
+        {
+            "name": "json surrogate pair",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"\\ud83d\\ude00x\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"\\ud83d\\ude00x\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}}"
+        },
+        {
+            "name": "json escaped nul",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"\\u0000\"}",
+            "status": 422,
+            "response": "{\"message\":\"The group field is required. (and 2 more errors)\",\"errors\":{\"group\":[\"The group field is required.\"],\"weight\":[\"The weight field is required.\"],\"readings\":[\"The readings field is required.\"]}}"
+        },
+        {
+            "name": "json escaped slash",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"a\\/b\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"a\\/b\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}}"
+        },
+        {
+            "name": "json uppercase escape",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"\\u00E9\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"\\u00e9\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}}"
+        },
+        {
+            "name": "json bad escape",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"\\x41\"}",
+            "status": 422,
+            "response": "{\"message\":\"The kind field is required. (and 1 more error)\",\"errors\":{\"kind\":[\"The kind field is required.\"],\"group\":[\"The group field is required.\"]}}"
+        },
+        {
+            "name": "json short unicode escape",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"\\u12\"}",
+            "status": 422,
+            "response": "{\"message\":\"The kind field is required. (and 1 more error)\",\"errors\":{\"kind\":[\"The kind field is required.\"],\"group\":[\"The group field is required.\"]}}"
+        },
+        {
+            "name": "json empty",
+            "path": "/api/entries",
+            "body": "",
+            "status": 422,
+            "response": "{\"message\":\"The kind field is required. (and 1 more error)\",\"errors\":{\"kind\":[\"The kind field is required.\"],\"group\":[\"The group field is required.\"]}}"
+        },
+        {
+            "name": "json whitespace",
+            "path": "/api/entries",
+            "body": "  \n\t ",
+            "status": 422,
+            "response": "{\"message\":\"The kind field is required. (and 1 more error)\",\"errors\":{\"kind\":[\"The kind field is required.\"],\"group\":[\"The group field is required.\"]}}"
+        },
+        {
+            "name": "json null",
+            "path": "/api/entries",
+            "body": "null",
+            "status": 422,
+            "response": "{\"message\":\"The kind field is required. (and 1 more error)\",\"errors\":{\"kind\":[\"The kind field is required.\"],\"group\":[\"The group field is required.\"]}}"
+        },
+        {
+            "name": "json true",
+            "path": "/api/entries",
+            "body": "true",
+            "status": 422,
+            "response": "{\"message\":\"The kind field is required. (and 1 more error)\",\"errors\":{\"kind\":[\"The kind field is required.\"],\"group\":[\"The group field is required.\"]}}"
+        },
+        {
+            "name": "json number",
+            "path": "/api/entries",
+            "body": "5",
+            "status": 422,
+            "response": "{\"message\":\"The kind field is required. (and 1 more error)\",\"errors\":{\"kind\":[\"The kind field is required.\"],\"group\":[\"The group field is required.\"]}}"
+        },
+        {
+            "name": "json float",
+            "path": "/api/entries",
+            "body": "1.5",
+            "status": 422,
+            "response": "{\"message\":\"The kind field is required. (and 1 more error)\",\"errors\":{\"kind\":[\"The kind field is required.\"],\"group\":[\"The group field is required.\"]}}"
+        },
+        {
+            "name": "json string",
+            "path": "/api/entries",
+            "body": "\"sample\"",
+            "status": 422,
+            "response": "{\"message\":\"The kind field is required. (and 1 more error)\",\"errors\":{\"kind\":[\"The kind field is required.\"],\"group\":[\"The group field is required.\"]}}"
+        },
+        {
+            "name": "json list",
+            "path": "/api/entries",
+            "body": "[{\"kind\":\"sample\"}]",
+            "status": 422,
+            "response": "{\"message\":\"The kind field is required. (and 1 more error)\",\"errors\":{\"kind\":[\"The kind field is required.\"],\"group\":[\"The group field is required.\"]}}"
+        },
+        {
+            "name": "json list of strings",
+            "path": "/api/entries",
+            "body": "[\"sample\",\"g\"]",
+            "status": 422,
+            "response": "{\"message\":\"The kind field is required. (and 1 more error)\",\"errors\":{\"kind\":[\"The kind field is required.\"],\"group\":[\"The group field is required.\"]}}"
+        },
+        {
+            "name": "json truncated",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",",
+            "status": 422,
+            "response": "{\"message\":\"The kind field is required. (and 1 more error)\",\"errors\":{\"kind\":[\"The kind field is required.\"],\"group\":[\"The group field is required.\"]}}"
+        },
+        {
+            "name": "json trailing comma",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",}",
+            "status": 422,
+            "response": "{\"message\":\"The kind field is required. (and 1 more error)\",\"errors\":{\"kind\":[\"The kind field is required.\"],\"group\":[\"The group field is required.\"]}}"
+        },
+        {
+            "name": "json trailing comma in list",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"readings\":[1,]}",
+            "status": 422,
+            "response": "{\"message\":\"The kind field is required. (and 1 more error)\",\"errors\":{\"kind\":[\"The kind field is required.\"],\"group\":[\"The group field is required.\"]}}"
+        },
+        {
+            "name": "json two documents",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\"}{}",
+            "status": 422,
+            "response": "{\"message\":\"The kind field is required. (and 1 more error)\",\"errors\":{\"kind\":[\"The kind field is required.\"],\"group\":[\"The group field is required.\"]}}"
+        },
+        {
+            "name": "json single quotes",
+            "path": "/api/entries",
+            "body": "{'kind':'sample'}",
+            "status": 422,
+            "response": "{\"message\":\"The kind field is required. (and 1 more error)\",\"errors\":{\"kind\":[\"The kind field is required.\"],\"group\":[\"The group field is required.\"]}}"
+        },
+        {
+            "name": "json unquoted key",
+            "path": "/api/entries",
+            "body": "{kind:\"sample\"}",
+            "status": 422,
+            "response": "{\"message\":\"The kind field is required. (and 1 more error)\",\"errors\":{\"kind\":[\"The kind field is required.\"],\"group\":[\"The group field is required.\"]}}"
+        },
+        {
+            "name": "json leading zero",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":01}",
+            "status": 422,
+            "response": "{\"message\":\"The kind field is required. (and 1 more error)\",\"errors\":{\"kind\":[\"The kind field is required.\"],\"group\":[\"The group field is required.\"]}}"
+        },
+        {
+            "name": "json plus sign",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":+1}",
+            "status": 422,
+            "response": "{\"message\":\"The kind field is required. (and 1 more error)\",\"errors\":{\"kind\":[\"The kind field is required.\"],\"group\":[\"The group field is required.\"]}}"
+        },
+        {
+            "name": "json bare point",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1.}",
+            "status": 422,
+            "response": "{\"message\":\"The kind field is required. (and 1 more error)\",\"errors\":{\"kind\":[\"The kind field is required.\"],\"group\":[\"The group field is required.\"]}}"
+        },
+        {
+            "name": "json NaN",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":NaN}",
+            "status": 422,
+            "response": "{\"message\":\"The kind field is required. (and 1 more error)\",\"errors\":{\"kind\":[\"The kind field is required.\"],\"group\":[\"The group field is required.\"]}}"
+        },
+        {
+            "name": "json hex number",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":0x1}",
+            "status": 422,
+            "response": "{\"message\":\"The kind field is required. (and 1 more error)\",\"errors\":{\"kind\":[\"The kind field is required.\"],\"group\":[\"The group field is required.\"]}}"
+        },
+        {
+            "name": "json comment",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\"/*x*/}",
+            "status": 422,
+            "response": "{\"message\":\"The kind field is required. (and 1 more error)\",\"errors\":{\"kind\":[\"The kind field is required.\"],\"group\":[\"The group field is required.\"]}}"
+        },
+        {
+            "name": "json capital TRUE",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":TRUE}",
+            "status": 422,
+            "response": "{\"message\":\"The kind field is required. (and 1 more error)\",\"errors\":{\"kind\":[\"The kind field is required.\"],\"group\":[\"The group field is required.\"]}}"
+        },
+        {
+            "name": "json whitespace around",
+            "path": "/api/entries",
+            "body": " \r\n{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}\n ",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}}"
+        },
+        {
+            "name": "json duplicate group",
+            "path": "/api/entries",
+            "body": "{\"group\":\"a\",\"kind\":\"sample\",\"group\":\"b\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"b\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}}"
+        },
+        {
+            "name": "json deep but valid",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"probe\",\"group\":\"g\",\"mark\":{\"code\":\"c\",\"level\":1},\"readings\":[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"probe\",\"group\":\"g\",\"readings\":[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]],\"mark\":{\"code\":\"c\",\"level\":1}}}"
+        },
+        {
+            "name": "json depth 511 echoed",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"probe\",\"group\":\"g\",\"mark\":{\"code\":\"c\",\"level\":1},\"readings\":[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"probe\",\"group\":\"g\",\"readings\":[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]],\"mark\":{\"code\":\"c\",\"level\":1}}}"
+        },
+        {
+            "name": "json depth 512",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"probe\",\"group\":\"g\",\"mark\":{\"code\":\"c\",\"level\":1},\"readings\":[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}",
+            "status": 422,
+            "response": "{\"message\":\"The kind field is required. (and 1 more error)\",\"errors\":{\"kind\":[\"The kind field is required.\"],\"group\":[\"The group field is required.\"]}}"
+        },
+        {
+            "name": "json depth 513",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"probe\",\"group\":\"g\",\"mark\":{\"code\":\"c\",\"level\":1},\"readings\":[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}",
+            "status": 422,
+            "response": "{\"message\":\"The kind field is required. (and 1 more error)\",\"errors\":{\"kind\":[\"The kind field is required.\"],\"group\":[\"The group field is required.\"]}}"
+        },
+        {
+            "name": "json depth 513 in an unread field",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"probe\",\"group\":\"g\",\"mark\":{\"code\":\"c\",\"level\":1},\"x\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":1}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}",
+            "status": 422,
+            "response": "{\"message\":\"The kind field is required. (and 1 more error)\",\"errors\":{\"kind\":[\"The kind field is required.\"],\"group\":[\"The group field is required.\"]}}"
+        },
+        {
+            "name": "json top-level list depth 512",
+            "path": "/api/entries",
+            "body": "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]",
+            "status": 422,
+            "response": "{\"message\":\"The kind field is required. (and 1 more error)\",\"errors\":{\"kind\":[\"The kind field is required.\"],\"group\":[\"The group field is required.\"]}}"
+        },
+        {
+            "name": "json top-level list depth 513",
+            "path": "/api/entries",
+            "body": "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]",
+            "status": 422,
+            "response": "{\"message\":\"The kind field is required. (and 1 more error)\",\"errors\":{\"kind\":[\"The kind field is required.\"],\"group\":[\"The group field is required.\"]}}"
+        },
+        {
+            "name": "content type text/plain",
+            "path": "/api/entries",
+            "content_type": "text/plain",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 422,
+            "response": "{\"message\":\"The kind field is required. (and 1 more error)\",\"errors\":{\"kind\":[\"The kind field is required.\"],\"group\":[\"The group field is required.\"]}}"
+        },
+        {
+            "name": "content type no content type",
+            "path": "/api/entries",
+            "content_type": "",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 422,
+            "response": "{\"message\":\"The kind field is required. (and 1 more error)\",\"errors\":{\"kind\":[\"The kind field is required.\"],\"group\":[\"The group field is required.\"]}}"
+        },
+        {
+            "name": "content type vnd+json",
+            "path": "/api/entries",
+            "content_type": "application/vnd.api+json",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}}"
+        },
+        {
+            "name": "content type uppercase",
+            "path": "/api/entries",
+            "content_type": "APPLICATION/JSON",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 422,
+            "response": "{\"message\":\"The kind field is required. (and 1 more error)\",\"errors\":{\"kind\":[\"The kind field is required.\"],\"group\":[\"The group field is required.\"]}}"
+        },
+        {
+            "name": "content type with charset",
+            "path": "/api/entries",
+            "content_type": "application/json; charset=utf-8",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}}"
+        },
+        {
+            "name": "content type form",
+            "path": "/api/entries",
+            "content_type": "application/x-www-form-urlencoded",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 422,
+            "response": "{\"message\":\"The kind field is required. (and 1 more error)\",\"errors\":{\"kind\":[\"The kind field is required.\"],\"group\":[\"The group field is required.\"]}}"
+        },
+        {
+            "name": "content type json in a parameter",
+            "path": "/api/entries",
+            "content_type": "text/plain; x=/json",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}}"
+        },
+        {
+            "name": "one error",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":null,\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 422,
+            "response": "{\"message\":\"The group field is required.\",\"errors\":{\"group\":[\"The group field is required.\"]}}"
+        },
+        {
+            "name": "two errors",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":null,\"weight\":0,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 422,
+            "response": "{\"message\":\"The group field is required. (and 1 more error)\",\"errors\":{\"group\":[\"The group field is required.\"],\"weight\":[\"The weight field must be at least 1.\"]}}"
+        },
+        {
+            "name": "three errors",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":null,\"weight\":0,\"readings\":[{\"label\":\"a\",\"value\":1}],\"bay\":5}",
+            "status": 422,
+            "response": "{\"message\":\"The group field is required. (and 2 more errors)\",\"errors\":{\"group\":[\"The group field is required.\"],\"bay\":[\"The bay field must be a string.\"],\"weight\":[\"The weight field must be at least 1.\"]}}"
+        },
+        {
+            "name": "every sample error",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"sample\",\"group\":[],\"bay\":[1],\"weight\":\"x\",\"readings\":[{\"label\":[],\"value\":\"y\"},{\"label\":\"zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz\",\"value\":[]}]}",
+            "status": 422,
+            "response": "{\"message\":\"The group field is required. (and 6 more errors)\",\"errors\":{\"group\":[\"The group field is required.\"],\"bay\":[\"The bay field must be a string.\"],\"weight\":[\"The weight field must be an integer.\"],\"readings.0.label\":[\"The readings.0.label field is required.\"],\"readings.1.label\":[\"The readings.1.label field must not be greater than 128 characters.\"],\"readings.0.value\":[\"The readings.0.value field must be a number.\"],\"readings.1.value\":[\"The readings.1.value field is required.\"]}}"
+        },
+        {
+            "name": "every probe error",
+            "path": "/api/entries",
+            "body": "{\"kind\":\"probe\",\"group\":5,\"bay\":true,\"weight\":-1,\"readings\":\"r\",\"mark\":{\"code\":[1],\"level\":\"q\"}}",
+            "status": 422,
+            "response": "{\"message\":\"The group field must be a string. (and 5 more errors)\",\"errors\":{\"group\":[\"The group field must be a string.\"],\"bay\":[\"The bay field must be a string.\"],\"weight\":[\"The weight field must be at least 0.\"],\"readings\":[\"The readings field must be an array.\"],\"mark.code\":[\"The mark.code field must be a string.\"],\"mark.level\":[\"The mark.level field must be a number.\"]}}"
+        },
+        {
+            "name": "keys at the bound",
+            "path": "/api/entries",
+            "body_parts": [
+                [
+                    "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}],\"",
+                    1
+                ],
+                [
+                    "k",
+                    20971455
+                ],
+                [
+                    "\":1}",
+                    1
+                ]
+            ],
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}}"
+        },
+        {
+            "name": "keys one byte past the bound",
+            "path": "/api/entries",
+            "body_parts": [
+                [
+                    "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}],\"",
+                    1
+                ],
+                [
+                    "k",
+                    20971456
+                ],
+                [
+                    "\":1}",
+                    1
+                ]
+            ],
+            "status": 413,
+            "response": "{\n    \"message\": \"The cumulative size of the input keys is too large.\"\n}"
+        },
+        {
+            "name": "nested keys past the bound by their prefixes",
+            "path": "/api/entries",
+            "body_parts": [
+                [
+                    "{\"kind\":\"sample\",\"",
+                    1
+                ],
+                [
+                    "k",
+                    7340032
+                ],
+                [
+                    "\":{\"a\":1,\"b\":1}}",
+                    1
+                ]
+            ],
+            "status": 413,
+            "response": "{\n    \"message\": \"The cumulative size of the input keys is too large.\"\n}"
+        },
+        {
+            "name": "nested keys within the bound",
+            "path": "/api/entries",
+            "body_parts": [
+                [
+                    "{\"kind\":\"sample\",\"",
+                    1
+                ],
+                [
+                    "k",
+                    6291456
+                ],
+                [
+                    "\":{\"a\":1,\"b\":1}}",
+                    1
+                ]
+            ],
+            "status": 422,
+            "response": "{\"message\":\"The group field is required. (and 2 more errors)\",\"errors\":{\"group\":[\"The group field is required.\"],\"weight\":[\"The weight field is required.\"],\"readings\":[\"The readings field is required.\"]}}"
+        }
+    ],
+    "recorded_with": {
+        "laravel/framework": "v13.43.0",
+        "nesbot/carbon": "3.15.1",
+        "brick/math": "1.0.0",
+        "symfony/http-foundation": "v8.2.0",
+        "php": "8.5.12",
+        "pcre2": "10.42",
+        "post_max_size": "0"
+    }
+}
