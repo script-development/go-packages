@@ -3,12 +3,15 @@
 // client counts wherever one is made by value: by var, new, make, or an array or slice literal that
 // leaves an element out, as a Client, an array of them, or a type defined over either. It follows no
 // values, so a zero client read from a missing map key or a closed channel, a named result, or a type
-// parameter's zero value goes unseen.
+// parameter's zero value goes unseen. A Timeout assigned later counts only when a plain assignment
+// sets it to a constant that isn't positive: a compound assignment or a value the compiler can't fold is
+// taken as given.
 package httptimeouts
 
 import (
 	"go/ast"
 	"go/constant"
+	"go/token"
 	"go/types"
 
 	"golang.org/x/tools/go/analysis"
@@ -90,6 +93,15 @@ func run(pass *analysis.Pass) (any, error) {
 						}
 					}
 				}
+			case *ast.AssignStmt:
+				if n.Tok != token.ASSIGN || len(n.Lhs) != len(n.Rhs) {
+					break
+				}
+				for i, lhs := range n.Lhs {
+					if isTimeoutField(pass, lhs) && nonPositive(pass, n.Rhs[i]) {
+						pass.Reportf(n.Rhs[i].Pos(), "an http.Client Timeout set to a value that isn't positive")
+					}
+				}
 			case *ast.StructType:
 				for _, field := range n.Fields.List {
 					if holdsClient(pass.TypesInfo.TypeOf(field.Type)) {
@@ -153,6 +165,32 @@ func leavesZero(pass *analysis.Pass, lit *ast.CompositeLit, t types.Type) bool {
 	return int64(len(set)) < length
 }
 
+// isTimeoutField reports a selector whose field is net/http's Client.Timeout, through a defined type,
+// an alias or an embedded Client.
+func isTimeoutField(pass *analysis.Pass, e ast.Expr) bool {
+	sel, ok := ast.Unparen(e).(*ast.SelectorExpr)
+	if !ok {
+		return false
+	}
+	s, ok := pass.TypesInfo.Selections[sel]
+	if !ok || s.Obj().Pkg().Path() != "net/http" {
+		return false
+	}
+	client, ok := s.Obj().Pkg().Scope().Lookup("Client").(*types.TypeName)
+	if !ok {
+		return false
+	}
+	timeout, _, _ := types.LookupFieldOrMethod(client.Type(), false, nil, "Timeout")
+
+	return s.Obj() == timeout
+}
+
+func nonPositive(pass *analysis.Pass, e ast.Expr) bool {
+	v := pass.TypesInfo.Types[e].Value
+
+	return v != nil && constant.Sign(v) <= 0
+}
+
 func calleeIdent(e ast.Expr) *ast.Ident {
 	id, _ := ast.Unparen(e).(*ast.Ident)
 
@@ -177,7 +215,7 @@ func checkTimeout(pass *analysis.Pass, lit *ast.CompositeLit) {
 
 		return
 	}
-	if v := pass.TypesInfo.Types[timeout].Value; v != nil && constant.Sign(v) <= 0 {
+	if nonPositive(pass, timeout) {
 		pass.Reportf(lit.Pos(), "an http.Client with a Timeout that isn't positive")
 	}
 }
