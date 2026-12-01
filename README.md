@@ -6,7 +6,7 @@ The module `github.com/script-development/go-packages` uses the standard library
 
 ## The analyzers
 
-`github.com/script-development/go-packages/analyzers` is a second module, requiring `golang.org/x/tools` alone. An app runs it from its gate and never links it into a binary. It holds these `go/analysis` analyzers:
+`github.com/script-development/go-packages/analyzers` is a second module, requiring `golang.org/x/tools`, and `github.com/golangci/plugin-module-register` for `analyzers/golangci` alone. An app runs it from its gate and never links it into a binary. It holds these `go/analysis` analyzers:
 
 | Analyzer | Reports | Its flags |
 |---|---|---|
@@ -34,6 +34,31 @@ go run github.com/script-development/go-packages/analyzers/cmd/containment@vX.Y.
 
 A rule whose required setting is empty fails the run and names the setting. A rule an app doesn't use is turned off by its name, as `-txonly=false`.
 
+`analyzers/golangci` registers `actionshape`, `intenum`, `rawsql` and `txonly` as golangci-lint module plugins, which report what `containment` reports with the same settings. Build golangci-lint with them, with `golangci-lint custom` and this `.custom-gcl.yml` (the version is the `analyzers/vX.Y.Z` tag's):
+
+```yaml
+version: v2.15.0
+plugins:
+  - module: github.com/script-development/go-packages/analyzers
+    import: github.com/script-development/go-packages/analyzers/golangci
+    version: vX.Y.Z
+```
+
+Each rule is then a linter of its name, its settings keyed by its flags' names, a list as a YAML list. A setting the rule refuses, or doesn't know, fails the run:
+
+```yaml
+version: "2"
+linters:
+  enable: [txonly]
+  settings:
+    custom:
+      txonly:
+        type: module
+        settings:
+          package: example.test/app/internal/ledger/writes
+          allow: [example.test/app/internal/vault]
+```
+
 `transactions` and `txonly` hold two invariants. `transactions` says where a transaction may begin. `txonly` says what a write query may run on, only a `*sql.Tx`, and where it may be called from. Code can begin its transaction in the right place and still hand a write query the `*sql.DB`: only `txonly` reports that.
 
 `analyzers/fence` lists what a binary's release build links, with `go list -deps`, and names every package that is neither standard, the app's own, nor from a module the app allows at a version its rule admits. A module that an allowed one pulls in must be allowed too. It lists under the release build's settings, which win over the extra `env` it is given, and which must set `CGO_ENABLED` to `0` or `1` and set `GOWORK`: left unset, those two depend on the machine's C compiler and on a `go.work` above the module. Neither `env`, nor the caller's environment, nor a `go env -w` file may change the build graph: `env` naming `GOFLAGS`, `GOOS`, `GOARCH` or another such variable is refused, and the others are dropped. A `GOPROXY` or `GOPRIVATE` set with `go env -w` is dropped with them, so pass one the build needs in `env`.
@@ -52,7 +77,7 @@ Releases are tags on `main`, `vX.Y.Z` for the root module and `analyzers/vX.Y.Z`
 
 ## The gate
 
-`scripts/gate.sh` runs gofmt, `go vet`, staticcheck, `go test -race`, and the check that `go.mod` requires and replaces nothing. In the analyzers module it runs the same, and checks that `go.mod` requires `golang.org/x/tools` alone and that nothing is imported from outside `golang.org/x/tools`, `x/mod` and `x/sync`. CI runs it on every pull request and every push to `main`.
+`scripts/gate.sh` runs gofmt, `go vet`, staticcheck, `go test -race`, and the check that `go.mod` requires and replaces nothing. In the analyzers module it runs the same, and checks that `go.mod` requires `golang.org/x/tools` and `github.com/golangci/plugin-module-register` alone, that nothing is imported from outside those, `x/mod` and `x/sync`, and that only `analyzers/golangci` links the plugin register. It then builds golangci-lint v2.15.0 with the plugins, and checks that each plugin reports through it exactly the `// want` lines of its rule's testdata, as `containment` does. CI runs it on every pull request and every push to `main`.
 
 `pgwire`'s tests need a Postgres at `PGWIRE_TEST_URL`, as a role that may create roles, started with `pgwire/testdata/pg_hba.conf` as its `hba_file`. Without one they skip, unless `CI` is set: then they fail. CI starts a Postgres 17 for them, and `pgwire/testdata/tlscert` says how to start one with TLS.
 

@@ -6,6 +6,8 @@ cd "$(dirname "$0")/.."
 
 step() { printf '== %s\n' "$1"; }
 
+golangci_lint=v2.15.0
+
 # gofmt reads both modules; the other checks run in each.
 step "gofmt"
 unformatted=$(gofmt -l .)
@@ -36,35 +38,57 @@ fi
 cd analyzers
 
 step "analyzers: go vet"
-go vet ./...
+go vet -tags parity ./...
 
 step "analyzers: staticcheck"
-go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...
+go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 -tags parity ./...
 
 step "analyzers: go test -race"
 go test -race ./...
 
-step "analyzers: go.mod requires golang.org/x/tools alone, and replaces nothing"
+step "analyzers: go.mod requires golang.org/x/tools and github.com/golangci/plugin-module-register alone, and replaces nothing"
 direct=$(go list -m -f '{{if and (not .Main) (not .Indirect)}}{{.Path}}{{end}}' all)
 replaced=$(go list -m -f '{{if .Replace}}{{.Path}}{{end}}' all)
-if [ "$direct" != "golang.org/x/tools" ] || [ -n "$replaced" ]; then
-	echo "analyzers/go.mod must require golang.org/x/tools alone and replace nothing. It requires:"
+if [ "$direct" != $'github.com/golangci/plugin-module-register\ngolang.org/x/tools' ] || [ -n "$replaced" ]; then
+	echo "analyzers/go.mod must require golang.org/x/tools and github.com/golangci/plugin-module-register alone, and replace nothing. It requires:"
 	echo "$direct"
 	[ -z "$replaced" ] || echo "and replaces: $replaced"
 	exit 1
 fi
 
 # An allow-list, so no HTTP framework or any other module enters the rules unreviewed.
-step "analyzers: nothing is imported from outside golang.org/x/tools, x/mod and x/sync"
+step "analyzers: nothing is imported from outside golang.org/x/tools, x/mod, x/sync and github.com/golangci/plugin-module-register"
 listed=$(go list -deps -test -f '{{if not .Standard}}{{with .Module}}{{.Path}}{{end}}{{end}}' ./...)
 modules=$(awk 'NF' <<<"$listed" | sort -u)
 if [ -z "$modules" ]; then
 	echo "go list named no module at all, so this check would judge nothing"
 	exit 1
 fi
-outside=$(grep -vxE 'github\.com/script-development/go-packages/analyzers|golang\.org/x/(tools|mod|sync)' <<<"$modules" || true)
+outside=$(grep -vxE 'github\.com/script-development/go-packages/analyzers|golang\.org/x/(tools|mod|sync)|github\.com/golangci/plugin-module-register' <<<"$modules" || true)
 if [ -n "$outside" ]; then
-	echo "the analyzers import packages from modules outside golang.org/x/tools, x/mod and x/sync:"
+	echo "the analyzers import packages from modules outside golang.org/x/tools, x/mod, x/sync and github.com/golangci/plugin-module-register:"
 	echo "$outside"
 	exit 1
 fi
+
+step "analyzers: only the golangci package links github.com/golangci/plugin-module-register"
+linking=$(go list -f '{{.ImportPath}}{{range .Deps}} {{.}}{{end}}' ./... | awk '/ github\.com\/golangci\/plugin-module-register\/register( |$)/ {print $1}')
+if [ "$linking" != "github.com/script-development/go-packages/analyzers/golangci" ]; then
+	echo "only analyzers/golangci may link github.com/golangci/plugin-module-register, so containment and the rules build without it. It is linked by:"
+	echo "${linking:-no package at all}"
+	exit 1
+fi
+
+step "analyzers: the plugins report through golangci-lint $golangci_lint what containment reports"
+gcl=$(mktemp -d)
+trap 'rm -rf "$gcl"' EXIT
+cat >"$gcl/.custom-gcl.yml" <<EOF
+version: $golangci_lint
+destination: $gcl
+plugins:
+  - module: github.com/script-development/go-packages/analyzers
+    import: github.com/script-development/go-packages/analyzers/golangci
+    path: $PWD
+EOF
+(cd "$gcl" && go run "github.com/golangci/golangci-lint/v2/cmd/golangci-lint@$golangci_lint" custom)
+CUSTOM_GCL="$gcl/custom-gcl" go test -tags parity -count=1 ./golangci
