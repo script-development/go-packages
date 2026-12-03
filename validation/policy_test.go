@@ -11,12 +11,13 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 	"unicode"
 )
 
-// TestPoliciesOnlyAddRefusals runs every recorded row under each policy alone: no row Laravel
-// refused passes, and the rows whose answer changes are the ones the README names for it. For
-// ISODates the README names the rows it leaves as they are.
+// TestPoliciesOnlyAddRefusals runs every recorded row under each policy alone, and AllowDateOnly
+// with ISODates: no row Laravel refused passes, and the rows whose answer changes are the ones the
+// README names for it. For ISODates the README names the rows it leaves as they are.
 func TestPoliciesOnlyAddRefusals(t *testing.T) {
 	readme, err := os.ReadFile("../README.md")
 	if err != nil {
@@ -29,6 +30,7 @@ func TestPoliciesOnlyAddRefusals(t *testing.T) {
 	}{
 		{"MaxBytes", Policy{MaxBytes: 4096}, false},
 		{"ISODates", Policy{ISODates: true}, true},
+		{"AllowDateOnly", Policy{ISODates: true, AllowDateOnly: true}, false},
 		{"PlainText", Policy{PlainText: true}, false},
 		{"KnownFields", Policy{KnownFields: true}, false},
 	} {
@@ -129,6 +131,60 @@ func TestISODates(t *testing.T) {
 		if got != c.want {
 			t.Errorf("%s, %s:\n got  %s\n want %s", c.opened, c.closed, got, c.want)
 		}
+	}
+}
+
+// TestAllowDateOnly holds AllowDateOnly to Laravel's answer where it takes a date-only value, and
+// to ISODates' answer where it refuses one.
+func TestAllowDateOnly(t *testing.T) {
+	laravel, iso, on := Policy{}, Policy{ISODates: true}, Policy{ISODates: true, AllowDateOnly: true}
+	for _, c := range []struct {
+		opened, closed string
+		status         int
+		as             Policy
+	}{
+		{"2026-01-01", "2026-01-02", http.StatusOK, laravel},
+		{"2026-01-01", "2026-01-01", http.StatusUnprocessableEntity, laravel},
+		{"2026-01-01", "2026-01-01T00:00:01Z", http.StatusOK, laravel},
+		{"2026-01-01", "2026-01-01T00:00:00Z", http.StatusUnprocessableEntity, laravel},
+		{"2026-01-01", "2026-01-01T02:00:01+02:00", http.StatusOK, laravel},
+		{"2026-01-01", "2026-01-01T01:59:59+02:00", http.StatusUnprocessableEntity, laravel},
+		{"2026-01-01", "2025-12-31T19:00:01-05:00", http.StatusOK, laravel},
+		{"2026-01-01", "2025-12-31T18:59:59-05:00", http.StatusUnprocessableEntity, laravel},
+		{"2025-12-31T23:59:59Z", "2026-01-01", http.StatusOK, laravel},
+		{"2026-01-01T00:00:00Z", "2026-01-01", http.StatusUnprocessableEntity, laravel},
+		{"2026-03-29", "2026-03-29T01:00:01+01:00", http.StatusOK, laravel},
+		{"2026-03-29", "2026-03-29T00:59:59+01:00", http.StatusUnprocessableEntity, laravel},
+		{"2026-03-29", "2026-03-29T02:00:01+02:00", http.StatusOK, laravel},
+		{"2026-03-29", "2026-03-29T01:59:59+02:00", http.StatusUnprocessableEntity, laravel},
+		{"2026-10-25", "2026-10-25T02:00:01+02:00", http.StatusOK, laravel},
+		{"2026-10-25", "2026-10-25T01:59:59+02:00", http.StatusUnprocessableEntity, laravel},
+		{"2026-10-25", "2026-10-25T01:00:01+01:00", http.StatusOK, laravel},
+		{"2026-10-25", "2026-10-25T00:59:59+01:00", http.StatusUnprocessableEntity, laravel},
+		{"0001-01-01", "9999-12-31", http.StatusOK, laravel},
+		{"2026-01-01 ", " 2026-01-02", http.StatusOK, laravel},
+		{"0000-01-01", "2026-01-02T00:00:00Z", http.StatusUnprocessableEntity, iso},
+		{"2026-02-29", "2026-03-02T00:00:00Z", http.StatusUnprocessableEntity, iso},
+		{"2026-1-1", "2026-01-02T00:00:00Z", http.StatusUnprocessableEntity, iso},
+		{"2026-01-01T", "2026-01-02T00:00:00Z", http.StatusUnprocessableEntity, iso},
+		{"2026-01-01Z", "2026-01-02T00:00:00Z", http.StatusUnprocessableEntity, iso},
+		{"2026-01-01+02:00", "2026-01-02T00:00:00Z", http.StatusUnprocessableEntity, iso},
+		{"2026-01-01T10:00", "2026-01-02T00:00:00Z", http.StatusUnprocessableEntity, iso},
+		{"2026-01-01T10:00:00+0200", "2026-01-02T00:00:00Z", http.StatusUnprocessableEntity, iso},
+		{"@1700000000", "2026-01-02T00:00:00Z", http.StatusUnprocessableEntity, iso},
+	} {
+		body := `{"owner_id":1,"round":1,"round_label":"r","opened_at":"` + c.opened + `","closed_at":"` + c.closed + `"}`
+		row := fixtureRow{Name: c.opened, Path: "/api/rounds", Body: &body}
+		status, got := answer(t, row, on)
+		if _, want := answer(t, row, c.as); status != c.status || got != want {
+			t.Errorf("%s, %s: %d\n got  %s\n want %s", c.opened, c.closed, status, got, want)
+		}
+	}
+
+	in, refusal := MustNew[Round](on).Decode(post(`{"owner_id":1,"round":1,"round_label":"r","opened_at":"2026-03-29","closed_at":"2026-03-30"}`))
+	opened, _ := in.OpenedAt.Get()
+	if refusal != nil || opened.Text() != "2026-03-29" || !opened.Time().Equal(time.Date(2026, 3, 29, 0, 0, 0, 0, time.UTC)) {
+		t.Errorf("%q %v, refusal %+v", opened.Text(), opened.Time(), refusal)
 	}
 }
 

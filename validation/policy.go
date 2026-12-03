@@ -39,9 +39,19 @@ func plain(s string) bool {
 
 var isoDate = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(\.\d{1,9})?(Z|[+-]\d{2}:\d{2})?$`)
 
+var isoDay = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}$`)
+
 // isISODate takes an offset of at most 23:59.
-func isISODate(v value) bool {
-	if v.k != kString || !isoDate.MatchString(v.s) {
+func isISODate(v value, dateOnly bool) bool {
+	if v.k != kString {
+		return false
+	}
+	if dateOnly && isoDay.MatchString(v.s) {
+		t, ok := parseInstant(v.s)
+
+		return ok && checkdate(t.year, t.month, t.day)
+	}
+	if !isoDate.MatchString(v.s) {
 		return false
 	}
 	t, ok := parseInstant(v.s)
