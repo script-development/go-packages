@@ -184,6 +184,7 @@ func TestMustNewRefuses(t *testing.T) {
 		}, "after:a names no field"},
 		{"a malformed tag", func() { mustCompile(`json:"a" rules:"string`) }, "a malformed tag"},
 		{"a tag twice", func() { mustCompile(`json:"a" json:"b" rules:"string"`) }, "the tag json is given twice"},
+		{"AllowDateOnly without ISODates", func() { MustNew[Round](Policy{AllowDateOnly: true}) }, "AllowDateOnly needs ISODates"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			defer func() {

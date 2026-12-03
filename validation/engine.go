@@ -56,6 +56,7 @@ type validator struct {
 	// that only an item key without "." or "*" shows raw in a message.
 	implicit map[string]bool
 	isoDates bool
+	dateOnly bool
 	// grown counts what placeholders in the request's own keys added to messages, and
 	// exhausted is set once it passes maxGrowth.
 	grown     int
@@ -245,7 +246,7 @@ func (v *validator) check(a *attribute, r rule, val value) bool {
 		return size.cmp(limit) <= 0
 	case "date":
 		if v.isoDates {
-			return isISODate(val)
+			return isISODate(val, v.dateOnly)
 		}
 
 		return isDate(val)

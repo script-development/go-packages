@@ -30,6 +30,7 @@
 package validation
 
 import (
+	"errors"
 	"io"
 	"math"
 	"net/http"
@@ -105,7 +106,7 @@ func (d Date) Time() time.Time {
 }
 
 // Policy chooses stricter behaviour for one Input. The zero Policy answers as Laravel does, and
-// each setting only adds refusals: what Laravel refuses stays refused.
+// each Policy only adds refusals to Laravel's: what Laravel refuses stays refused.
 type Policy struct {
 	// MaxBytes, when above 0, answers a body longer than it with Laravel's 413 for post_max_size,
 	// by its Content-Length and by the bytes read, before anything is parsed.
@@ -113,6 +114,9 @@ type Policy struct {
 	// ISODates takes a date only as YYYY-MM-DD[T ]hh:mm:ss[.f{1,9}][Z|±hh:mm], a real date and
 	// time, in UTC without an offset; anything else gets the date rule's message.
 	ISODates bool
+	// AllowDateOnly, with ISODates, also takes a real date YYYY-MM-DD, as midnight UTC. MustNew
+	// panics on it without ISODates.
+	AllowDateOnly bool
 	// PlainText refuses, in every field with the string rule, any character of Unicode's
 	// categories C, Zl and Zp, with not_regex's message.
 	PlainText bool
@@ -131,6 +135,9 @@ type Decoder[T any] struct {
 // value names, or a Go type the rules don't fix. Call it at init, so a bad tag stops the program
 // before it serves.
 func MustNew[T any](p Policy) *Decoder[T] {
+	if p.AllowDateOnly && !p.ISODates {
+		panic(errors.New("validation: AllowDateOnly needs ISODates"))
+	}
 	s, err := compile(reflect.TypeFor[T]())
 	if err != nil {
 		panic(err)
@@ -218,6 +225,7 @@ func (d *Decoder[T]) validate(r *http.Request) (*array, *Refusal) {
 	}
 	v := newValidator(data, rules)
 	v.isoDates = d.policy.ISODates
+	v.dateOnly = d.policy.AllowDateOnly
 	if !v.passes() {
 		if v.exhausted {
 			return nil, serverError
