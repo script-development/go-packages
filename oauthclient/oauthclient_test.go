@@ -8,6 +8,8 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/http/httptrace"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -247,6 +249,122 @@ func TestStillGrants(t *testing.T) {
 		}
 		if len(Fingerprint(token)) != 8 {
 			t.Errorf("the fingerprint is %q", Fingerprint(token))
+		}
+	})
+}
+
+func TestSentOnce(t *testing.T) {
+	dropping := func(t *testing.T, hop bool) (*Client, *seen) {
+		t.Helper()
+		c, s, _ := serverAnswering(t, func(w http.ResponseWriter, r *http.Request) {
+			if hop && r.URL.Path == "/api/user" {
+				http.Redirect(w, r, "/hop", http.StatusFound)
+
+				return
+			}
+			if r.Header.Get("Authorization") == "Bearer drop" {
+				conn, _, _ := w.(http.Hijacker).Hijack()
+				_ = conn.Close()
+
+				return
+			}
+			_, _ = io.WriteString(w, userBody)
+		})
+
+		return c, s
+	}
+	sent := func(s *seen) []string {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		var paths []string
+		for _, r := range s.calls {
+			paths = append(paths, r.URL.Path)
+		}
+
+		return paths
+	}
+	traced := func() (context.Context, func() []bool) {
+		var mu sync.Mutex
+		var reused []bool
+		ctx := httptrace.WithClientTrace(context.Background(), &httptrace.ClientTrace{GotConn: func(i httptrace.GotConnInfo) {
+			mu.Lock()
+			defer mu.Unlock()
+			reused = append(reused, i.Reused)
+		}})
+
+		return ctx, func() []bool {
+			mu.Lock()
+			defer mu.Unlock()
+
+			return reused
+		}
+	}
+	sentOnce := func(t *testing.T, call func(*Client) func(context.Context, string) string, answered, dropped string) {
+		t.Helper()
+		c, s := dropping(t, false)
+		ask := call(c)
+		for i, wantReused := range []bool{false, true} {
+			ctx, reused := traced()
+			if got := ask(ctx, token); got != answered || len(reused()) != 1 || reused()[0] != wantReused {
+				t.Fatalf("answered call %d gave %q on connections reused %v", i+1, got, reused())
+			}
+		}
+
+		ctx, reused := traced()
+		got := ask(ctx, "drop")
+		if got != dropped || len(sent(s)) != 3 || len(reused()) != 1 || !reused()[0] {
+			t.Errorf("a drop on the reused connection gave %q after GETs %v, on connections reused %v", got, sent(s), reused())
+		}
+	}
+
+	t.Run("should send StillGrants' check once when a reused connection closes unanswered, and let the user through", func(t *testing.T) {
+		sentOnce(t, func(c *Client) func(context.Context, string) string {
+			return func(ctx context.Context, access string) string { return strconv.FormatBool(c.StillGrants(ctx, access)) }
+		}, "true", "true")
+	})
+
+	t.Run("should send the guard's check once when a reused connection closes unanswered, and answer 503", func(t *testing.T) {
+		sentOnce(t, func(c *Client) func(context.Context, string) string {
+			g, err := c.Guard(GuardOptions{SessionCookie: "app_session"})
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			return func(ctx context.Context, bearer string) string {
+				w := through(g, bearerRequest(bearer).WithContext(ctx))
+
+				return strconv.Itoa(w.Code) + " " + w.Body.String()
+			}
+		}, "200 bearer 42", `503 {"message":"Service Unavailable"}`)
+	})
+
+	t.Run("should fetch the user once when a reused connection closes unanswered, and fail", func(t *testing.T) {
+		sentOnce(t, func(c *Client) func(context.Context, string) string {
+			return func(ctx context.Context, access string) string {
+				user, err := c.FetchUser(ctx, access)
+				if err != nil {
+					return "error"
+				}
+
+				return user.OAuthID
+			}
+		}, "42", "error")
+	})
+
+	t.Run("should send a redirect's hop once when its reused connection closes unanswered", func(t *testing.T) {
+		c, s := dropping(t, true)
+		c.StillGrants(context.Background(), token)
+
+		ctx, reused := traced()
+		granted := c.StillGrants(ctx, "drop")
+		if paths := sent(s); !granted || len(paths) != 4 || paths[3] != "/hop" || len(reused()) != 2 || !reused()[1] {
+			t.Errorf("a drop on the hop gave GETs %v, on connections reused %v", paths, reused())
+		}
+	})
+
+	t.Run("should leave the code exchange to net/http's own retries", func(t *testing.T) {
+		if c := New(Options{}); c.signIn.Transport != nil {
+			t.Errorf("the exchange's client goes through %T", c.signIn.Transport)
 		}
 	})
 }
