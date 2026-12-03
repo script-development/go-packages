@@ -46,6 +46,7 @@ type Client struct {
 	redirectURI  string
 	logger       *slog.Logger
 	signIn       *http.Client
+	user         *http.Client
 	check        *http.Client
 }
 
@@ -69,8 +70,21 @@ func New(o Options) *Client {
 		redirectURI:  o.RedirectURI,
 		logger:       logger,
 		signIn:       &http.Client{Timeout: signIn, CheckRedirect: limitRedirects},
-		check:        &http.Client{Timeout: check, CheckRedirect: limitRedirects},
+		user:         &http.Client{Timeout: signIn, CheckRedirect: limitRedirects, Transport: sendOnce{}},
+		check:        &http.Client{Timeout: check, CheckRedirect: limitRedirects, Transport: sendOnce{}},
 	}
+}
+
+// sendOnce gives each request an empty body without GetBody, which net/http's Transport never sends
+// twice: a request the server read and then closed the connection on unanswered is not resent on a
+// new one. Over HTTP/1.1 the request on the wire is unchanged.
+type sendOnce struct{}
+
+func (sendOnce) RoundTrip(req *http.Request) (*http.Response, error) {
+	once := req.Clone(req.Context())
+	once.Body = io.NopCloser(strings.NewReader(""))
+
+	return http.DefaultTransport.RoundTrip(once)
 }
 
 // net/http itself drops Authorization when a redirect leaves the host, as Guzzle does.
@@ -114,7 +128,7 @@ func (c *Client) Exchange(ctx context.Context, code string) (Tokens, error) {
 	}
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 
-	answer, err := c.fetch(req)
+	answer, err := fetch(c.signIn, req)
 	if err != nil {
 		return Tokens{}, fmt.Errorf("oauthclient: exchanging the code: %w", err)
 	}
@@ -142,7 +156,7 @@ func (c *Client) FetchUser(ctx context.Context, access string) (User, error) {
 	}
 	req.Header.Set("Authorization", "Bearer "+access)
 
-	answer, err := c.fetch(req)
+	answer, err := fetch(c.user, req)
 	if err != nil {
 		return User{}, fmt.Errorf("oauthclient: fetching the user: %w", err)
 	}
@@ -167,8 +181,8 @@ func userFrom(answer map[string]any) (User, bool) {
 	return User{OAuthID: id, Name: name, Email: email}, true
 }
 
-func (c *Client) fetch(req *http.Request) (map[string]any, error) {
-	res, err := c.signIn.Do(req)
+func fetch(client *http.Client, req *http.Request) (map[string]any, error) {
+	res, err := client.Do(req)
 	if err != nil {
 		return nil, err
 	}

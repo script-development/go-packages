@@ -146,6 +146,8 @@ The guard asks the server's `/api/user` with the token, follows no redirect, and
 
 A 200 is cached for `TTL`, at most 60 s, counted from when the question was sent. A hit never extends it, and no failure is cached. The cache is keyed by the token's full SHA-256 and holds at most `MaxEntries` (10 000 when zero or less) tokens; one it can't hold is asked about each time. A token revoked within the TTL can be served from the cache until its entry expires. The log names a token only by its `Fingerprint`.
 
+`StillGrants`, `FetchUser` and the guard send each GET to the authorization server once. A connection that closes before the answer, even an idle one the server shut just as it was reused, ends that call like any other failure: `StillGrants` lets the user through, the guard answers 503, and `FetchUser` fails.
+
 ## spa
 
 `spa` serves a Vite build as Laravel serves one. `New` reads Vite's manifest once, and fails if it is missing or unreadable, if an entry isn't in it, or if a file it names isn't in the build. The shell template gets the entries' tags as `.Tags`: each entry's stylesheets and those of the chunks it imports, the entry itself, then a `modulepreload` for each chunk it imports, as Vite's backend integration guide lists them. Their URLs come from the manifest and `Base` alone.

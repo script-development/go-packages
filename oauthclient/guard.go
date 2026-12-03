@@ -74,7 +74,7 @@ func (c *Client) Guard(o GuardOptions) (*Guard, error) {
 	return &Guard{
 		sessionCookie: o.SessionCookie,
 		client:        c,
-		http: &http.Client{Timeout: timeout, CheckRedirect: func(*http.Request, []*http.Request) error {
+		http: &http.Client{Timeout: timeout, Transport: sendOnce{}, CheckRedirect: func(*http.Request, []*http.Request) error {
 			return http.ErrUseLastResponse
 		}},
 		ttl:        ttl,
