@@ -1,0 +1,13 @@
+[
+    ["contact.required", "We need a contact."],
+    ["contact", ":Attribute holds no contact we can use."],
+    ["max", ":Attribute takes :max at most."],
+    ["date", ":Attribute won't do."],
+    ["items.*.label", "Label :position is wrong."],
+    ["count.min", "Count from :min."],
+    ["kind.in", ":input is not one of :values."],
+    ["code.*", "Code by pattern."],
+    ["code.max", "Code by key."],
+    ["note", ""],
+    ["memo", "0"]
+]

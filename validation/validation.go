@@ -132,6 +132,11 @@ type Policy struct {
 // stays the one that app's Laravel gives; the zero Options is the skeleton's.
 type Options struct {
 	Catalog Catalog
+	// Messages are a FormRequest's messages(), in its order. A rule's message is looked up as
+	// "<attribute>.<rule>", then "<rule>", then "<attribute>": for each, the first key in order that
+	// equals it or whose each "*" matches one segment. A message found here comes before the
+	// Catalog's.
+	Messages []Line
 }
 
 // Decoder reads requests into T. MustNew builds one; it is safe for concurrent use.
@@ -146,7 +151,7 @@ type Decoder[T any] struct {
 // before it serves.
 func MustNew[T any](p Policy) *Decoder[T] { return MustNewWith[T](p, Options{}) }
 
-// MustNewWith is MustNew with Options, and panics also on a Catalog it can't hold.
+// MustNewWith is MustNew with Options, and panics also on a Catalog or Messages it can't hold.
 func MustNewWith[T any](p Policy, o Options) *Decoder[T] {
 	if p.AllowDateOnly && !p.ISODates {
 		panic(errors.New("validation: AllowDateOnly needs ISODates"))
@@ -157,6 +162,9 @@ func MustNewWith[T any](p Policy, o Options) *Decoder[T] {
 	}
 	c, err := compileCatalog(o.Catalog)
 	if err != nil {
+		panic(err)
+	}
+	if c.messages, err = compileMessages(o.Messages); err != nil {
 		panic(err)
 	}
 

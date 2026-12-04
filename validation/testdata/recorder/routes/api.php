@@ -13,6 +13,7 @@ Route::post('/crates/{crate}', fn (CrateRequest $request) => response()->json(['
 Route::post('/rounds', fn (RoundRequest $request) => response()->json(['valid' => $request->validated()]));
 Route::post('/flags', fn (FlagRequest $request) => response()->json(['valid' => $request->validated()]));
 Route::post('/accounts', fn (AccountRequest $request) => response()->json(['valid' => $request->validated()]));
+Route::post('/remarks', fn (Requests\RemarkRequest $request) => response()->json(['valid' => $request->validated()]));
 
 Route::post('/plain/entries', fn (Requests\PlainEntryRequest $request) => response()->json(['valid' => $request->validated()]));
 Route::post('/plain/rounds', fn (Requests\PlainRoundRequest $request) => response()->json(['valid' => $request->validated()]));
@@ -25,4 +26,5 @@ Route::prefix('de')->middleware(App\Http\Middleware\German::class)->group(functi
     Route::post('/parcels', fn (Requests\ParcelRequest $request) => response()->json(['valid' => $request->validated()]));
     Route::post('/plain/parcels', fn (Requests\PlainParcelRequest $request) => response()->json(['valid' => $request->validated()]));
     Route::post('/known/parcels', fn (Requests\KnownParcelRequest $request) => response()->json(['valid' => $request->validated()]));
+    Route::post('/remarks', fn (Requests\RemarkRequest $request) => response()->json(['valid' => $request->validated()]));
 });

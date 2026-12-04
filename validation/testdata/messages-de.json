@@ -1,0 +1,48 @@
+{
+    "rows": [
+        {
+            "name": "before the custom line",
+            "path": "/api/de/remarks",
+            "body": "{\"contact\":\"ann\",\"title\":\"abc\",\"items\":[{}]}",
+            "status": 422,
+            "response": "{\"message\":\"Label 1 is wrong.\",\"errors\":{\"items.0.label\":[\"Label 1 is wrong.\"]}}"
+        },
+        {
+            "name": "custom line",
+            "path": "/api/de/remarks",
+            "body": "{\"contact\":\"ann\"}",
+            "status": 422,
+            "response": "{\"message\":\"Ohne Titel geht es nicht.\",\"errors\":{\"title\":[\"Ohne Titel geht es nicht.\"]}}"
+        },
+        {
+            "name": "catalog name",
+            "path": "/api/de/remarks",
+            "body": "{\"contact\":\"ann\",\"title\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}",
+            "status": 422,
+            "response": "{\"message\":\"Titel takes 40 at most.\",\"errors\":{\"title\":[\"Titel takes 40 at most.\"]}}"
+        },
+        {
+            "name": "catalog line",
+            "path": "/api/de/remarks",
+            "body": "{\"contact\":\"ann\",\"title\":\"ab\"}",
+            "status": 422,
+            "response": "{\"message\":\"Titel braucht mindestens 3 Zeichen.\",\"errors\":{\"title\":[\"Titel braucht mindestens 3 Zeichen.\"]}}"
+        },
+        {
+            "name": "summary",
+            "path": "/api/de/remarks",
+            "body": "{}",
+            "status": 422,
+            "response": "{\"message\":\"We need a contact. (und 1 weiterer Fehler)\",\"errors\":{\"contact\":[\"We need a contact.\"],\"title\":[\"Ohne Titel geht es nicht.\"]}}"
+        }
+    ],
+    "recorded_with": {
+        "laravel/framework": "v13.44.1",
+        "nesbot/carbon": "3.15.1",
+        "brick/math": "1.0.0",
+        "symfony/http-foundation": "v8.2.0",
+        "php": "8.5.12",
+        "pcre2": "10.42",
+        "post_max_size": "0"
+    }
+}
