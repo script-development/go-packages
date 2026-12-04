@@ -6,10 +6,13 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"net/http"
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	"github.com/script-development/go-packages/sqldialect"
 )
 
 const maxUserAgent = 500
@@ -31,6 +34,8 @@ type Options struct {
 	// text/plain 500, and is given the error. Its w carries the headers set before it was called,
 	// with every Set-Cookie and Content-Length removed when the save failed.
 	Fail func(w http.ResponseWriter, r *http.Request, err error)
+	// Dialect is the database's. Unset, it is Postgres.
+	Dialect sqldialect.Dialect
 }
 
 // Manager is safe for concurrent use: nothing in it changes after New.
@@ -44,6 +49,7 @@ type Manager struct {
 	secure     func(*http.Request) bool
 	now        func() time.Time
 	fail       func(w http.ResponseWriter, r *http.Request, err error)
+	sql        statements
 }
 
 func New(opts Options) (*Manager, error) {
@@ -61,8 +67,15 @@ func New(opts Options) (*Manager, error) {
 	if now == nil {
 		now = time.Now
 	}
+	dialect := opts.Dialect
+	if dialect == "" {
+		dialect = sqldialect.Postgres
+	}
+	if dialect != sqldialect.Postgres && dialect != sqldialect.MySQL {
+		return nil, fmt.Errorf("session: the dialect %q is unknown", opts.Dialect)
+	}
 
-	return &Manager{db: opts.DB, sealer: s, cookieName: opts.CookieName, domain: opts.Domain, lifetime: opts.Lifetime, clientIP: opts.ClientIP, secure: opts.Secure, now: now, fail: opts.Fail}, nil
+	return &Manager{db: opts.DB, sealer: s, cookieName: opts.CookieName, domain: opts.Domain, lifetime: opts.Lifetime, clientIP: opts.ClientIP, secure: opts.Secure, now: now, fail: opts.Fail, sql: statementsIn(dialect)}, nil
 }
 
 // cut is the oldest last_activity a live session may have. The read and the prune share it, so a
