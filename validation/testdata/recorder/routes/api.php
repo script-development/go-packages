@@ -6,6 +6,7 @@ use App\Http\Requests\CrateRequest;
 use App\Http\Requests\EntryRequest;
 use App\Http\Requests\FlagRequest;
 use App\Http\Requests\RoundRequest;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/entries', fn (EntryRequest $request) => response()->json(['valid' => $request->validated()]));
@@ -51,4 +52,10 @@ Route::post('/hex/entries', function (EntryRequest $request) {
     });
 
     return response()->json(['valid' => $valid]);
+});
+
+Route::match(['get', 'post', 'put'], '/input/{name}', function (Request $request, string $name) {
+    $input = $request->input($name);
+
+    return response()->json(['type' => get_debug_type($input), 'hex' => is_array($input) ? null : bin2hex((string) $input)]);
 });

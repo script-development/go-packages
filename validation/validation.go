@@ -243,42 +243,9 @@ var (
 // ValidatePathEncoding refuses it, the JSON body read as Request::json() reads it, the middleware
 // run, the route parameters merged, and the rules judged. It returns what validated() would.
 func (d *Decoder[T]) validate(r *http.Request) (*array, *Refusal) {
-	if !utf8.ValidString(r.URL.Path) {
-		return nil, malformedURL
-	}
-	max := d.policy.MaxBytes
-	if max > 0 && r.ContentLength > max {
-		return nil, postTooLarge
-	}
-	var body []byte
-	if r.Body != nil {
-		var err error
-		reader := io.Reader(r.Body)
-		if max > 0 && max < math.MaxInt64 {
-			reader = io.LimitReader(r.Body, max+1)
-		}
-		if body, err = io.ReadAll(reader); err != nil {
-			return nil, unreadable
-		}
-		if max > 0 && int64(len(body)) > max {
-			return nil, postTooLarge
-		}
-	}
-	data := newArray()
-	var files *array
-	if ct := r.Header.Get("Content-Type"); strings.Contains(ct, "/json") || strings.Contains(ct, "+json") {
-		data = input(body)
-	} else if d.forms {
-		if post, uploads, ok := formInput(r, body); ok {
-			data, files = post, uploads
-		}
-	}
-	var query *array
-	if d.query {
-		query = queryVars(r.URL.RawQuery)
-	}
-	if middleware(query, data, d.keep) {
-		return nil, keysTooLarge
+	data, query, files, _, refusal := d.inputs(r)
+	if refusal != nil {
+		return nil, refusal
 	}
 	for _, name := range d.schema.params {
 		data.set(phpKey(name), value{k: kString, s: r.PathValue(name)})
@@ -309,6 +276,47 @@ func (d *Decoder[T]) validate(r *http.Request) (*array, *Refusal) {
 	}
 
 	return v.validated(), nil
+}
+
+// inputs is validate up to the route parameters: the input and query as the global middleware
+// leaves them, the files, and what was read of r.Body.
+func (d *Decoder[T]) inputs(r *http.Request) (data, query, files *array, body []byte, refusal *Refusal) {
+	if !utf8.ValidString(r.URL.Path) {
+		return nil, nil, nil, nil, malformedURL
+	}
+	max := d.policy.MaxBytes
+	if max > 0 && r.ContentLength > max {
+		return nil, nil, nil, nil, postTooLarge
+	}
+	if r.Body != nil {
+		var err error
+		reader := io.Reader(r.Body)
+		if max > 0 && max < math.MaxInt64 {
+			reader = io.LimitReader(r.Body, max+1)
+		}
+		if body, err = io.ReadAll(reader); err != nil {
+			return nil, nil, nil, body, unreadable
+		}
+		if max > 0 && int64(len(body)) > max {
+			return nil, nil, nil, body, postTooLarge
+		}
+	}
+	data = newArray()
+	if ct := r.Header.Get("Content-Type"); strings.Contains(ct, "/json") || strings.Contains(ct, "+json") {
+		data = input(body)
+	} else if d.forms {
+		if post, uploads, ok := formInput(r, body); ok {
+			data, files = post, uploads
+		}
+	}
+	if d.query {
+		query = queryVars(r.URL.RawQuery)
+	}
+	if middleware(query, data, d.keep) {
+		return nil, nil, nil, body, keysTooLarge
+	}
+
+	return data, query, files, body, nil
 }
 
 func unprocessable(errors *array, c *catalog) *Refusal {
