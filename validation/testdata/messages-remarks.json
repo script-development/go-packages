@@ -9,5 +9,6 @@
     ["code.*", "Code by pattern."],
     ["code.max", "Code by key."],
     ["note", ""],
-    ["memo", "0"]
+    ["memo", "0"],
+    ["email", ":Attribute won't reach us."]
 ]

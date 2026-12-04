@@ -273,6 +273,8 @@ func kindOf(rules []rule, elem reflect.Type) (fieldKind, error) {
 			if onlyText(r.params) {
 				kinds[kindString] = true
 			}
+		case "email":
+			kinds[kindString] = true
 		case "date":
 			kinds[kindDate], hasDate = true, true
 		case "array":
@@ -317,7 +319,7 @@ func onlyText(values []string) bool {
 // params is how many parameters each rule takes, where -1 is one or more and 2 is none or one.
 var params = map[string]int{
 	"required": 0, "sometimes": 0, "nullable": 0, "string": 0, "integer": 0, "numeric": 0,
-	"array": 0, "date": 0, "in": -1, "min": 1, "max": 1, "after": 1, "boolean": 0, "confirmed": 2,
+	"array": 0, "date": 0, "in": -1, "min": 1, "max": 1, "after": 1, "boolean": 0, "confirmed": 2, "email": 2,
 	"bail": 0,
 }
 
@@ -343,6 +345,9 @@ func parseRules(text string) ([]rule, error) {
 		case want == 0 && hasArgs, want == 1 && len(r.params) != 1, want == -1 && !hasArgs,
 			want == 2 && hasArgs && len(r.params) != 1:
 			return nil, fmt.Errorf("rule %q has the wrong parameters", part)
+		}
+		if name == "email" && hasArgs && args != "rfc" {
+			return nil, fmt.Errorf("rule %q isn't carried: only email and email:rfc are", part)
 		}
 		if name == "min" || name == "max" {
 			if _, ok := parseDecimal(r.params[0]); !ok {

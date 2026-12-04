@@ -20,6 +20,8 @@ class RemarkRequest extends FormRequest
             'code' => ['sometimes', 'string', 'max:3'],
             'note' => ['sometimes', 'string'],
             'memo' => ['sometimes', 'string'],
+            'email' => ['sometimes', 'email', 'min:20'],
+            'cc' => ['sometimes', 'email'],
         ];
     }
 

@@ -87,6 +87,7 @@ func answerForm(t *testing.T, method, path, contentType string, body []byte, o O
 	route("POST /api/plain/entries", MustNewWith[Entry](Policy{PlainText: true}, o).validate, false)
 	route("POST /api/hex/entries", entries, true)
 	route("POST /api/notes", MustNewWith[Note](Policy{}, o).validate, false)
+	route("POST /api/emails", MustNewWith[EmailAddress](Policy{}, o).validate, false)
 	route("POST /api/crates/{crate}", MustNewWith[Crate](Policy{}, o).validate, false)
 	route("POST /api/never-trim", MustNewWith[NeverTrimAccount](Policy{}, o).validate, false)
 	route("POST /api/de/parcels", MustNewWith[Parcel](Policy{}, Options{Catalog: loadCatalog(t), Forms: o.Forms}).validate, false)
