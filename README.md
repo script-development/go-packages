@@ -187,6 +187,7 @@ Where it answers differently from Laravel:
 - A repeated header is joined with `, `, as PHP sees it behind a FastCGI proxy, so `Sec-Fetch-Site: same-origin` given twice doesn't pass. This is inferred, not recorded: the recorder's kernel takes each header once.
 - `X-XSRF-TOKEN` passes only as the cookie's value, byte for byte. Laravel's decryption skips characters outside base64's alphabet, so it passes a right value with others around it (`NBSP-padded X-XSRF-TOKEN`).
 - A urlencoded body past 10 MiB, Go's bound for a form, isn't read for `_token`.
+- A multipart body past 32 MiB, Go's memory bound for a multipart form, isn't read for `_token`: a larger upload sends `X-CSRF-TOKEN`.
 - `_token` given as an array, as `_token[]`, refuses the request even when a plain `_token` comes after it, where PHP keeps whichever came last.
 
 ## schedule

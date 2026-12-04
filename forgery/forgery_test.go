@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"mime"
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
@@ -79,6 +80,9 @@ func newApp(t *testing.T) *app {
 	})))
 	mux.Handle("POST /echo", checked(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		_, _ = io.WriteString(w, r.FormValue("name"))
+	})))
+	mux.Handle("POST /body", checked(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = io.Copy(w, r.Body)
 	})))
 	a := &app{t: t, m: m, handler: mux, server: httptest.NewServer(mux)}
 	t.Cleanup(a.server.Close)
@@ -582,6 +586,127 @@ func TestForm(t *testing.T) {
 			t.Errorf("an unclosed bracket: answered %d", res.StatusCode)
 		}
 	})
+}
+
+// multipartBound is Go's memory bound for a multipart form, past which Check reads no _token from
+// the body.
+const multipartBound = 32 << 20
+
+// multipartBody is a form of size bytes: _token, then a file part that fills it.
+func multipartBody(t *testing.T, token string, size int) (body, contentType string) {
+	t.Helper()
+	var b bytes.Buffer
+	mw := multipart.NewWriter(&b)
+	_ = mw.WriteField("_token", token)
+	fw, err := mw.CreateFormFile("upload", "upload.bin")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, _ = fw.Write(bytes.Repeat([]byte("a"), size-b.Len()-len("\r\n--"+mw.Boundary()+"--\r\n")))
+	_ = mw.Close()
+	if b.Len() != size {
+		t.Fatalf("built %d bytes, not %d", b.Len(), size)
+	}
+
+	return b.String(), mw.FormDataContentType()
+}
+
+func TestMultipart(t *testing.T) {
+	t.Setenv("TMPDIR", t.TempDir())
+	a := newApp(t)
+
+	t.Run("should leave the multipart body to the handler", func(t *testing.T) {
+		for _, size := range []int{1 << 10, multipartBound} {
+			v := a.visit()
+			body, contentType := multipartBody(t, v.token, size)
+			header := http.Header{"Content-Type": {contentType}, "Cookie": {sessionCookie(v)}}
+			if res := a.post("/body", header, body); res.StatusCode != 200 || res.body != body {
+				t.Errorf("%d bytes: answered %d with %d bytes", size, res.StatusCode, len(res.body))
+			}
+		}
+	})
+
+	t.Run("should read no _token from a multipart body past the bound", func(t *testing.T) {
+		v := a.visit()
+		body, contentType := multipartBody(t, v.token, multipartBound+1)
+		header := http.Header{"Content-Type": {contentType}, "Cookie": {sessionCookie(v)}}
+		if res := a.post("/body", header, body); res.StatusCode != 419 {
+			t.Errorf("the form's token: answered %d", res.StatusCode)
+		}
+		header.Set("X-CSRF-TOKEN", v.token)
+		if res := a.post("/body", header, body); res.StatusCode != 200 || res.body != body {
+			t.Errorf("X-CSRF-TOKEN: answered %d with %d bytes", res.StatusCode, len(res.body))
+		}
+	})
+
+	t.Run("should stop reading a multipart body at the bound", func(t *testing.T) {
+		v := a.visit()
+		head, contentType := multipartBody(t, v.token, 1<<10)
+		head = head[:strings.LastIndex(head, "\r\n--")]
+		read := &counting{r: io.MultiReader(strings.NewReader(head), io.LimitReader(endless{}, 2*multipartBound))}
+		var before int
+		var got []byte
+		h := a.m.Around(forgery.Check(a.m, http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+			before = read.n
+			got, _ = io.ReadAll(io.LimitReader(r.Body, multipartBound+2))
+		})))
+		req := httptest.NewRequest(http.MethodPost, "/write", read)
+		req.Header = http.Header{"Content-Type": {contentType}, "Cookie": {sessionCookie(v)}}
+		req.Header.Set("X-CSRF-TOKEN", v.token)
+		h.ServeHTTP(httptest.NewRecorder(), req)
+		want := head + strings.Repeat("a", multipartBound+2-len(head))
+		if before != multipartBound+1 || string(got) != want {
+			t.Errorf("read %d bytes before the handler, which got %d bytes", before, len(got))
+		}
+	})
+
+	t.Run("should write no part of a multipart body to disk", func(t *testing.T) {
+		dir := t.TempDir()
+		t.Setenv("TMPDIR", dir)
+		files := func() []os.DirEntry {
+			entries, err := os.ReadDir(dir)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			return entries
+		}
+		v := a.visit()
+		past, contentType := multipartBody(t, v.token, multipartBound+1<<20)
+		_, params, _ := mime.ParseMediaType(contentType)
+		form, err := multipart.NewReader(strings.NewReader(past), params["boundary"]).ReadForm(1 << 10)
+		if err != nil || len(files()) == 0 {
+			t.Fatalf("a form read the way that spills to disk wrote nothing to %s: %v", dir, err)
+		}
+		_ = form.RemoveAll()
+		if left := files(); len(left) != 0 {
+			t.Fatalf("%d files left", len(left))
+		}
+		under, underType := multipartBody(t, v.token, multipartBound)
+		header := http.Header{"Content-Type": {underType}, "Cookie": {sessionCookie(v)}}
+		if res := a.post("/write", header, under); res.StatusCode != 200 {
+			t.Errorf("at the bound: answered %d", res.StatusCode)
+		}
+		header = http.Header{"Content-Type": {contentType}, "Cookie": {sessionCookie(v)}, "X-CSRF-TOKEN": {v.token}}
+		if res := a.post("/write", header, past); res.StatusCode != 200 {
+			t.Errorf("past the bound: answered %d", res.StatusCode)
+		}
+		if left := files(); len(left) != 0 {
+			t.Errorf("%d files left in %s, the first %s", len(left), dir, left[0].Name())
+		}
+	})
+}
+
+type counting struct {
+	r io.Reader
+	n int
+}
+
+func (c *counting) Read(p []byte) (int, error) {
+	n, err := c.r.Read(p)
+	c.n += n
+
+	return n, err
 }
 
 type endless struct{}
