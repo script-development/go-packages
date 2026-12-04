@@ -140,6 +140,9 @@ type Options struct {
 	// Forms also reads an application/x-www-form-urlencoded or multipart/form-data body, as PHP
 	// parses it into $_POST and $_FILES and Laravel merges the files into the input.
 	Forms bool
+	// Query also reads the query string, as PHP parses it into $_GET, under the body: Laravel's
+	// input() keeps each top-level key the body holds, even as null, and fills only the rest.
+	Query bool
 }
 
 // Decoder reads requests into T. MustNew builds one; it is safe for concurrent use.
@@ -148,6 +151,7 @@ type Decoder[T any] struct {
 	policy  Policy
 	catalog *catalog
 	forms   bool
+	query   bool
 }
 
 // MustNew reads T's tags and panics on one it can't hold: an unknown rule, a rule set no selector
@@ -172,7 +176,7 @@ func MustNewWith[T any](p Policy, o Options) *Decoder[T] {
 		panic(err)
 	}
 
-	return &Decoder[T]{schema: s, policy: p, catalog: c, forms: o.Forms}
+	return &Decoder[T]{schema: s, policy: p, catalog: c, forms: o.Forms, query: o.Query}
 }
 
 // Refusal is the answer to a request that doesn't pass.
@@ -249,11 +253,18 @@ func (d *Decoder[T]) validate(r *http.Request) (*array, *Refusal) {
 			data, files = post, uploads
 		}
 	}
-	if middleware(data) {
+	var query *array
+	if d.query {
+		query = queryVars(r.URL.RawQuery)
+	}
+	if middleware(query, data) {
 		return nil, keysTooLarge
 	}
 	for _, name := range d.schema.params {
 		data.set(phpKey(name), value{k: kString, s: r.PathValue(name)})
+	}
+	if query != nil {
+		join(data, query)
 	}
 	if files != nil {
 		mergeFiles(data, files)
