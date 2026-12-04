@@ -187,6 +187,105 @@ func TestTimestampsAreWholeUTCSeconds(t *testing.T) {
 	}
 }
 
+var timestampsBeyondTime = []string{
+	"infinity",
+	"-infinity",
+	"10000-01-01 00:00:00",
+	"294276-12-31 23:59:59",
+	"10400-02-29 12:00:00.25",
+	"0001-01-01 00:00:00 BC",
+	"0001-01-01 00:00:00.5 BC",
+	"4714-11-24 00:00:00 BC",
+}
+
+func TestTimestampsATimeCantHoldComeAsText(t *testing.T) {
+	db := openDB(t)
+	ctx := context.Background()
+	ordinary := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
+	for _, odd := range timestampsBeyondTime {
+		t.Run(odd, func(t *testing.T) {
+			query := fmt.Sprintf("SELECT 'x' AS a, '%s'::timestamp AS b, '2026-01-02 03:04:05'::timestamp AS c", odd)
+
+			rows, err := db.QueryContext(ctx, query)
+			if err != nil {
+				t.Fatal(err)
+			}
+			n := 0
+			for rows.Next() {
+				n++
+			}
+			if err := rows.Err(); err != nil || n != 1 {
+				t.Fatalf("read %d rows unscanned, %v", n, err)
+			}
+
+			var a string
+			var discard any
+			var c time.Time
+			if err := db.QueryRowContext(ctx, query).Scan(&a, &discard, &c); err != nil {
+				t.Fatal(err)
+			}
+			if !reflect.DeepEqual(discard, []byte(odd)) || !c.Equal(ordinary) {
+				t.Fatalf("read %#v and %v, want the text and %v", discard, c, ordinary)
+			}
+
+			var text string
+			if err := db.QueryRowContext(ctx, query).Scan(&a, &text, &c); err != nil || text != odd {
+				t.Fatalf("read %q, %v", text, err)
+			}
+
+			sentinel := time.Date(2000, 1, 1, 0, 0, 0, 0, time.UTC)
+			b := sentinel
+			if err := db.QueryRowContext(ctx, query).Scan(&a, &b, &c); err == nil || !b.Equal(sentinel) {
+				t.Fatalf("scanned into a time.Time: %v, %v", b, err)
+			}
+		})
+	}
+
+	for _, edge := range []struct {
+		text string
+		want time.Time
+	}{
+		{"0001-01-01 00:00:00", time.Date(1, 1, 1, 0, 0, 0, 0, time.UTC)},
+		{"9999-12-31 23:59:59", time.Date(9999, 12, 31, 23, 59, 59, 0, time.UTC)},
+		{"9999-12-31 23:59:59.999999", time.Date(9999, 12, 31, 23, 59, 59, 0, time.UTC)},
+	} {
+		var at time.Time
+		if err := db.QueryRowContext(ctx, "SELECT '"+edge.text+"'::timestamp").Scan(&at); err != nil || !at.Equal(edge.want) || at.Location() != time.UTC {
+			t.Errorf("%s: read %v, %v", edge.text, at, err)
+		}
+	}
+}
+
+func TestDecodeRefusesOtherTimestampText(t *testing.T) {
+	for _, odd := range timestampsBeyondTime {
+		if v, err := decode(oidTimestamp, []byte(odd)); err != nil || !reflect.DeepEqual(v, []byte(odd)) {
+			t.Errorf("%s: decoded %#v, %v", odd, v, err)
+		}
+	}
+	for _, garbage := range []string{
+		"",
+		"2026-13-45 00:00:00",
+		"infinityx",
+		"Infinity",
+		"+infinity",
+		"10000",
+		"10000-01-01",
+		"10000-13-01 00:00:00",
+		"1a000-01-01 00:00:00",
+		"999-01-01 00:00:00",
+		"1 BC",
+		"0001-01-01 BC",
+		"0001-01-01 00:00:00 bc",
+		"0001-01-01 00:00:00BC",
+		"10000-01-01 00:00:00 BC",
+		"0001-02-30 00:00:00 BC",
+	} {
+		if v, err := decode(oidTimestamp, []byte(garbage)); err == nil {
+			t.Errorf("%q: decoded %#v", garbage, v)
+		}
+	}
+}
+
 func TestPoolHoldsUnder50ConcurrentQueries(t *testing.T) {
 	db := openDB(t)
 	db.SetMaxOpenConns(10)
