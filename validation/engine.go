@@ -54,13 +54,15 @@ type validator struct {
 	failed map[string]map[string]bool
 	// implicit holds every expanded attribute as Laravel writes it with its dot placeholder, so
 	// that only an item key without "." or "*" shows raw in a message.
-	implicit map[string]bool
-	isoDates bool
-	dateOnly bool
-	catalog  *catalog
-	// grown counts what placeholders in the request's own keys added to messages, and
-	// exhausted is set once it passes maxGrowth.
+	implicit     map[string]bool
+	isoDates     bool
+	dateOnly     bool
+	firstFailure bool
+	catalog      *catalog
+	// grown counts what placeholders in the request's own keys added to messages, and scanned
+	// what bail compared; exhausted is set once either passes its bound, maxGrowth or maxScan.
 	grown     int
+	scanned   int
 	exhausted bool
 }
 
@@ -68,6 +70,11 @@ type validator struct {
 // each ":ATTRIBUTE" in a key adds the key once more, so a key of n bytes can make a message of n²/10.
 // PHP builds it until memory_limit stops the request with a 500; this answers 500 at 16 MiB.
 const maxGrowth = 16 << 20
+
+// maxScan bounds what bail compares when an item key holding "*" is read against every key with a
+// message, which grows with the square of such keys. PHP compares until max_execution_time stops
+// the request; this answers 500 past 1 GiB of pattern and key bytes.
+const maxScan = 1 << 30
 
 func newValidator(data *array, rules []declared, c *catalog) *validator {
 	v := &validator{data: data, errors: newArray(), failed: map[string]map[string]bool{}, implicit: map[string]bool{}, catalog: c}
@@ -148,6 +155,9 @@ func (v *validator) present(a *attribute) bool {
 
 func (v *validator) passes() bool {
 	for _, a := range v.attrs {
+		if v.firstFailure && v.errors.len() > 0 {
+			break
+		}
 		for _, r := range a.rules {
 			v.validate(a, r)
 			if v.exhausted {
@@ -199,8 +209,13 @@ func (v *validator) validatable(a *attribute, r rule, val value) bool {
 	return true
 }
 
-// stop ends an attribute's rules once required has failed on it.
+// stop is shouldStopValidating: with bail, an attribute's rules end at its first message;
+// without, once required has failed on it.
 func (v *validator) stop(a *attribute) bool {
+	if a.has("bail") {
+		return v.hasMessages(a.name)
+	}
+
 	return a.has("required") && v.failed[a.name]["required"]
 }
 
@@ -209,6 +224,57 @@ func (v *validator) stop(a *attribute) bool {
 // after it would only add the same message again.
 func (v *validator) uploadFailed(a *attribute, val value) bool {
 	return val.k == kFile && !val.b && (a.has("min") || a.has("max") || a.has("required") || a.has("missing"))
+}
+
+// hasMessages is MessageBag::has: the key's own messages, or for a key holding "*", any key it
+// matches as Str::is matches.
+func (v *validator) hasMessages(name string) bool {
+	if _, ok := v.errors.get(phpKey(name)); ok || !strings.Contains(name, "*") {
+		return ok
+	}
+	for _, k := range v.errors.keys {
+		key := k.text()
+		if v.scanned += len(name) + len(key); v.scanned > maxScan {
+			v.exhausted = true
+
+			return true
+		}
+		if strIs(name, key) {
+			return true
+		}
+	}
+
+	return false
+}
+
+// strIs is Str::is, whose only wildcard is "*", any text: the first literal is a prefix and the
+// last a suffix, and each between is placed leftmost, in order.
+func strIs(pattern, s string) bool {
+	first, rest, starred := strings.Cut(pattern, "*")
+	if !starred {
+		return pattern == s
+	}
+	last := rest
+	if i := strings.LastIndexByte(rest, '*'); i >= 0 {
+		rest, last = rest[:i], rest[i+1:]
+	} else {
+		rest = ""
+	}
+	if len(s) < len(first)+len(last) || !strings.HasPrefix(s, first) || !strings.HasSuffix(s, last) {
+		return false
+	}
+	s = s[len(first) : len(s)-len(last)]
+	for rest != "" {
+		var lit string
+		lit, rest, _ = strings.Cut(rest, "*")
+		i := strings.Index(s, lit)
+		if i < 0 {
+			return false
+		}
+		s = s[i+len(lit):]
+	}
+
+	return true
 }
 
 func (v *validator) check(a *attribute, r rule, val value) bool {
@@ -286,7 +352,7 @@ func (v *validator) check(a *attribute, r rule, val value) bool {
 		return identical(val, other)
 	}
 
-	return true // sometimes, nullable
+	return true // sometimes, nullable, bail
 }
 
 // size is getSize, as brick/math reads it: a number's value when the attribute is numeric, an

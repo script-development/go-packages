@@ -24,9 +24,9 @@
 // A struct field is a nested object whose keys are dotted (mark.code), and a slice of structs a
 // list or object whose items each get the item's rules (readings.*.label).
 //
-// The rules are required, sometimes, nullable, string, integer, numeric, boolean, array, in, min,
-// max, date, after and confirmed. They judge the input as Laravel does: after json_decode and the
-// skeleton's TrimStrings and ConvertEmptyStringsToNull middleware, on PHP's values, with PHP's
+// The rules are bail, required, sometimes, nullable, string, integer, numeric, boolean, array, in,
+// min, max, date, after and confirmed. They judge the input as Laravel does: after json_decode and
+// the skeleton's TrimStrings and ConvertEmptyStringsToNull middleware, on PHP's values, with PHP's
 // comparisons. MustNewWith also takes Options, such as a Catalog of an app's own lines in its
 // locale.
 package validation
@@ -148,6 +148,9 @@ type Options struct {
 	// Query also reads the query string, as PHP parses it into $_GET, under the body: Laravel's
 	// input() keeps each top-level key the body holds, even as null, and fills only the rest.
 	Query bool
+	// StopOnFirstFailure is a FormRequest's #[StopOnFirstFailure]: once an attribute has a
+	// message, no attribute after it, in Laravel's order, is judged.
+	StopOnFirstFailure bool
 }
 
 // Decoder reads requests into T. MustNew builds one; it is safe for concurrent use.
@@ -158,6 +161,7 @@ type Decoder[T any] struct {
 	forms   bool
 	keep    *neverTrim
 	query   bool
+	stop    bool
 }
 
 // MustNew reads T's tags and panics on one it can't hold: an unknown rule, a rule set no selector
@@ -187,7 +191,7 @@ func MustNewWith[T any](p Policy, o Options) *Decoder[T] {
 		panic(err)
 	}
 
-	return &Decoder[T]{schema: s, policy: p, catalog: c, forms: o.Forms, keep: keep, query: o.Query}
+	return &Decoder[T]{schema: s, policy: p, catalog: c, forms: o.Forms, keep: keep, query: o.Query, stop: o.StopOnFirstFailure}
 }
 
 // Refusal is the answer to a request that doesn't pass.
@@ -290,6 +294,7 @@ func (d *Decoder[T]) validate(r *http.Request) (*array, *Refusal) {
 	v := newValidator(data, rules, d.catalog)
 	v.isoDates = d.policy.ISODates
 	v.dateOnly = d.policy.AllowDateOnly
+	v.firstFailure = d.stop
 	if !v.passes() {
 		if v.exhausted {
 			return nil, serverError

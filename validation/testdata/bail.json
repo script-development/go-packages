@@ -1,0 +1,167 @@
+{
+    "rows": [
+        {
+            "name": "empty object",
+            "path": "/api/tallies",
+            "body": "{}",
+            "status": 422,
+            "response": "{\"message\":\"The code field is required. (and 1 more error)\",\"errors\":{\"code\":[\"The code field is required.\"],\"note\":[\"The note field is required.\"]}}"
+        },
+        {
+            "name": "numbers too long",
+            "path": "/api/tallies",
+            "body": "{\"code\":1234567,\"note\":1234567}",
+            "status": 422,
+            "response": "{\"message\":\"The code field must be a string. (and 2 more errors)\",\"errors\":{\"code\":[\"The code field must be a string.\"],\"note\":[\"The note field must be a string.\",\"The note field must not be greater than 5 characters.\"]}}"
+        },
+        {
+            "name": "lists of six",
+            "path": "/api/tallies",
+            "body": "{\"code\":[1,2,3,4,5,6],\"note\":[1,2,3,4,5,6]}",
+            "status": 422,
+            "response": "{\"message\":\"The code field must be a string. (and 2 more errors)\",\"errors\":{\"code\":[\"The code field must be a string.\"],\"note\":[\"The note field must be a string.\",\"The note field must not be greater than 5 characters.\"]}}"
+        },
+        {
+            "name": "strings too long",
+            "path": "/api/tallies",
+            "body": "{\"code\":\"abcdefg\",\"note\":\"abcdefg\"}",
+            "status": 422,
+            "response": "{\"message\":\"The code field must not be greater than 5 characters. (and 1 more error)\",\"errors\":{\"code\":[\"The code field must not be greater than 5 characters.\"],\"note\":[\"The note field must not be greater than 5 characters.\"]}}"
+        },
+        {
+            "name": "bail last",
+            "path": "/api/tallies",
+            "body": "{\"code\":\"ok\",\"note\":\"ok\",\"size\":\"x\"}",
+            "status": 422,
+            "response": "{\"message\":\"The size field must be an integer.\",\"errors\":{\"size\":[\"The size field must be an integer.\"]}}"
+        },
+        {
+            "name": "notches with and without bail",
+            "path": "/api/tallies",
+            "body": "{\"code\":\"ok\",\"note\":\"ok\",\"notches\":[{\"name\":7,\"qty\":9.5},{\"name\":\"abc\",\"qty\":2}]}",
+            "status": 422,
+            "response": "{\"message\":\"The notches.0.name field must be a string. (and 2 more errors)\",\"errors\":{\"notches.0.name\":[\"The notches.0.name field must be a string.\"],\"notches.0.qty\":[\"The notches.0.qty field must be an integer.\",\"The notches.0.qty field must not be greater than 5.\"]}}"
+        },
+        {
+            "name": "notch key with a star before its match",
+            "path": "/api/tallies",
+            "body": "{\"code\":\"ok\",\"note\":\"ok\",\"notches\":{\"a*\":{\"name\":7},\"ab\":{\"name\":7}}}",
+            "status": 422,
+            "response": "{\"message\":\"The notches.a*.name field must be a string. (and 1 more error)\",\"errors\":{\"notches.a*.name\":[\"The notches.a*.name field must be a string.\"],\"notches.ab.name\":[\"The notches.ab.name field must be a string.\"]}}"
+        },
+        {
+            "name": "notch key with a star after its match",
+            "path": "/api/tallies",
+            "body": "{\"code\":\"ok\",\"note\":\"ok\",\"notches\":{\"ab\":{\"name\":7},\"a*\":{\"name\":7}}}",
+            "status": 422,
+            "response": "{\"message\":\"The notches.ab.name field must be a string.\",\"errors\":{\"notches.ab.name\":[\"The notches.ab.name field must be a string.\"]}}"
+        },
+        {
+            "name": "notch key a lone star after a dotted key",
+            "path": "/api/tallies",
+            "body": "{\"code\":\"ok\",\"note\":\"ok\",\"notches\":{\"a.b\":{\"name\":7},\"*\":{\"name\":7}}}",
+            "status": 422,
+            "response": "{\"message\":\"The notches.a.b.name field must be a string.\",\"errors\":{\"notches.a.b.name\":[\"The notches.a.b.name field must be a string.\"]}}"
+        },
+        {
+            "name": "every field passes",
+            "path": "/api/tallies",
+            "body": "{\"code\":\"ok\",\"note\":\"ok\",\"notches\":[{\"name\":\"abc\",\"qty\":2}],\"size\":3}",
+            "status": 200,
+            "response": "{\"valid\":{\"code\":\"ok\",\"note\":\"ok\",\"size\":3,\"notches\":[{\"name\":\"abc\",\"qty\":2}]}}"
+        },
+        {
+            "name": "stop code fails",
+            "path": "/api/first/tallies",
+            "body": "{\"code\":1234567,\"note\":1234567,\"size\":1}",
+            "status": 422,
+            "response": "{\"message\":\"The code field must be a string.\",\"errors\":{\"code\":[\"The code field must be a string.\"]}}"
+        },
+        {
+            "name": "stop note fails though declared second",
+            "path": "/api/first/tallies",
+            "body": "{\"code\":\"ok\",\"note\":1234567,\"size\":1}",
+            "status": 422,
+            "response": "{\"message\":\"The note field must be a string. (and 1 more error)\",\"errors\":{\"note\":[\"The note field must be a string.\",\"The note field must not be greater than 5 characters.\"]}}"
+        },
+        {
+            "name": "stop size before notches declared earlier",
+            "path": "/api/first/tallies",
+            "body": "{\"code\":\"ok\",\"note\":\"ok\",\"notches\":[{\"name\":7}],\"size\":1}",
+            "status": 422,
+            "response": "{\"message\":\"The size field must be at least 2.\",\"errors\":{\"size\":[\"The size field must be at least 2.\"]}}"
+        },
+        {
+            "name": "stop rule order not item order",
+            "path": "/api/first/tallies",
+            "body": "{\"code\":\"ok\",\"note\":\"ok\",\"notches\":[{\"name\":\"abc\",\"qty\":1},{\"name\":\"abc\",\"qty\":9.5},{\"name\":7}]}",
+            "status": 422,
+            "response": "{\"message\":\"The notches.2.name field must be a string.\",\"errors\":{\"notches.2.name\":[\"The notches.2.name field must be a string.\"]}}"
+        },
+        {
+            "name": "stop every field passes",
+            "path": "/api/first/tallies",
+            "body": "{\"code\":\"ok\",\"note\":\"ok\",\"notches\":[{\"name\":\"abc\",\"qty\":2}],\"size\":3}",
+            "status": 200,
+            "response": "{\"valid\":{\"code\":\"ok\",\"note\":\"ok\",\"size\":3,\"notches\":[{\"name\":\"abc\",\"qty\":2}]}}"
+        },
+        {
+            "name": "stop empty object",
+            "path": "/api/first/tallies",
+            "body": "{}",
+            "status": 422,
+            "response": "{\"message\":\"The code field is required.\",\"errors\":{\"code\":[\"The code field is required.\"]}}"
+        },
+        {
+            "name": "stop plain not_regex the first failure",
+            "path": "/api/first/plain/tallies",
+            "body": "{\"code\":\"a\\u0007b\",\"note\":1234567}",
+            "status": 422,
+            "response": "{\"message\":\"The code field format is invalid.\",\"errors\":{\"code\":[\"The code field format is invalid.\"]}}"
+        },
+        {
+            "name": "stop plain true in code with bail",
+            "path": "/api/first/plain/tallies",
+            "body": "{\"code\":true,\"note\":true}",
+            "status": 422,
+            "response": "{\"message\":\"The code field must be a string.\",\"errors\":{\"code\":[\"The code field must be a string.\"]}}"
+        },
+        {
+            "name": "stop plain true in note without bail",
+            "path": "/api/first/plain/tallies",
+            "body": "{\"code\":\"ok\",\"note\":true}",
+            "status": 422,
+            "response": "{\"message\":\"The note field must be a string. (and 1 more error)\",\"errors\":{\"note\":[\"The note field must be a string.\",\"The note field format is invalid.\"]}}"
+        },
+        {
+            "name": "stop known unknown key before a notch failure",
+            "path": "/api/first/known/tallies",
+            "body": "{\"code\":\"ok\",\"note\":\"ok\",\"notches\":[{\"name\":7}],\"zone\":1}",
+            "status": 422,
+            "response": "{\"message\":\"The zone field must be missing.\",\"errors\":{\"zone\":[\"The zone field must be missing.\"]}}"
+        },
+        {
+            "name": "stop known unknown key inside a notch",
+            "path": "/api/first/known/tallies",
+            "body": "{\"code\":\"ok\",\"note\":\"ok\",\"notches\":[{\"name\":7,\"tint\":1}]}",
+            "status": 422,
+            "response": "{\"message\":\"The notches.0.tint field must be missing.\",\"errors\":{\"notches.0.tint\":[\"The notches.0.tint field must be missing.\"]}}"
+        },
+        {
+            "name": "stop known declared failure before an unknown key",
+            "path": "/api/first/known/tallies",
+            "body": "{\"code\":\"ok\",\"note\":1234567,\"zone\":1}",
+            "status": 422,
+            "response": "{\"message\":\"The note field must be a string. (and 1 more error)\",\"errors\":{\"note\":[\"The note field must be a string.\",\"The note field must not be greater than 5 characters.\"]}}"
+        }
+    ],
+    "recorded_with": {
+        "laravel/framework": "v13.44.1",
+        "nesbot/carbon": "3.15.1",
+        "brick/math": "1.0.0",
+        "symfony/http-foundation": "v8.2.0",
+        "php": "8.5.12",
+        "pcre2": "10.42",
+        "post_max_size": "0"
+    }
+}
