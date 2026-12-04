@@ -1,0 +1,335 @@
+{
+    "rows": [
+        {
+            "name": "flag true",
+            "path": "/api/flags",
+            "body": "{\"flag\":true}",
+            "status": 200,
+            "response": "{\"valid\":{\"flag\":true}}"
+        },
+        {
+            "name": "flag false",
+            "path": "/api/flags",
+            "body": "{\"flag\":false}",
+            "status": 200,
+            "response": "{\"valid\":{\"flag\":false}}"
+        },
+        {
+            "name": "flag 1",
+            "path": "/api/flags",
+            "body": "{\"flag\":1}",
+            "status": 200,
+            "response": "{\"valid\":{\"flag\":1}}"
+        },
+        {
+            "name": "flag 0",
+            "path": "/api/flags",
+            "body": "{\"flag\":0}",
+            "status": 200,
+            "response": "{\"valid\":{\"flag\":0}}"
+        },
+        {
+            "name": "flag string 1",
+            "path": "/api/flags",
+            "body": "{\"flag\":\"1\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"flag\":\"1\"}}"
+        },
+        {
+            "name": "flag string 0",
+            "path": "/api/flags",
+            "body": "{\"flag\":\"0\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"flag\":\"0\"}}"
+        },
+        {
+            "name": "flag -0",
+            "path": "/api/flags",
+            "body": "{\"flag\":-0}",
+            "status": 200,
+            "response": "{\"valid\":{\"flag\":0}}"
+        },
+        {
+            "name": "flag string 1 with spaces",
+            "path": "/api/flags",
+            "body": "{\"flag\":\" 1 \"}",
+            "status": 200,
+            "response": "{\"valid\":{\"flag\":\"1\"}}"
+        },
+        {
+            "name": "flag string 2",
+            "path": "/api/flags",
+            "body": "{\"flag\":\"2\"}",
+            "status": 422,
+            "response": "{\"message\":\"The flag field must be true or false.\",\"errors\":{\"flag\":[\"The flag field must be true or false.\"]}}"
+        },
+        {
+            "name": "flag string true",
+            "path": "/api/flags",
+            "body": "{\"flag\":\"true\"}",
+            "status": 422,
+            "response": "{\"message\":\"The flag field must be true or false.\",\"errors\":{\"flag\":[\"The flag field must be true or false.\"]}}"
+        },
+        {
+            "name": "flag string false",
+            "path": "/api/flags",
+            "body": "{\"flag\":\"false\"}",
+            "status": 422,
+            "response": "{\"message\":\"The flag field must be true or false.\",\"errors\":{\"flag\":[\"The flag field must be true or false.\"]}}"
+        },
+        {
+            "name": "flag string yes",
+            "path": "/api/flags",
+            "body": "{\"flag\":\"yes\"}",
+            "status": 422,
+            "response": "{\"message\":\"The flag field must be true or false.\",\"errors\":{\"flag\":[\"The flag field must be true or false.\"]}}"
+        },
+        {
+            "name": "flag string on",
+            "path": "/api/flags",
+            "body": "{\"flag\":\"on\"}",
+            "status": 422,
+            "response": "{\"message\":\"The flag field must be true or false.\",\"errors\":{\"flag\":[\"The flag field must be true or false.\"]}}"
+        },
+        {
+            "name": "flag string off",
+            "path": "/api/flags",
+            "body": "{\"flag\":\"off\"}",
+            "status": 422,
+            "response": "{\"message\":\"The flag field must be true or false.\",\"errors\":{\"flag\":[\"The flag field must be true or false.\"]}}"
+        },
+        {
+            "name": "flag 2",
+            "path": "/api/flags",
+            "body": "{\"flag\":2}",
+            "status": 422,
+            "response": "{\"message\":\"The flag field must be true or false.\",\"errors\":{\"flag\":[\"The flag field must be true or false.\"]}}"
+        },
+        {
+            "name": "flag -1",
+            "path": "/api/flags",
+            "body": "{\"flag\":-1}",
+            "status": 422,
+            "response": "{\"message\":\"The flag field must be true or false.\",\"errors\":{\"flag\":[\"The flag field must be true or false.\"]}}"
+        },
+        {
+            "name": "flag 0.0",
+            "path": "/api/flags",
+            "body": "{\"flag\":0.0}",
+            "status": 422,
+            "response": "{\"message\":\"The flag field must be true or false.\",\"errors\":{\"flag\":[\"The flag field must be true or false.\"]}}"
+        },
+        {
+            "name": "flag 1.0",
+            "path": "/api/flags",
+            "body": "{\"flag\":1.0}",
+            "status": 422,
+            "response": "{\"message\":\"The flag field must be true or false.\",\"errors\":{\"flag\":[\"The flag field must be true or false.\"]}}"
+        },
+        {
+            "name": "flag string 01",
+            "path": "/api/flags",
+            "body": "{\"flag\":\"01\"}",
+            "status": 422,
+            "response": "{\"message\":\"The flag field must be true or false.\",\"errors\":{\"flag\":[\"The flag field must be true or false.\"]}}"
+        },
+        {
+            "name": "flag empty list",
+            "path": "/api/flags",
+            "body": "{\"flag\":[]}",
+            "status": 422,
+            "response": "{\"message\":\"The flag field is required.\",\"errors\":{\"flag\":[\"The flag field is required.\"]}}"
+        },
+        {
+            "name": "flag list of true",
+            "path": "/api/flags",
+            "body": "{\"flag\":[true]}",
+            "status": 422,
+            "response": "{\"message\":\"The flag field must be true or false.\",\"errors\":{\"flag\":[\"The flag field must be true or false.\"]}}"
+        },
+        {
+            "name": "flag object",
+            "path": "/api/flags",
+            "body": "{\"flag\":{\"a\":1}}",
+            "status": 422,
+            "response": "{\"message\":\"The flag field must be true or false.\",\"errors\":{\"flag\":[\"The flag field must be true or false.\"]}}"
+        },
+        {
+            "name": "flag empty string",
+            "path": "/api/flags",
+            "body": "{\"flag\":\"\"}",
+            "status": 422,
+            "response": "{\"message\":\"The flag field is required.\",\"errors\":{\"flag\":[\"The flag field is required.\"]}}"
+        },
+        {
+            "name": "flag blank string",
+            "path": "/api/flags",
+            "body": "{\"flag\":\"  \"}",
+            "status": 422,
+            "response": "{\"message\":\"The flag field is required.\",\"errors\":{\"flag\":[\"The flag field is required.\"]}}"
+        },
+        {
+            "name": "flag null",
+            "path": "/api/flags",
+            "body": "{\"flag\":null}",
+            "status": 422,
+            "response": "{\"message\":\"The flag field is required.\",\"errors\":{\"flag\":[\"The flag field is required.\"]}}"
+        },
+        {
+            "name": "flag absent",
+            "path": "/api/flags",
+            "body": "{}",
+            "status": 422,
+            "response": "{\"message\":\"The flag field is required.\",\"errors\":{\"flag\":[\"The flag field is required.\"]}}"
+        },
+        {
+            "name": "strict true",
+            "path": "/api/flags",
+            "body": "{\"flag\":true,\"strict\":true}",
+            "status": 200,
+            "response": "{\"valid\":{\"flag\":true,\"strict\":true}}"
+        },
+        {
+            "name": "strict false",
+            "path": "/api/flags",
+            "body": "{\"flag\":true,\"strict\":false}",
+            "status": 200,
+            "response": "{\"valid\":{\"flag\":true,\"strict\":false}}"
+        },
+        {
+            "name": "strict 1",
+            "path": "/api/flags",
+            "body": "{\"flag\":true,\"strict\":1}",
+            "status": 422,
+            "response": "{\"message\":\"The strict field must be true or false.\",\"errors\":{\"strict\":[\"The strict field must be true or false.\"]}}"
+        },
+        {
+            "name": "strict 0",
+            "path": "/api/flags",
+            "body": "{\"flag\":true,\"strict\":0}",
+            "status": 422,
+            "response": "{\"message\":\"The strict field must be true or false.\",\"errors\":{\"strict\":[\"The strict field must be true or false.\"]}}"
+        },
+        {
+            "name": "strict string 1",
+            "path": "/api/flags",
+            "body": "{\"flag\":true,\"strict\":\"1\"}",
+            "status": 422,
+            "response": "{\"message\":\"The strict field must be true or false.\",\"errors\":{\"strict\":[\"The strict field must be true or false.\"]}}"
+        },
+        {
+            "name": "strict string 0",
+            "path": "/api/flags",
+            "body": "{\"flag\":true,\"strict\":\"0\"}",
+            "status": 422,
+            "response": "{\"message\":\"The strict field must be true or false.\",\"errors\":{\"strict\":[\"The strict field must be true or false.\"]}}"
+        },
+        {
+            "name": "strict null",
+            "path": "/api/flags",
+            "body": "{\"flag\":true,\"strict\":null}",
+            "status": 422,
+            "response": "{\"message\":\"The strict field must be true or false.\",\"errors\":{\"strict\":[\"The strict field must be true or false.\"]}}"
+        },
+        {
+            "name": "loose null",
+            "path": "/api/flags",
+            "body": "{\"flag\":true,\"loose\":null}",
+            "status": 422,
+            "response": "{\"message\":\"The loose field must be true or false.\",\"errors\":{\"loose\":[\"The loose field must be true or false.\"]}}"
+        },
+        {
+            "name": "loose empty string",
+            "path": "/api/flags",
+            "body": "{\"flag\":true,\"loose\":\"\"}",
+            "status": 422,
+            "response": "{\"message\":\"The loose field must be true or false.\",\"errors\":{\"loose\":[\"The loose field must be true or false.\"]}}"
+        },
+        {
+            "name": "loose blank string",
+            "path": "/api/flags",
+            "body": "{\"flag\":true,\"loose\":\"  \"}",
+            "status": 422,
+            "response": "{\"message\":\"The loose field must be true or false.\",\"errors\":{\"loose\":[\"The loose field must be true or false.\"]}}"
+        },
+        {
+            "name": "loose 1",
+            "path": "/api/flags",
+            "body": "{\"flag\":true,\"loose\":1}",
+            "status": 200,
+            "response": "{\"valid\":{\"flag\":true,\"loose\":1}}"
+        },
+        {
+            "name": "loose string 0",
+            "path": "/api/flags",
+            "body": "{\"flag\":true,\"loose\":\"0\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"flag\":true,\"loose\":\"0\"}}"
+        },
+        {
+            "name": "loose empty list",
+            "path": "/api/flags",
+            "body": "{\"flag\":true,\"loose\":[]}",
+            "status": 422,
+            "response": "{\"message\":\"The loose field must be true or false.\",\"errors\":{\"loose\":[\"The loose field must be true or false.\"]}}"
+        },
+        {
+            "name": "maybe null",
+            "path": "/api/flags",
+            "body": "{\"flag\":true,\"maybe\":null}",
+            "status": 200,
+            "response": "{\"valid\":{\"flag\":true,\"maybe\":null}}"
+        },
+        {
+            "name": "maybe empty string",
+            "path": "/api/flags",
+            "body": "{\"flag\":true,\"maybe\":\"\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"flag\":true,\"maybe\":null}}"
+        },
+        {
+            "name": "maybe 0",
+            "path": "/api/flags",
+            "body": "{\"flag\":true,\"maybe\":0}",
+            "status": 200,
+            "response": "{\"valid\":{\"flag\":true,\"maybe\":0}}"
+        },
+        {
+            "name": "maybe string 1",
+            "path": "/api/flags",
+            "body": "{\"flag\":true,\"maybe\":\"1\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"flag\":true,\"maybe\":\"1\"}}"
+        },
+        {
+            "name": "maybe string x",
+            "path": "/api/flags",
+            "body": "{\"flag\":true,\"maybe\":\"x\"}",
+            "status": 422,
+            "response": "{\"message\":\"The maybe field must be true or false.\",\"errors\":{\"maybe\":[\"The maybe field must be true or false.\"]}}"
+        },
+        {
+            "name": "every field",
+            "path": "/api/flags",
+            "body": "{\"flag\":true,\"strict\":true,\"loose\":false,\"maybe\":null}",
+            "status": 200,
+            "response": "{\"valid\":{\"flag\":true,\"strict\":true,\"loose\":false,\"maybe\":null}}"
+        },
+        {
+            "name": "every field wrong",
+            "path": "/api/flags",
+            "body": "{\"flag\":\"yes\",\"strict\":1,\"loose\":null,\"maybe\":2}",
+            "status": 422,
+            "response": "{\"message\":\"The flag field must be true or false. (and 3 more errors)\",\"errors\":{\"flag\":[\"The flag field must be true or false.\"],\"strict\":[\"The strict field must be true or false.\"],\"loose\":[\"The loose field must be true or false.\"],\"maybe\":[\"The maybe field must be true or false.\"]}}"
+        }
+    ],
+    "recorded_with": {
+        "laravel/framework": "v13.44.1",
+        "nesbot/carbon": "3.15.1",
+        "brick/math": "1.0.0",
+        "symfony/http-foundation": "v8.2.0",
+        "php": "8.5.12",
+        "pcre2": "10.42",
+        "post_max_size": "0"
+    }
+}

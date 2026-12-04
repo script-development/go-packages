@@ -35,6 +35,43 @@ if grep -Eq '"(Require|Replace)":' <<<"$mod"; then
 	exit 1
 fi
 
+cd internal/mysqltest
+
+step "mysqltest: go vet"
+go vet ./...
+
+step "mysqltest: staticcheck"
+go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...
+
+step "mysqltest: go test -race"
+go test -race ./...
+
+step "mysqltest: go.mod requires the root module and github.com/go-sql-driver/mysql alone, and replaces only the root module, with ../.."
+direct=$(go list -m -f '{{if and (not .Main) (not .Indirect)}}{{.Path}}{{end}}' all)
+replaced=$(go list -m -f '{{if .Replace}}{{.Path}} => {{.Replace.Path}}{{end}}' all)
+if [ "$direct" != $'github.com/go-sql-driver/mysql\ngithub.com/script-development/go-packages' ] || [ "$replaced" != "github.com/script-development/go-packages => ../.." ]; then
+	echo "internal/mysqltest/go.mod must require the root module and github.com/go-sql-driver/mysql alone, and replace only the root module, with ../.. It requires:"
+	echo "$direct"
+	echo "and replaces: ${replaced:-nothing}"
+	exit 1
+fi
+
+step "mysqltest: nothing is imported from outside the root module, github.com/go-sql-driver/mysql and filippo.io/edwards25519"
+listed=$(go list -deps -test -f '{{if not .Standard}}{{with .Module}}{{.Path}}{{end}}{{end}}' ./...)
+modules=$(awk 'NF' <<<"$listed" | sort -u)
+if [ -z "$modules" ]; then
+	echo "go list named no module at all, so this check would judge nothing"
+	exit 1
+fi
+outside=$(grep -vxE 'github\.com/script-development/go-packages(/internal/mysqltest)?|github\.com/go-sql-driver/mysql|filippo\.io/edwards25519' <<<"$modules" || true)
+if [ -n "$outside" ]; then
+	echo "the MySQL tests import packages from modules outside the root module, github.com/go-sql-driver/mysql and filippo.io/edwards25519:"
+	echo "$outside"
+	exit 1
+fi
+
+cd ../..
+
 cd analyzers
 
 step "analyzers: go vet"

@@ -17,6 +17,7 @@ const (
 	kindDate
 	kindObject
 	kindList
+	kindBool
 )
 
 type field struct {
@@ -60,6 +61,7 @@ var (
 	dateType   = reflect.TypeFor[Date]()
 	int64Type  = reflect.TypeFor[int64]()
 	stringType = reflect.TypeFor[string]()
+	boolType   = reflect.TypeFor[bool]()
 )
 
 func compile(t reflect.Type) (*compiled, error) {
@@ -265,6 +267,8 @@ func kindOf(rules []rule, elem reflect.Type) (fieldKind, error) {
 			kinds[kindNumber] = true
 		case "string":
 			kinds[kindString] = true
+		case "boolean":
+			kinds[kindBool] = true
 		case "in":
 			if onlyText(r.params) {
 				kinds[kindString] = true
@@ -281,10 +285,10 @@ func kindOf(rules []rule, elem reflect.Type) (fieldKind, error) {
 		}
 	}
 	if len(kinds) != 1 {
-		return 0, errors.New("its rules need exactly one of integer, numeric, string, date, array, or in whose values no number or bool casts to")
+		return 0, errors.New("its rules need exactly one of integer, numeric, string, boolean, date, array, or in whose values no number or bool casts to")
 	}
 	for k := range kinds {
-		want, ok := map[fieldKind]reflect.Type{kindInt: int64Type, kindNumber: numberType, kindString: stringType, kindDate: dateType}[k]
+		want, ok := map[fieldKind]reflect.Type{kindInt: int64Type, kindNumber: numberType, kindString: stringType, kindBool: boolType, kindDate: dateType}[k]
 		switch {
 		case ok && elem == want:
 			return k, nil
@@ -313,7 +317,7 @@ func onlyText(values []string) bool {
 // params is how many parameters each rule takes, where -1 is one or more and 2 is none or one.
 var params = map[string]int{
 	"required": 0, "sometimes": 0, "nullable": 0, "string": 0, "integer": 0, "numeric": 0,
-	"array": 0, "date": 0, "in": -1, "min": 1, "max": 1, "after": 1, "confirmed": 2,
+	"array": 0, "date": 0, "in": -1, "min": 1, "max": 1, "after": 1, "boolean": 0, "confirmed": 2,
 }
 
 func parseRules(text string) ([]rule, error) {
@@ -326,6 +330,9 @@ func parseRules(text string) ([]rule, error) {
 		want, ok := params[name]
 		if !ok {
 			return nil, fmt.Errorf("rule %q isn't carried", name)
+		}
+		if name == "boolean" && args == "strict" {
+			want = 1
 		}
 		r := rule{name: name}
 		if hasArgs {
@@ -415,6 +422,10 @@ func convert(f field, t reflect.Type, v value) (reflect.Value, bool) {
 		n, ok := filterInt(v)
 
 		return reflect.ValueOf(n), ok
+	case kindBool:
+		b, ok := boolOf(v)
+
+		return reflect.ValueOf(b), ok
 	case kindNumber:
 		switch v.k {
 		case kInt, kFloat:

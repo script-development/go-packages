@@ -24,10 +24,11 @@
 // A struct field is a nested object whose keys are dotted (mark.code), and a slice of structs a
 // list or object whose items each get the item's rules (readings.*.label).
 //
-// The rules are required, sometimes, nullable, string, integer, numeric, array, in, min, max, date,
-// after and confirmed. They judge the input as Laravel does: after json_decode and the skeleton's
-// TrimStrings and ConvertEmptyStringsToNull middleware, on PHP's values, with PHP's comparisons.
-// MustNewWith also takes Options, such as a Catalog of an app's own lines in its locale.
+// The rules are required, sometimes, nullable, string, integer, numeric, boolean, array, in, min,
+// max, date, after and confirmed. They judge the input as Laravel does: after json_decode and the
+// skeleton's TrimStrings and ConvertEmptyStringsToNull middleware, on PHP's values, with PHP's
+// comparisons. MustNewWith also takes Options, such as a Catalog of an app's own lines in its
+// locale.
 package validation
 
 import (
