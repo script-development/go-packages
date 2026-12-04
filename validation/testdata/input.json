@@ -1,0 +1,431 @@
+{
+    "rows": [
+        {
+            "name": "padded string",
+            "path": "/api/input/group",
+            "content_type": "application/json",
+            "body": "{\"group\":\"  x  \"}",
+            "status": 200,
+            "response": "{\"type\":\"string\",\"hex\":\"78\"}"
+        },
+        {
+            "name": "integer",
+            "path": "/api/input/group",
+            "content_type": "application/json",
+            "body": "{\"group\":5}",
+            "status": 200,
+            "response": "{\"type\":\"int\",\"hex\":\"35\"}"
+        },
+        {
+            "name": "float",
+            "path": "/api/input/group",
+            "content_type": "application/json",
+            "body": "{\"group\":1.50}",
+            "status": 200,
+            "response": "{\"type\":\"float\",\"hex\":\"312e35\"}"
+        },
+        {
+            "name": "float past precision",
+            "path": "/api/input/group",
+            "content_type": "application/json",
+            "body": "{\"group\":1e25}",
+            "status": 200,
+            "response": "{\"type\":\"float\",\"hex\":\"312e30452b3235\"}"
+        },
+        {
+            "name": "true",
+            "path": "/api/input/group",
+            "content_type": "application/json",
+            "body": "{\"group\":true}",
+            "status": 200,
+            "response": "{\"type\":\"bool\",\"hex\":\"31\"}"
+        },
+        {
+            "name": "false",
+            "path": "/api/input/group",
+            "content_type": "application/json",
+            "body": "{\"group\":false}",
+            "status": 200,
+            "response": "{\"type\":\"bool\",\"hex\":\"\"}"
+        },
+        {
+            "name": "null",
+            "path": "/api/input/group",
+            "content_type": "application/json",
+            "body": "{\"group\":null}",
+            "status": 200,
+            "response": "{\"type\":\"null\",\"hex\":\"\"}"
+        },
+        {
+            "name": "array",
+            "path": "/api/input/group",
+            "content_type": "application/json",
+            "body": "{\"group\":[1]}",
+            "status": 200,
+            "response": "{\"type\":\"array\",\"hex\":null}"
+        },
+        {
+            "name": "missing key",
+            "path": "/api/input/group",
+            "content_type": "application/json",
+            "body": "{}",
+            "status": 200,
+            "response": "{\"type\":\"null\",\"hex\":\"\"}"
+        },
+        {
+            "name": "empty string",
+            "path": "/api/input/group",
+            "content_type": "application/json",
+            "body": "{\"group\":\"\"}",
+            "status": 200,
+            "response": "{\"type\":\"null\",\"hex\":\"\"}"
+        },
+        {
+            "name": "only spaces",
+            "path": "/api/input/group",
+            "content_type": "application/json",
+            "body": "{\"group\":\"   \"}",
+            "status": 200,
+            "response": "{\"type\":\"null\",\"hex\":\"\"}"
+        },
+        {
+            "name": "ideographic spaces",
+            "path": "/api/input/group",
+            "content_type": "application/json",
+            "body": "{\"group\":\"\\u3000x\\u3000\"}",
+            "status": 200,
+            "response": "{\"type\":\"string\",\"hex\":\"78\"}"
+        },
+        {
+            "name": "password padded",
+            "path": "/api/input/password",
+            "content_type": "application/json",
+            "body": "{\"password\":\"  x  \"}",
+            "status": 200,
+            "response": "{\"type\":\"string\",\"hex\":\"2020782020\"}"
+        },
+        {
+            "name": "nested",
+            "path": "/api/input/mark.code",
+            "content_type": "application/json",
+            "body": "{\"mark\":{\"code\":\" c \"}}",
+            "status": 200,
+            "response": "{\"type\":\"string\",\"hex\":\"63\"}"
+        },
+        {
+            "name": "flat dotted key",
+            "path": "/api/input/mark.code",
+            "content_type": "application/json",
+            "body": "{\"mark.code\":\"flat\"}",
+            "status": 200,
+            "response": "{\"type\":\"null\",\"hex\":\"\"}"
+        },
+        {
+            "name": "integer segment",
+            "path": "/api/input/readings.0.label",
+            "content_type": "application/json",
+            "body": "{\"readings\":[{\"label\":\" a \"}]}",
+            "status": 200,
+            "response": "{\"type\":\"string\",\"hex\":\"61\"}"
+        },
+        {
+            "name": "segment under a string",
+            "path": "/api/input/group.x",
+            "content_type": "application/json",
+            "body": "{\"group\":\"str\"}",
+            "status": 200,
+            "response": "{\"type\":\"null\",\"hex\":\"\"}"
+        },
+        {
+            "name": "wildcard",
+            "path": "/api/input/*",
+            "content_type": "application/json",
+            "body": "{\"group\":\"x\"}",
+            "status": 200,
+            "response": "{\"type\":\"array\",\"hex\":null}"
+        },
+        {
+            "name": "wildcard over a star key",
+            "path": "/api/input/*",
+            "content_type": "application/json",
+            "body": "{\"*\":\"star\"}",
+            "status": 200,
+            "response": "{\"type\":\"array\",\"hex\":null}"
+        },
+        {
+            "name": "wildcard nested",
+            "path": "/api/input/readings.*.label",
+            "content_type": "application/json",
+            "body": "{\"readings\":[{\"label\":\"a\"}]}",
+            "status": 200,
+            "response": "{\"type\":\"array\",\"hex\":null}"
+        },
+        {
+            "name": "wildcard on a string",
+            "path": "/api/input/group.*",
+            "content_type": "application/json",
+            "body": "{\"group\":\"x\"}",
+            "status": 200,
+            "response": "{\"type\":\"null\",\"hex\":\"\"}"
+        },
+        {
+            "name": "wildcard then first on a string",
+            "path": "/api/input/readings.*.%7Bfirst%7D",
+            "content_type": "application/json",
+            "body": "{\"readings\":[\"a\"]}",
+            "status": 500,
+            "response": "{\n    \"message\": \"Server Error\"\n}"
+        },
+        {
+            "name": "escaped wildcard",
+            "path": "/api/input/%5C*",
+            "content_type": "application/json",
+            "body": "{\"*\":\"star\"}",
+            "status": 200,
+            "response": "{\"type\":\"string\",\"hex\":\"73746172\"}"
+        },
+        {
+            "name": "escaped first",
+            "path": "/api/input/%5C%7Bfirst%7D",
+            "content_type": "application/json",
+            "body": "{\"a\":\"b\",\"{first}\":\"lit\"}",
+            "status": 200,
+            "response": "{\"type\":\"string\",\"hex\":\"6c6974\"}"
+        },
+        {
+            "name": "escaped last",
+            "path": "/api/input/%5C%7Blast%7D",
+            "content_type": "application/json",
+            "body": "{\"{last}\":\"lit\",\"a\":\"b\"}",
+            "status": 200,
+            "response": "{\"type\":\"string\",\"hex\":\"6c6974\"}"
+        },
+        {
+            "name": "first",
+            "path": "/api/input/%7Bfirst%7D",
+            "content_type": "application/json",
+            "body": "{\"a\":\" f \",\"b\":\"l\"}",
+            "status": 200,
+            "response": "{\"type\":\"string\",\"hex\":\"66\"}"
+        },
+        {
+            "name": "last",
+            "path": "/api/input/%7Blast%7D",
+            "content_type": "application/json",
+            "body": "{\"a\":\"f\",\"b\":\" l \"}",
+            "status": 200,
+            "response": "{\"type\":\"string\",\"hex\":\"6c\"}"
+        },
+        {
+            "name": "first on an empty object",
+            "path": "/api/input/mark.%7Bfirst%7D",
+            "content_type": "application/json",
+            "body": "{\"mark\":{}}",
+            "status": 200,
+            "response": "{\"type\":\"null\",\"hex\":\"\"}"
+        },
+        {
+            "name": "first on a string",
+            "path": "/api/input/group.%7Bfirst%7D",
+            "content_type": "application/json",
+            "body": "{\"group\":\"str\"}",
+            "status": 500,
+            "response": "{\n    \"message\": \"Server Error\"\n}"
+        },
+        {
+            "name": "last on null",
+            "path": "/api/input/group.%7Blast%7D",
+            "content_type": "application/json",
+            "body": "{\"group\":null}",
+            "status": 500,
+            "response": "{\n    \"message\": \"Server Error\"\n}"
+        },
+        {
+            "name": "route parameter not read",
+            "path": "/api/input/name",
+            "content_type": "application/json",
+            "body": "{}",
+            "status": 200,
+            "response": "{\"type\":\"null\",\"hex\":\"\"}"
+        },
+        {
+            "name": "top-level scalar",
+            "path": "/api/input/0",
+            "content_type": "application/json",
+            "body": "\" top \"",
+            "status": 200,
+            "response": "{\"type\":\"string\",\"hex\":\"746f70\"}"
+        },
+        {
+            "name": "invalid JSON",
+            "path": "/api/input/group",
+            "content_type": "application/json",
+            "body": "{\"group\":\"x\"",
+            "status": 200,
+            "response": "{\"type\":\"null\",\"hex\":\"\"}"
+        },
+        {
+            "name": "truncated JSON",
+            "path": "/api/input/group",
+            "content_type": "application/json",
+            "body": "{\"group\":",
+            "status": 200,
+            "response": "{\"type\":\"null\",\"hex\":\"\"}"
+        },
+        {
+            "name": "not JSON",
+            "path": "/api/input/group",
+            "content_type": "application/json",
+            "body": "not json",
+            "status": 200,
+            "response": "{\"type\":\"null\",\"hex\":\"\"}"
+        },
+        {
+            "name": "JSON list",
+            "path": "/api/input/group",
+            "content_type": "application/json",
+            "body": "[1,2]",
+            "status": 200,
+            "response": "{\"type\":\"null\",\"hex\":\"\"}"
+        },
+        {
+            "name": "JSON string",
+            "path": "/api/input/group",
+            "content_type": "application/json",
+            "body": "\"s\"",
+            "status": 200,
+            "response": "{\"type\":\"null\",\"hex\":\"\"}"
+        },
+        {
+            "name": "duplicate keys",
+            "path": "/api/input/group",
+            "content_type": "application/json",
+            "body": "{\"group\":\"a@example.test\",\"group\":\"b\"}",
+            "status": 200,
+            "response": "{\"type\":\"string\",\"hex\":\"62\"}"
+        },
+        {
+            "name": "body that fails validation",
+            "path": "/api/input/group",
+            "content_type": "application/json",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"readings\":[{\"label\":\"a\",\"value\":1}],\"weight\":0}",
+            "status": 200,
+            "response": "{\"type\":\"string\",\"hex\":\"67\"}"
+        },
+        {
+            "name": "query under an empty body",
+            "path": "/api/input/group?group=+q+",
+            "content_type": "application/json",
+            "body": "{}",
+            "status": 200,
+            "response": "{\"type\":\"string\",\"hex\":\"71\"}"
+        },
+        {
+            "name": "query nested",
+            "path": "/api/input/mark.code?mark[code]=+c+",
+            "content_type": "application/json",
+            "body": "{}",
+            "status": 200,
+            "response": "{\"type\":\"string\",\"hex\":\"63\"}"
+        },
+        {
+            "name": "body null over the query",
+            "path": "/api/input/group?group=q",
+            "content_type": "application/json",
+            "body": "{\"group\":null}",
+            "status": 200,
+            "response": "{\"type\":\"null\",\"hex\":\"\"}"
+        },
+        {
+            "name": "body empty string over the query",
+            "path": "/api/input/group?group=q",
+            "content_type": "application/json",
+            "body": "{\"group\":\"\"}",
+            "status": 200,
+            "response": "{\"type\":\"null\",\"hex\":\"\"}"
+        },
+        {
+            "name": "non-UTF-8 query",
+            "path": "/api/input/group?group=%FF+",
+            "content_type": "application/x-www-form-urlencoded",
+            "body": "",
+            "status": 200,
+            "response": "{\"type\":\"string\",\"hex\":\"ff\"}"
+        },
+        {
+            "name": "non-UTF-8 form",
+            "path": "/api/input/group",
+            "content_type": "application/x-www-form-urlencoded",
+            "body": "group=%20%FFx%20",
+            "status": 200,
+            "response": "{\"type\":\"string\",\"hex\":\"ff78\"}"
+        },
+        {
+            "name": "GET form body not read",
+            "path": "/api/input/group?group=g",
+            "method": "GET",
+            "content_type": "application/x-www-form-urlencoded",
+            "body": "group=b",
+            "status": 200,
+            "response": "{\"type\":\"string\",\"hex\":\"67\"}"
+        },
+        {
+            "name": "GET JSON body",
+            "path": "/api/input/group",
+            "method": "GET",
+            "content_type": "application/json",
+            "body": "{\"group\":\"j\"}",
+            "status": 200,
+            "response": "{\"type\":\"string\",\"hex\":\"6a\"}"
+        },
+        {
+            "name": "PUT form over the query",
+            "path": "/api/input/group?group=q",
+            "method": "PUT",
+            "content_type": "application/x-www-form-urlencoded",
+            "body": "group=b",
+            "status": 200,
+            "response": "{\"type\":\"string\",\"hex\":\"62\"}"
+        },
+        {
+            "name": "multipart field",
+            "path": "/api/input/group",
+            "content_type": "multipart/form-data; boundary=b",
+            "body_base64": "LS1iDQpDb250ZW50LURpc3Bvc2l0aW9uOiBmb3JtLWRhdGE7IG5hbWU9Imdyb3VwIg0KDQogIG0gIA0KLS1iLS0NCg==",
+            "status": 200,
+            "response": "{\"type\":\"string\",\"hex\":\"6d\"}"
+        },
+        {
+            "name": "multipart file part",
+            "path": "/api/input/group",
+            "content_type": "multipart/form-data; boundary=b",
+            "body_base64": "LS1iDQpDb250ZW50LURpc3Bvc2l0aW9uOiBmb3JtLWRhdGE7IG5hbWU9Imdyb3VwIjsgZmlsZW5hbWU9ImEudHh0Ig0KQ29udGVudC1UeXBlOiB0ZXh0L3BsYWluDQoNCnh5eg0KLS1iLS0NCg==",
+            "status": 200,
+            "response": "{\"type\":\"null\",\"hex\":\"\"}"
+        },
+        {
+            "name": "multipart file part under first",
+            "path": "/api/input/group.x.%7Bfirst%7D",
+            "content_type": "multipart/form-data; boundary=b",
+            "body_base64": "LS1iDQpDb250ZW50LURpc3Bvc2l0aW9uOiBmb3JtLWRhdGE7IG5hbWU9Imdyb3VwW3hdIjsgZmlsZW5hbWU9ImEudHh0Ig0KQ29udGVudC1UeXBlOiB0ZXh0L3BsYWluDQoNCnh5eg0KLS1iLS0NCg==",
+            "status": 200,
+            "response": "{\"type\":\"null\",\"hex\":\"\"}"
+        }
+    ],
+    "recorded_with": {
+        "laravel/framework": "v13.44.1",
+        "nesbot/carbon": "3.15.1",
+        "brick/math": "1.0.0",
+        "symfony/http-foundation": "v8.2.0",
+        "php": "8.5.12",
+        "pcre2": "10.42",
+        "post_max_size": "0",
+        "max_input_vars": "1000",
+        "max_input_nesting_level": "64",
+        "upload_max_filesize": "2M",
+        "max_file_uploads": "20",
+        "max_multipart_body_parts": "-1",
+        "display_errors": "",
+        "arg_separator.input": "&"
+    }
+}
