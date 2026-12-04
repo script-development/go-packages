@@ -16,10 +16,12 @@ const (
 	kFloat
 	kString
 	kArray
+	kFile
 )
 
 // value is one PHP value. A float keeps the JSON literal it came from, so a typed Number can be
-// filled without the rounding PHP's float went through.
+// filled without the rounding PHP's float went through. A file is an uploaded form part: i holds
+// its size and b whether it uploaded.
 type value struct {
 	k       kind
 	b       bool
@@ -86,6 +88,21 @@ func (a *array) set(k key, v value) {
 	case a.index != nil:
 		a.index[k] = len(a.keys) - 1
 	case len(a.keys) > smallArray:
+		a.index = make(map[key]int, len(a.keys))
+		for i, x := range a.keys {
+			a.index[x] = i
+		}
+	}
+}
+
+func (a *array) del(k key) {
+	i, ok := a.find(k)
+	if !ok {
+		return
+	}
+	a.keys = append(a.keys[:i], a.keys[i+1:]...)
+	a.vals = append(a.vals[:i], a.vals[i+1:]...)
+	if a.index != nil {
 		a.index = make(map[key]int, len(a.keys))
 		for i, x := range a.keys {
 			a.index[x] = i
@@ -163,6 +180,35 @@ func keysOf(path []string) []key {
 	}
 
 	return keys
+}
+
+// identical is PHP's ===: the same type and value, and for arrays the same keys in the same
+// order, each value identical.
+func identical(a, b value) bool {
+	if a.k != b.k {
+		return false
+	}
+	switch a.k {
+	case kBool:
+		return a.b == b.b
+	case kInt:
+		return a.i == b.i
+	case kFloat:
+		return a.f == b.f
+	case kString:
+		return a.s == b.s
+	case kArray:
+		if a.a.len() != b.a.len() {
+			return false
+		}
+		for n, k := range a.a.keys {
+			if b.a.keys[n] != k || !identical(a.a.vals[n], b.a.vals[n]) {
+				return false
+			}
+		}
+	}
+
+	return true
 }
 
 // phpString is PHP's (string) cast of a scalar.
@@ -349,8 +395,42 @@ func boolOf(v value) (bool, bool) {
 // phpTrim is PHP's trim() with its default characters.
 func phpTrim(s string) string { return strings.Trim(s, " \t\n\r\x00\v") }
 
-// mbStrlen counts code points; input strings are valid UTF-8 by the time a rule sees them.
-func mbStrlen(s string) int { return utf8.RuneCountInString(s) }
+// mbStrlen is mb_strlen: code points, where each maximal ill-formed subsequence of the bytes, as
+// Unicode defines it, counts as one.
+func mbStrlen(s string) int {
+	n := 0
+	for i := 0; i < len(s); n++ {
+		if r, size := utf8.DecodeRuneInString(s[i:]); r != utf8.RuneError || size > 1 {
+			i += size
+
+			continue
+		}
+		lo, hi, more := byte(0x80), byte(0xBF), 0
+		switch c := s[i]; {
+		case c >= 0xC2 && c <= 0xDF:
+			more = 1
+		case c == 0xE0:
+			lo, more = 0xA0, 2
+		case c == 0xED:
+			hi, more = 0x9F, 2
+		case c >= 0xE1 && c <= 0xEF:
+			more = 2
+		case c == 0xF0:
+			lo, more = 0x90, 3
+		case c == 0xF4:
+			hi, more = 0x8F, 3
+		case c >= 0xF1 && c <= 0xF3:
+			more = 3
+		}
+		i++
+		for ; more > 0 && i < len(s) && s[i] >= lo && s[i] <= hi; more-- {
+			i++
+			lo, hi = 0x80, 0xBF
+		}
+	}
+
+	return n
+}
 
 // decimal is a number as brick/math parses it: sign, digits and a power of ten, held as text.
 type decimal struct {

@@ -25,8 +25,8 @@
 // list or object whose items each get the item's rules (readings.*.label).
 //
 // The rules are bail, required, sometimes, nullable, string, integer, numeric, boolean, array, in,
-// min, max, date and after. They judge the input as Laravel does: after json_decode and the
-// skeleton's TrimStrings and ConvertEmptyStringsToNull middleware, on PHP's values, with PHP's
+// min, max, date, after and confirmed. They judge the input as Laravel does: after json_decode and
+// the skeleton's TrimStrings and ConvertEmptyStringsToNull middleware, on PHP's values, with PHP's
 // comparisons. MustNewWith also takes Options, such as a Catalog of an app's own lines in its
 // locale.
 package validation
@@ -132,6 +132,22 @@ type Policy struct {
 // stays the one that app's Laravel gives; the zero Options is the skeleton's.
 type Options struct {
 	Catalog Catalog
+	// Messages are a FormRequest's messages(), in its order. A rule's message is looked up as
+	// "<attribute>.<rule>", then "<rule>", then "<attribute>": for each, the first key in order that
+	// equals it or whose each "*" matches one segment. A message found here comes before the
+	// Catalog's.
+	Messages []Line
+	// Forms also reads an application/x-www-form-urlencoded or multipart/form-data body, as PHP
+	// parses it into $_POST and $_FILES and Laravel merges the files into the input.
+	Forms bool
+	// NeverTrim holds TrimStrings' except list: Str::is patterns on the dotted key
+	// (items.0.password), whose "*" matches any text, dots included. Laravel's skeleton holds
+	// password, password_confirmation and current_password; unset, every string is trimmed. An
+	// empty string still becomes null.
+	NeverTrim []string
+	// Query also reads the query string, as PHP parses it into $_GET, under the body: Laravel's
+	// input() keeps each top-level key the body holds, even as null, and fills only the rest.
+	Query bool
 	// StopOnFirstFailure is a FormRequest's #[StopOnFirstFailure]: once an attribute has a
 	// message, no attribute after it, in Laravel's order, is judged.
 	StopOnFirstFailure bool
@@ -142,6 +158,9 @@ type Decoder[T any] struct {
 	schema  *compiled
 	policy  Policy
 	catalog *catalog
+	forms   bool
+	keep    *neverTrim
+	query   bool
 	stop    bool
 }
 
@@ -150,7 +169,8 @@ type Decoder[T any] struct {
 // before it serves.
 func MustNew[T any](p Policy) *Decoder[T] { return MustNewWith[T](p, Options{}) }
 
-// MustNewWith is MustNew with Options, and panics also on a Catalog it can't hold.
+// MustNewWith is MustNew with Options, and panics also on a Catalog, Messages or NeverTrim it
+// can't hold.
 func MustNewWith[T any](p Policy, o Options) *Decoder[T] {
 	if p.AllowDateOnly && !p.ISODates {
 		panic(errors.New("validation: AllowDateOnly needs ISODates"))
@@ -163,8 +183,15 @@ func MustNewWith[T any](p Policy, o Options) *Decoder[T] {
 	if err != nil {
 		panic(err)
 	}
+	if c.messages, err = compileMessages(o.Messages); err != nil {
+		panic(err)
+	}
+	keep, err := compileNeverTrim(o.NeverTrim)
+	if err != nil {
+		panic(err)
+	}
 
-	return &Decoder[T]{schema: s, policy: p, catalog: c, stop: o.StopOnFirstFailure}
+	return &Decoder[T]{schema: s, policy: p, catalog: c, forms: o.Forms, keep: keep, query: o.Query, stop: o.StopOnFirstFailure}
 }
 
 // Refusal is the answer to a request that doesn't pass.
@@ -233,14 +260,29 @@ func (d *Decoder[T]) validate(r *http.Request) (*array, *Refusal) {
 		}
 	}
 	data := newArray()
+	var files *array
 	if ct := r.Header.Get("Content-Type"); strings.Contains(ct, "/json") || strings.Contains(ct, "+json") {
 		data = input(body)
+	} else if d.forms {
+		if post, uploads, ok := formInput(r, body); ok {
+			data, files = post, uploads
+		}
 	}
-	if middleware(data) {
+	var query *array
+	if d.query {
+		query = queryVars(r.URL.RawQuery)
+	}
+	if middleware(query, data, d.keep) {
 		return nil, keysTooLarge
 	}
 	for _, name := range d.schema.params {
 		data.set(phpKey(name), value{k: kString, s: r.PathValue(name)})
+	}
+	if query != nil {
+		join(data, query)
+	}
+	if files != nil {
+		mergeFiles(data, files)
 	}
 	rules := d.schema.rulesFor(data)
 	if d.policy.PlainText {
@@ -270,7 +312,9 @@ func unprocessable(errors *array, c *catalog) *Refusal {
 	w.String(summary(errors, c))
 	w.Raw(`,"errors":`)
 	start := len(w.Text())
-	_ = encode(&w, value{k: kArray, a: errors})
+	if encode(&w, value{k: kArray, a: errors}) != nil {
+		return serverError
+	}
 	end := len(w.Text())
 	w.Raw("}")
 	body := []byte(w.Text())
@@ -278,8 +322,11 @@ func unprocessable(errors *array, c *catalog) *Refusal {
 	return &Refusal{Status: http.StatusUnprocessableEntity, Body: body, errors: body[start:end]}
 }
 
-// encode writes v as json_encode does with no flags. It fails only on a float json_encode can't
-// write.
+// errNotUTF8 is json_encode's failure on a string that isn't UTF-8.
+var errNotUTF8 = errors.New("validation: a string that isn't UTF-8")
+
+// encode writes v as json_encode does with no flags. It fails on a float json_encode can't write,
+// and on a string or key that isn't UTF-8.
 func encode(w *phpjson.Writer, v value) error {
 	switch v.k {
 	case kNull:
@@ -291,6 +338,9 @@ func encode(w *phpjson.Writer, v value) error {
 	case kFloat:
 		return w.Float(v.f)
 	case kString:
+		if !utf8.ValidString(v.s) {
+			return errNotUTF8
+		}
 		w.String(v.s)
 	case kArray:
 		list := v.a.isList()
@@ -304,6 +354,9 @@ func encode(w *phpjson.Writer, v value) error {
 				w.Raw(",")
 			}
 			if !list {
+				if !utf8.ValidString(k.text()) {
+					return errNotUTF8
+				}
 				w.String(k.text())
 				w.Raw(":")
 			}

@@ -27,7 +27,11 @@ type field struct {
 	elem  *schema // the struct of an object, or of a list's items
 }
 
-type schema struct{ fields []field }
+type schema struct {
+	fields []field
+	// confirms holds the keys beside the fields that a confirmed rule reads: declared, never filled.
+	confirms []string
+}
 
 type compiled struct {
 	root     *schema
@@ -84,6 +88,15 @@ func compile(t reflect.Type) (*compiled, error) {
 		for _, r := range d.rules {
 			if r.name == "after" && (!known[r.params[0]] || strings.Contains(r.params[0], "*")) {
 				return nil, fmt.Errorf("validation: after:%s names no field of %s", r.params[0], t)
+			}
+			if r.name == "confirmed" && r.params != nil {
+				other := r.params[0]
+				if other == "" || strings.ContainsAny(other, "*%") || (!known[other] && strings.Contains(other, ".")) {
+					return nil, fmt.Errorf("validation: confirmed:%s names no field of %s, nor a key at its top", other, t)
+				}
+				if !known[other] {
+					c.root.confirm(other)
+				}
 			}
 		}
 	}
@@ -171,6 +184,11 @@ func (c *compiled) walk(t reflect.Type, prefix []string, setRules map[string][]d
 				return nil, fmt.Errorf("validation: %s: %s fixes another type than %s", where, g.tag, groups[0].tag)
 			}
 			f.kind = k
+			for _, r := range g.rules {
+				if r.name == "confirmed" && r.params == nil {
+					s.confirm(key + "_confirmation")
+				}
+			}
 		}
 		if base != nil {
 			c.base = append(c.base, declared{path: path, rules: base})
@@ -197,6 +215,12 @@ func (c *compiled) walk(t reflect.Type, prefix []string, setRules map[string][]d
 	}
 
 	return s, nil
+}
+
+func (s *schema) confirm(k string) {
+	if indexOf(s.confirms, k) < 0 {
+		s.confirms = append(s.confirms, k)
+	}
 }
 
 // tagRules is one rules tag of a field. Each fixes the field's type on its own, as a set the
@@ -290,9 +314,10 @@ func onlyText(values []string) bool {
 	return true
 }
 
+// params is how many parameters each rule takes, where -1 is one or more and 2 is none or one.
 var params = map[string]int{
 	"required": 0, "sometimes": 0, "nullable": 0, "string": 0, "integer": 0, "numeric": 0,
-	"array": 0, "date": 0, "in": -1, "min": 1, "max": 1, "after": 1, "boolean": 0,
+	"array": 0, "date": 0, "in": -1, "min": 1, "max": 1, "after": 1, "boolean": 0, "confirmed": 2,
 	"bail": 0,
 }
 
@@ -315,7 +340,8 @@ func parseRules(text string) ([]rule, error) {
 			r.params = strings.Split(args, ",")
 		}
 		switch {
-		case want == 0 && hasArgs, want == 1 && len(r.params) != 1, want == -1 && !hasArgs:
+		case want == 0 && hasArgs, want == 1 && len(r.params) != 1, want == -1 && !hasArgs,
+			want == 2 && hasArgs && len(r.params) != 1:
 			return nil, fmt.Errorf("rule %q has the wrong parameters", part)
 		}
 		if name == "min" || name == "max" {
