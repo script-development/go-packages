@@ -121,7 +121,7 @@ func TestRecorded(t *testing.T) {
 	if err := json.Unmarshal(b, &f); err != nil {
 		t.Fatal(err)
 	}
-	want := map[string]string{"laravel/framework": "v13.43.0", "php": "8.5.12", "cache_store": "file"}
+	want := map[string]string{"laravel/framework": "v13.44.1", "php": "8.5.12", "cache_store": "file"}
 	for k, v := range want {
 		if f.RecordedWith[k] != v {
 			t.Fatalf("the fixture was recorded with %s %q, not %q", k, f.RecordedWith[k], v)

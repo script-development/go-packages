@@ -246,6 +246,12 @@ func isNumeric(v value) bool {
 	return false
 }
 
+// laravelNumeric is ValidatesAttributes::isNumeric, which the numeric rule and getSize use in
+// place of is_numeric: it refuses a string holding a vertical tab or a form feed.
+func laravelNumeric(v value) bool {
+	return isNumeric(v) && (v.k != kString || !strings.ContainsAny(v.s, "\v\f"))
+}
+
 func isPHPSpace(c byte) bool {
 	return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\v' || c == '\f'
 }
