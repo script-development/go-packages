@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"strings"
 	"testing"
 	"unicode/utf8"
 )
@@ -45,4 +46,61 @@ func TestCharacterSetsArePHPs(t *testing.T) {
 			}
 		}
 	}
+}
+
+// TestNeverTrimMatchesStrIs holds each pattern to Str::is's answer for the key, as Laravel 13.44.1
+// gives it.
+func TestNeverTrimMatchesStrIs(t *testing.T) {
+	for _, c := range []struct {
+		pattern, key string
+		want         bool
+	}{
+		{"password", "password", true},
+		{"password", "x.password", false},
+		{"password", "Password", false},
+		{"password", "password ", false},
+		{"*.password", "x.password", true},
+		{"*.password", "items.0.password", true},
+		{"*.password", ".password", true},
+		{"*.password", "password", false},
+		{"items.*.password", "items.0.box.password", true},
+		{"items.*.password", "items.password", false},
+		{"a*", "a", true},
+		{"a*", "a\nb", true},
+		{"*a", "b\na", true},
+		{"*", "", true},
+		{"", "", true},
+		{"", "x", false},
+		{"a.b", "axb", false},
+		{"a*a", "a", false},
+		{"a*a", "aa", true},
+		{"ab*ba", "aba", false},
+		{"ab*ba", "abba", true},
+		{"*a*b*c", "xaybzc", true},
+		{"*a*b*c", "xbyazc", false},
+		{"a**b", "ab", true},
+		{"*é*", "café", true},
+		{"p*", "p\xff", false},
+		{"*", "\xff", true},
+		{"*ss*", "pass\xff", false},
+		{"*", "password", true},
+	} {
+		n, err := compileNeverTrim([]string{c.pattern})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := n.match(c.key); got != c.want {
+			t.Errorf("%q against %q matched %v, Str::is %v", c.pattern, c.key, got, c.want)
+		}
+	}
+}
+
+func TestNeverTrimRefused(t *testing.T) {
+	defer func() {
+		r := recover()
+		if err, _ := r.(error); err == nil || !strings.Contains(err.Error(), "isn't UTF-8") {
+			t.Errorf("panicked with %v", r)
+		}
+	}()
+	MustNewWith[NeverTrimAccount](Policy{}, Options{NeverTrim: []string{"password", "pass\xff*"}})
 }

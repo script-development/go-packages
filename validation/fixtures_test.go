@@ -57,6 +57,17 @@ type Key struct {
 	Secret Field[string] `json:"secret" rules:"required|string|confirmed"`
 }
 
+type NeverTrimAccount struct {
+	Password        Field[string]          `json:"password" rules:"required|string|min:12|confirmed"`
+	CurrentPassword Field[string]          `json:"current_password" rules:"sometimes|string|min:12"`
+	Label           Field[string]          `json:"label" rules:"sometimes|string"`
+	Items           Field[[]NeverTrimItem] `json:"items" rules:"sometimes|array"`
+}
+
+type NeverTrimItem struct {
+	Password Field[string] `json:"password" rules:"sometimes|string"`
+}
+
 type fixture struct {
 	RecordedWith map[string]string `json:"recorded_with"`
 	Rows         []fixtureRow      `json:"rows"`
@@ -162,6 +173,7 @@ func answerWith(t *testing.T, r fixtureRow, p Policy, o *Options) (int, string) 
 			route("POST "+prefix+"/rounds", MustNew[Round](p).validate)
 			route("POST "+prefix+"/flags", MustNew[Flags](p).validate)
 			route("POST "+prefix+"/accounts", MustNew[Account](p).validate)
+			route("POST "+prefix+"/never-trim", MustNew[NeverTrimAccount](p).validate)
 			route("POST "+prefix+"/remarks", MustNewWith[Remark](p, Options{Messages: remarks}).validate)
 
 			continue
@@ -171,6 +183,7 @@ func answerWith(t *testing.T, r fixtureRow, p Policy, o *Options) (int, string) 
 		route("POST "+prefix+"/rounds", MustNewWith[Round](p, *o).validate)
 		route("POST "+prefix+"/flags", MustNewWith[Flags](p, *o).validate)
 		route("POST "+prefix+"/accounts", MustNewWith[Account](p, *o).validate)
+		route("POST "+prefix+"/never-trim", MustNewWith[NeverTrimAccount](p, *o).validate)
 		withRemarks := *o
 		withRemarks.Messages = remarks
 		route("POST "+prefix+"/remarks", MustNewWith[Remark](p, withRemarks).validate)
@@ -210,6 +223,31 @@ func TestFixtures(t *testing.T) {
 			for _, r := range loadFixture(t, name).Rows {
 				t.Run(b.name+"/"+strings.TrimSuffix(name, ".json")+"/"+r.Name, func(t *testing.T) {
 					status, body := answerWith(t, r, Policy{}, b.options)
+					if status != r.Status || body != r.Response {
+						t.Errorf("got %d %s\nLaravel %d %s", status, clip(body), r.Status, clip(r.Response))
+					}
+				})
+			}
+		}
+	}
+}
+
+// TestNeverTrim holds every row TestFixtures holds, the rows TrimStrings' except list decides and
+// the two it makes divergent, with NeverTrim set to the skeleton's list they were recorded under.
+func TestNeverTrim(t *testing.T) {
+	for _, b := range builds {
+		var o Options
+		if b.options != nil {
+			o = *b.options
+		}
+		o.NeverTrim = []string{"current_password", "password", "password_confirmation"}
+		for _, name := range []string{
+			"never-trim.json", "confirmed-divergent.json",
+			"entries.json", "crates.json", "rounds.json", "flags.json", "confirmed.json", "messages.json",
+		} {
+			for _, r := range loadFixture(t, name).Rows {
+				t.Run(b.name+"/"+strings.TrimSuffix(name, ".json")+"/"+r.Name, func(t *testing.T) {
+					status, body := answerWith(t, r, Policy{}, &o)
 					if status != r.Status || body != r.Response {
 						t.Errorf("got %d %s\nLaravel %d %s", status, clip(body), r.Status, clip(r.Response))
 					}
