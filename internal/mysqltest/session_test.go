@@ -33,7 +33,7 @@ func TestMain(m *testing.M) {
 	os.Exit(runWithDatabase(m))
 }
 
-func runWithDatabase(m *testing.M) int {
+func runWithDatabase(m *testing.M) (code int) {
 	raw := os.Getenv(testDSNVariable)
 	if raw == "" {
 		return m.Run()
@@ -61,6 +61,7 @@ func runWithDatabase(m *testing.M) int {
 	defer func() {
 		if _, err := server.ExecContext(ctx, "DROP DATABASE "+name); err != nil {
 			fmt.Fprintln(os.Stderr, "mysqltest: dropping the test database:", err)
+			code = 1
 		}
 	}()
 
