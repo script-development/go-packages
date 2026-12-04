@@ -35,7 +35,7 @@ func answerOf[T any](t *testing.T, target, body string) string {
 	return got
 }
 
-// TestRulesBeyondTheShapes holds what the three recorded shapes can't reach to Laravel 13.44.1's
+// TestRulesBeyondTheShapes holds what the recorded shapes can't reach to Laravel 13.44.1's
 // answers for the same rules and data.
 func TestRulesBeyondTheShapes(t *testing.T) {
 	type inArray struct {
@@ -56,6 +56,12 @@ func TestRulesBeyondTheShapes(t *testing.T) {
 	type crateAtLeastTwo struct {
 		Crate Field[int64] `path:"crate" rules:"integer|min:2"`
 	}
+	type confirmedNested struct {
+		A Field[string] `json:"a" rules:"string|confirmed:m.x"`
+		M Field[struct {
+			X Field[string] `json:"x" rules:"string"`
+		}] `json:"m" rules:"array"`
+	}
 	type explicitAfterWildcard struct {
 		Items Field[[]item] `json:"items" rules:"array"`
 		Later Field[string] `json:"later" rules:"required|string"`
@@ -70,6 +76,9 @@ func TestRulesBeyondTheShapes(t *testing.T) {
 		{"sometimes doesn't skip it when null", answerOf[sometimesRequired](t, "/x/1", `{"a":null}`),
 			`{"message":"The a field is required.","errors":{"a":["The a field is required."]}}`},
 		{"a blank value skips rules other than required", answerOf[blankParameter](t, "/x/%20", ``), `{"valid":{"crate":" "}}`},
+		{"confirmed reads a nested field", answerOf[confirmedNested](t, "/x/1", `{"a":"v","m":{"x":"v"}}`), `{"valid":{"a":"v","m":{"x":"v"}}}`},
+		{"confirmed refuses a nested field that differs", answerOf[confirmedNested](t, "/x/1", `{"a":"v","m":{"x":"w"}}`),
+			`{"message":"The a field confirmation does not match.","errors":{"a":["The a field confirmation does not match."]}}`},
 		{"explicit keys come before the wildcard's", answerOf[explicitAfterWildcard](t, "/x/1", `{"items":[{"x":5}],"later":5}`),
 			`{"message":"The later field must be a string. (and 1 more error)","errors":{"later":["The later field must be a string."],"items.0.x":["The items.0.x field must be a string."]}}`},
 		// No recorded row carries a vertical tab: these two hold it to ValidatesAttributes::isNumeric.

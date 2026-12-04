@@ -182,6 +182,34 @@ func TestMustNewRefuses(t *testing.T) {
 				B Field[Date] `json:"b" rules:"date|after:a"`
 			}](Policy{})
 		}, "after:a names no field"},
+		{"confirmed with two parameters", func() {
+			MustNew[struct {
+				A Field[string] `json:"a" rules:"string|confirmed:b,c"`
+			}](Policy{})
+		}, `rule "confirmed:b,c" has the wrong parameters`},
+		{"confirmed naming an empty key", func() {
+			MustNew[struct {
+				A Field[string] `json:"a" rules:"string|confirmed:"`
+			}](Policy{})
+		}, "confirmed: names no field"},
+		{"confirmed naming a wildcard", func() {
+			MustNew[struct {
+				A Field[[]struct {
+					B Field[string] `json:"b" rules:"string"`
+				}] `json:"a" rules:"array"`
+				C Field[string] `json:"c" rules:"string|confirmed:a.*.b"`
+			}](Policy{})
+		}, "confirmed:a.*.b names no field"},
+		{"confirmed naming a key with a percent sign", func() {
+			MustNew[struct {
+				A Field[string] `json:"a" rules:"string|confirmed:a%s"`
+			}](Policy{})
+		}, "confirmed:a%s names no field"},
+		{"confirmed naming no nested field", func() {
+			MustNew[struct {
+				A Field[string] `json:"a" rules:"string|confirmed:m.x"`
+			}](Policy{})
+		}, "confirmed:m.x names no field"},
 		{"a malformed tag", func() { mustCompile(`json:"a" rules:"string`) }, "a malformed tag"},
 		{"a tag twice", func() { mustCompile(`json:"a" json:"b" rules:"string"`) }, "the tag json is given twice"},
 		{"AllowDateOnly without ISODates", func() { MustNew[Round](Policy{AllowDateOnly: true}) }, "AllowDateOnly needs ISODates"},
