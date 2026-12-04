@@ -276,6 +276,14 @@ func (v *validator) check(a *attribute, r rule, val value) bool {
 		return (val.k == kString || isNumeric(val)) && plain(phpString(val))
 	case "after":
 		return v.after(val, r.params[0])
+	case "confirmed":
+		path := append(append([]key(nil), a.path[:len(a.path)-1]...), phpKey(a.path[len(a.path)-1].text()+"_confirmation"))
+		if r.params != nil {
+			path = keysOf(strings.Split(r.params[0], "."))
+		}
+		other, _ := lookup(v.root(), path)
+
+		return identical(val, other)
 	}
 
 	return true // sometimes, nullable
@@ -369,6 +377,7 @@ var lines = map[string]string{
 	"missing":   "The :attribute field must be missing.",
 	"not_regex": "The :attribute field format is invalid.",
 	"after":     "The :attribute field must be a date after :date.",
+	"confirmed": "The :attribute field confirmation does not match.",
 	"uploaded":  "The :attribute failed to upload.",
 
 	"min.numeric": "The :attribute field must be at least :min.",
@@ -381,9 +390,13 @@ var lines = map[string]string{
 	"max.file":    "The :attribute field must not be greater than :max kilobytes.",
 }
 
-// line is getMessage: the catalog's custom line for the attribute and rule, typed first for a
-// size rule, then the catalog's line for the rule, then Laravel 13's English one.
+// line is getMessage: the FormRequest's own message, then the catalog's custom line for the
+// attribute and rule, typed first for a size rule, then the catalog's line for the rule, then
+// Laravel 13's English one.
 func (v *validator) line(a *attribute, r rule) string {
+	if t, ok := v.catalog.message(a.name, r.name); ok {
+		return t
+	}
 	key := r.name
 	if r.name == "min" || r.name == "max" {
 		typ := "string"

@@ -25,9 +25,10 @@
 // list or object whose items each get the item's rules (readings.*.label).
 //
 // The rules are required, sometimes, nullable, string, integer, numeric, boolean, array, in, min,
-// max, date and after. They judge the input as Laravel does: after json_decode and the skeleton's TrimStrings
-// and ConvertEmptyStringsToNull middleware, on PHP's values, with PHP's comparisons. MustNewWith
-// also takes Options, such as a Catalog of an app's own lines in its locale.
+// max, date, after and confirmed. They judge the input as Laravel does: after json_decode and the
+// skeleton's TrimStrings and ConvertEmptyStringsToNull middleware, on PHP's values, with PHP's
+// comparisons. MustNewWith also takes Options, such as a Catalog of an app's own lines in its
+// locale.
 package validation
 
 import (
@@ -131,6 +132,11 @@ type Policy struct {
 // stays the one that app's Laravel gives; the zero Options is the skeleton's.
 type Options struct {
 	Catalog Catalog
+	// Messages are a FormRequest's messages(), in its order. A rule's message is looked up as
+	// "<attribute>.<rule>", then "<rule>", then "<attribute>": for each, the first key in order that
+	// equals it or whose each "*" matches one segment. A message found here comes before the
+	// Catalog's.
+	Messages []Line
 	// Forms also reads an application/x-www-form-urlencoded or multipart/form-data body, as PHP
 	// parses it into $_POST and $_FILES and Laravel merges the files into the input.
 	Forms bool
@@ -149,7 +155,7 @@ type Decoder[T any] struct {
 // before it serves.
 func MustNew[T any](p Policy) *Decoder[T] { return MustNewWith[T](p, Options{}) }
 
-// MustNewWith is MustNew with Options, and panics also on a Catalog it can't hold.
+// MustNewWith is MustNew with Options, and panics also on a Catalog or Messages it can't hold.
 func MustNewWith[T any](p Policy, o Options) *Decoder[T] {
 	if p.AllowDateOnly && !p.ISODates {
 		panic(errors.New("validation: AllowDateOnly needs ISODates"))
@@ -160,6 +166,9 @@ func MustNewWith[T any](p Policy, o Options) *Decoder[T] {
 	}
 	c, err := compileCatalog(o.Catalog)
 	if err != nil {
+		panic(err)
+	}
+	if c.messages, err = compileMessages(o.Messages); err != nil {
 		panic(err)
 	}
 
