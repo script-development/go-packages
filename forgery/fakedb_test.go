@@ -18,9 +18,7 @@ var (
 	updateRow     = normalize(`
 UPDATE sessions SET user_id = $2, ip_address = $3, user_agent = $4, payload = $5, last_activity = $6 WHERE id = $1`)
 	insertRow = normalize(`
-INSERT INTO sessions (id, user_id, ip_address, user_agent, payload, last_activity) VALUES ($1, $2, $3, $4, $5, $6)
-ON CONFLICT (id) DO UPDATE SET user_id = EXCLUDED.user_id, ip_address = EXCLUDED.ip_address,
-  user_agent = EXCLUDED.user_agent, payload = EXCLUDED.payload, last_activity = EXCLUDED.last_activity`)
+INSERT INTO sessions (id, user_id, ip_address, user_agent, payload, last_activity) VALUES ($1, $2, $3, $4, $5, $6)`)
 	deleteRow = normalize("DELETE FROM sessions WHERE id = $1")
 )
 
