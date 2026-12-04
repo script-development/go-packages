@@ -128,6 +128,8 @@ func validCookie(value string) bool {
 	return err == nil && len(b) == cookieBytes
 }
 
+// rowID stays single-case: MySQL's usual collation compares sessions.id without regard to case, so
+// two ids that differed only in case would name the same row there.
 func rowID(cookie string) string {
 	sum := sha256.Sum256([]byte(cookie))
 
