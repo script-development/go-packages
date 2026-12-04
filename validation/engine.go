@@ -164,6 +164,11 @@ func (v *validator) passes() bool {
 
 func (v *validator) validate(a *attribute, r rule) {
 	val, _ := v.value(a)
+	if v.uploadFailed(a, val) {
+		v.fail(a, rule{name: "uploaded"})
+
+		return
+	}
 	if !v.validatable(a, r, val) {
 		return
 	}
@@ -199,6 +204,13 @@ func (v *validator) stop(a *attribute) bool {
 	return a.has("required") && v.failed[a.name]["required"]
 }
 
+// uploadFailed is validateAttribute's first test: a file that didn't upload fails every rule of an
+// attribute that has a size rule or an implicit one. Laravel stops the attribute there; each rule
+// after it would only add the same message again.
+func (v *validator) uploadFailed(a *attribute, val value) bool {
+	return val.k == kFile && !val.b && (a.has("min") || a.has("max") || a.has("required") || a.has("missing"))
+}
+
 func (v *validator) check(a *attribute, r rule, val value) bool {
 	switch r.name {
 	case "required":
@@ -230,7 +242,7 @@ func (v *validator) check(a *attribute, r rule, val value) bool {
 
 		return ok
 	case "in":
-		if val.k == kArray {
+		if val.k == kArray || val.k == kFile {
 			return false
 		}
 		s := phpString(val)
@@ -297,9 +309,12 @@ func (v *validator) size(a *attribute, val value) (decimal, bool) {
 		return parseDecimal(s)
 	}
 	n := 0
-	if val.k == kArray {
+	switch val.k {
+	case kArray:
 		n = val.a.len()
-	} else {
+	case kFile:
+		return parseDecimal(floatString(float64(val.i) / 1024))
+	default:
 		n = mbStrlen(phpString(val))
 	}
 	d, _ := parseDecimal(strconv.Itoa(n))
@@ -363,13 +378,16 @@ var lines = map[string]string{
 	"not_regex": "The :attribute field format is invalid.",
 	"after":     "The :attribute field must be a date after :date.",
 	"confirmed": "The :attribute field confirmation does not match.",
+	"uploaded":  "The :attribute failed to upload.",
 
 	"min.numeric": "The :attribute field must be at least :min.",
 	"min.array":   "The :attribute field must have at least :min items.",
 	"min.string":  "The :attribute field must be at least :min characters.",
+	"min.file":    "The :attribute field must be at least :min kilobytes.",
 	"max.numeric": "The :attribute field must not be greater than :max.",
 	"max.array":   "The :attribute field must not have more than :max items.",
 	"max.string":  "The :attribute field must not be greater than :max characters.",
+	"max.file":    "The :attribute field must not be greater than :max kilobytes.",
 }
 
 // line is getMessage: the FormRequest's own message, then the catalog's custom line for the
@@ -382,11 +400,13 @@ func (v *validator) line(a *attribute, r rule) string {
 	key := r.name
 	if r.name == "min" || r.name == "max" {
 		typ := "string"
-		switch {
+		switch val, _ := v.value(a); {
 		case a.has("numeric") || a.has("integer"):
 			typ = "numeric"
 		case a.has("array"):
 			typ = "array"
+		case val.k == kFile:
+			typ = "file"
 		}
 		// Laravel types the custom key by the rules under the attribute's name, which an item
 		// key holding "." or "*" keeps none of.
@@ -420,7 +440,7 @@ func (v *validator) message(a *attribute, r rule) string {
 	m = replace(m, ":ATTRIBUTE", strings.ToUpper(shown))
 	m = replace(m, ":Attribute", ucfirst(shown))
 	if strings.Contains(m, ":input") {
-		if val, _ := v.value(a); val.k != kArray {
+		if val, _ := v.value(a); val.k != kArray && val.k != kFile {
 			m = replace(m, ":input", displayableValue(val))
 		}
 	}
