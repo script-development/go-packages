@@ -1,0 +1,39 @@
+{
+    "lines": {
+        "required": "Das Feld :attribute fehlt.",
+        "string": ":Attribute muss Text sein, :attribute ist keiner (:attribute).",
+        "integer": ":Attribute muss eine ganze Zahl sein.",
+        "numeric": ":Attribute muss eine Zahl sein.",
+        "array": ":Attribute muss eine Liste sein.",
+        "in": "Für :attribute gilt nur :values, nicht :input.",
+        "after": ":Attribute muss nach :date liegen.",
+        "missing": ":ATTRIBUTE darf nicht vorkommen.",
+        "not_regex": ":Attribute enthält unzulässige Zeichen.",
+        "min": {
+            "string": ":Attribute braucht mindestens :min Zeichen.",
+            "numeric": ":Attribute muss mindestens :min sein.",
+            "array": ":Attribute braucht mindestens :min Einträge."
+        },
+        "max": {
+            "string": ":Attribute darf höchstens :max Zeichen haben.",
+            "numeric": ":Attribute darf höchstens :max sein.",
+            "array": ":Attribute darf höchstens :max Einträge haben."
+        }
+    },
+    "attributes": [
+        ["title", "Titel"],
+        ["sent_at", "Versanddatum"],
+        ["tags.*.label", "Etikett"],
+        ["*.*.count", "Stückzahl"],
+        ["tags.*.count", "Anzahl je Etikett"],
+        ["tags.0.count", "erste Stückzahl"]
+    ],
+    "custom": [
+        ["title.required", "Ohne Titel geht es nicht."],
+        ["tags.*.label.required", "Das :position. Etikett fehlt."],
+        ["*.label.required", "Ein Etikett fehlt."],
+        ["tags.*.count.max.numeric", "Höchstens :max Stück je Etikett."],
+        ["tags.*.count.max.string", "Höchstens :max Stück, als Text gezählt."],
+        ["tags.*.max", ":Attribute ist zu lang."]
+    ]
+}
