@@ -3,137 +3,200 @@
         {
             "name": "valid",
             "path": "/api/de/parcels",
-            "body": "{\"title\":\"abc\",\"size\":\"small\",\"count\":2,\"weight\":1.5,\"tags\":[{\"label\":\"a\",\"count\":1,\"code\":\"c\"}],\"sent_at\":\"2026-01-01\",\"due_at\":\"2026-01-02\"}"
+            "body": "{\"title\":\"abc\",\"size\":\"small\",\"count\":2,\"weight\":1.5,\"tags\":[{\"label\":\"a\",\"count\":1,\"code\":\"c\"}],\"sent_at\":\"2026-01-01\",\"due_at\":\"2026-01-02\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"title\":\"abc\",\"size\":\"small\",\"count\":2,\"weight\":1.5,\"sent_at\":\"2026-01-01\",\"due_at\":\"2026-01-02\",\"tags\":[{\"label\":\"a\",\"count\":1,\"code\":\"c\"}]}}"
         },
         {
             "name": "custom line for the attribute",
             "path": "/api/de/parcels",
-            "body": "{\"size\":\"small\"}"
+            "body": "{\"size\":\"small\"}",
+            "status": 422,
+            "response": "{\"message\":\"Ohne Titel geht es nicht.\",\"errors\":{\"title\":[\"Ohne Titel geht es nicht.\"]}}"
         },
         {
             "name": "attribute twice in a line",
             "path": "/api/de/parcels",
-            "body": "{\"title\":5,\"size\":\"small\"}"
+            "body": "{\"title\":5,\"size\":\"small\"}",
+            "status": 422,
+            "response": "{\"message\":\"Titel muss Text sein, Titel ist keiner (Titel). (und 1 weiterer Fehler)\",\"errors\":{\"title\":[\"Titel muss Text sein, Titel ist keiner (Titel).\",\"Titel braucht mindestens 3 Zeichen.\"]}}"
         },
         {
             "name": "min string",
             "path": "/api/de/parcels",
-            "body": "{\"title\":\"ab\",\"size\":\"small\"}"
+            "body": "{\"title\":\"ab\",\"size\":\"small\"}",
+            "status": 422,
+            "response": "{\"message\":\"Titel braucht mindestens 3 Zeichen.\",\"errors\":{\"title\":[\"Titel braucht mindestens 3 Zeichen.\"]}}"
         },
         {
             "name": "max string",
             "path": "/api/de/parcels",
-            "body": "{\"title\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"size\":\"small\"}"
+            "body": "{\"title\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"size\":\"small\"}",
+            "status": 422,
+            "response": "{\"message\":\"Titel darf h\\u00f6chstens 40 Zeichen haben.\",\"errors\":{\"title\":[\"Titel darf h\\u00f6chstens 40 Zeichen haben.\"]}}"
         },
         {
             "name": "in with values and input",
             "path": "/api/de/parcels",
-            "body": "{\"title\":\"abc\",\"size\":\"medium\"}"
+            "body": "{\"title\":\"abc\",\"size\":\"medium\"}",
+            "status": 422,
+            "response": "{\"message\":\"F\\u00fcr size gilt nur small, large, nicht medium.\",\"errors\":{\"size\":[\"F\\u00fcr size gilt nur small, large, nicht medium.\"]}}"
         },
         {
             "name": "integer without a name",
             "path": "/api/de/parcels",
-            "body": "{\"title\":\"abc\",\"size\":\"small\",\"count\":\"x\"}"
+            "body": "{\"title\":\"abc\",\"size\":\"small\",\"count\":\"x\"}",
+            "status": 422,
+            "response": "{\"message\":\"Count muss eine ganze Zahl sein.\",\"errors\":{\"count\":[\"Count muss eine ganze Zahl sein.\"]}}"
         },
         {
             "name": "min numeric",
             "path": "/api/de/parcels",
-            "body": "{\"title\":\"abc\",\"size\":\"small\",\"count\":0}"
+            "body": "{\"title\":\"abc\",\"size\":\"small\",\"count\":0}",
+            "status": 422,
+            "response": "{\"message\":\"Count muss mindestens 1 sein.\",\"errors\":{\"count\":[\"Count muss mindestens 1 sein.\"]}}"
         },
         {
             "name": "max numeric",
             "path": "/api/de/parcels",
-            "body": "{\"title\":\"abc\",\"size\":\"small\",\"count\":10}"
+            "body": "{\"title\":\"abc\",\"size\":\"small\",\"count\":10}",
+            "status": 422,
+            "response": "{\"message\":\"Count darf h\\u00f6chstens 9 sein.\",\"errors\":{\"count\":[\"Count darf h\\u00f6chstens 9 sein.\"]}}"
         },
         {
             "name": "numeric",
             "path": "/api/de/parcels",
-            "body": "{\"title\":\"abc\",\"size\":\"small\",\"weight\":\"heavy\"}"
+            "body": "{\"title\":\"abc\",\"size\":\"small\",\"weight\":\"heavy\"}",
+            "status": 422,
+            "response": "{\"message\":\"Weight muss eine Zahl sein.\",\"errors\":{\"weight\":[\"Weight muss eine Zahl sein.\"]}}"
         },
         {
             "name": "array",
             "path": "/api/de/parcels",
-            "body": "{\"title\":\"abc\",\"size\":\"small\",\"tags\":\"x\"}"
+            "body": "{\"title\":\"abc\",\"size\":\"small\",\"tags\":\"x\"}",
+            "status": 422,
+            "response": "{\"message\":\"Tags muss eine Liste sein.\",\"errors\":{\"tags\":[\"Tags muss eine Liste sein.\"]}}"
         },
         {
             "name": "min array",
             "path": "/api/de/parcels",
-            "body": "{\"title\":\"abc\",\"size\":\"small\",\"tags\":[]}"
+            "body": "{\"title\":\"abc\",\"size\":\"small\",\"tags\":[]}",
+            "status": 422,
+            "response": "{\"message\":\"Tags braucht mindestens 1 Eintr\\u00e4ge.\",\"errors\":{\"tags\":[\"Tags braucht mindestens 1 Eintr\\u00e4ge.\"]}}"
         },
         {
             "name": "max array",
             "path": "/api/de/parcels",
-            "body": "{\"title\":\"abc\",\"size\":\"small\",\"tags\":[{\"label\":\"a\"},{\"label\":\"b\"},{\"label\":\"c\"}]}"
+            "body": "{\"title\":\"abc\",\"size\":\"small\",\"tags\":[{\"label\":\"a\"},{\"label\":\"b\"},{\"label\":\"c\"}]}",
+            "status": 422,
+            "response": "{\"message\":\"Tags darf h\\u00f6chstens 2 Eintr\\u00e4ge haben.\",\"errors\":{\"tags\":[\"Tags darf h\\u00f6chstens 2 Eintr\\u00e4ge haben.\"]}}"
         },
         {
             "name": "custom pattern with position",
             "path": "/api/de/parcels",
-            "body": "{\"title\":\"abc\",\"size\":\"small\",\"tags\":[{\"label\":\"a\"},{}]}"
+            "body": "{\"title\":\"abc\",\"size\":\"small\",\"tags\":[{\"label\":\"a\"},{}]}",
+            "status": 422,
+            "response": "{\"message\":\"Das 2. Etikett fehlt.\",\"errors\":{\"tags.1.label\":[\"Das 2. Etikett fehlt.\"]}}"
         },
         {
             "name": "custom pattern across dots",
             "path": "/api/de/parcels",
-            "body": "{\"title\":\"abc\",\"size\":\"small\",\"tags\":[{\"label\":\"abcdefghi\"}]}"
+            "body": "{\"title\":\"abc\",\"size\":\"small\",\"tags\":[{\"label\":\"abcdefghi\"}]}",
+            "status": 422,
+            "response": "{\"message\":\"Etikett ist zu lang.\",\"errors\":{\"tags.0.label\":[\"Etikett ist zu lang.\"]}}"
         },
         {
             "name": "typed custom line",
             "path": "/api/de/parcels",
-            "body": "{\"title\":\"abc\",\"size\":\"small\",\"tags\":[{\"label\":\"a\",\"count\":6}]}"
+            "body": "{\"title\":\"abc\",\"size\":\"small\",\"tags\":[{\"label\":\"a\",\"count\":6}]}",
+            "status": 422,
+            "response": "{\"message\":\"H\\u00f6chstens 5 St\\u00fcck je Etikett.\",\"errors\":{\"tags.0.count\":[\"H\\u00f6chstens 5 St\\u00fcck je Etikett.\"]}}"
         },
         {
             "name": "typed custom line on a dotted item key",
             "path": "/api/de/parcels",
-            "body": "{\"title\":\"abc\",\"size\":\"small\",\"tags\":{\"a.b\":{\"label\":\"a\",\"count\":6}}}"
+            "body": "{\"title\":\"abc\",\"size\":\"small\",\"tags\":{\"a.b\":{\"label\":\"a\",\"count\":6}}}",
+            "status": 422,
+            "response": "{\"message\":\"H\\u00f6chstens 5 St\\u00fcck, als Text gez\\u00e4hlt.\",\"errors\":{\"tags.a.b.count\":[\"H\\u00f6chstens 5 St\\u00fcck, als Text gez\\u00e4hlt.\"]}}"
         },
         {
             "name": "dotted item key",
             "path": "/api/de/parcels",
-            "body": "{\"title\":\"abc\",\"size\":\"small\",\"tags\":{\"a.b\":{\"code\":5}}}"
+            "body": "{\"title\":\"abc\",\"size\":\"small\",\"tags\":{\"a.b\":{\"code\":5}}}",
+            "status": 422,
+            "response": "{\"message\":\"Das :position. Etikett fehlt. (und 1 weiterer Fehler)\",\"errors\":{\"tags.a.b.label\":[\"Das :position. Etikett fehlt.\"],\"tags.a.b.code\":[\"Tags.a.b.code muss Text sein, tags.a.b.code ist keiner (tags.a.b.code).\"]}}"
         },
         {
             "name": "first name pattern in order",
             "path": "/api/de/parcels",
-            "body": "{\"title\":\"abc\",\"size\":\"small\",\"tags\":[{\"label\":\"a\"},{\"label\":\"b\",\"count\":\"x\"}]}"
+            "body": "{\"title\":\"abc\",\"size\":\"small\",\"tags\":[{\"label\":\"a\"},{\"label\":\"b\",\"count\":\"x\"}]}",
+            "status": 422,
+            "response": "{\"message\":\"St\\u00fcckzahl muss eine ganze Zahl sein.\",\"errors\":{\"tags.1.count\":[\"St\\u00fcckzahl muss eine ganze Zahl sein.\"]}}"
         },
         {
             "name": "exact name before patterns",
             "path": "/api/de/parcels",
-            "body": "{\"title\":\"abc\",\"size\":\"small\",\"tags\":[{\"label\":\"a\",\"count\":\"x\"}]}"
+            "body": "{\"title\":\"abc\",\"size\":\"small\",\"tags\":[{\"label\":\"a\",\"count\":\"x\"}]}",
+            "status": 422,
+            "response": "{\"message\":\"Erste St\\u00fcckzahl muss eine ganze Zahl sein.\",\"errors\":{\"tags.0.count\":[\"Erste St\\u00fcckzahl muss eine ganze Zahl sein.\"]}}"
         },
         {
             "name": "expanded attribute without a name",
             "path": "/api/de/parcels",
-            "body": "{\"title\":\"abc\",\"size\":\"small\",\"tags\":[{\"label\":\"a\",\"code\":5}]}"
+            "body": "{\"title\":\"abc\",\"size\":\"small\",\"tags\":[{\"label\":\"a\",\"code\":5}]}",
+            "status": 422,
+            "response": "{\"message\":\"Tags.0.code muss Text sein, tags.0.code ist keiner (tags.0.code).\",\"errors\":{\"tags.0.code\":[\"Tags.0.code muss Text sein, tags.0.code ist keiner (tags.0.code).\"]}}"
         },
         {
             "name": "line missing from the catalog",
             "path": "/api/de/parcels",
-            "body": "{\"title\":\"abc\",\"size\":\"small\",\"sent_at\":\"nope\"}"
+            "body": "{\"title\":\"abc\",\"size\":\"small\",\"sent_at\":\"nope\"}",
+            "status": 422,
+            "response": "{\"message\":\"The Versanddatum field must be a valid date.\",\"errors\":{\"sent_at\":[\"The Versanddatum field must be a valid date.\"]}}"
         },
         {
             "name": "after with a named field",
             "path": "/api/de/parcels",
-            "body": "{\"title\":\"abc\",\"size\":\"small\",\"sent_at\":\"2026-01-02\",\"due_at\":\"2026-01-01\"}"
+            "body": "{\"title\":\"abc\",\"size\":\"small\",\"sent_at\":\"2026-01-02\",\"due_at\":\"2026-01-01\"}",
+            "status": 422,
+            "response": "{\"message\":\"Due at muss nach Versanddatum liegen.\",\"errors\":{\"due_at\":[\"Due at muss nach Versanddatum liegen.\"]}}"
         },
         {
             "name": "one more error",
             "path": "/api/de/parcels",
-            "body": "{}"
+            "body": "{}",
+            "status": 422,
+            "response": "{\"message\":\"Ohne Titel geht es nicht. (und 1 weiterer Fehler)\",\"errors\":{\"title\":[\"Ohne Titel geht es nicht.\"],\"size\":[\"Das Feld size fehlt.\"]}}"
         },
         {
             "name": "more errors",
             "path": "/api/de/parcels",
-            "body": "{\"count\":0,\"weight\":\"x\"}"
+            "body": "{\"count\":0,\"weight\":\"x\"}",
+            "status": 422,
+            "response": "{\"message\":\"Ohne Titel geht es nicht. (und 3 weitere Fehler)\",\"errors\":{\"title\":[\"Ohne Titel geht es nicht.\"],\"size\":[\"Das Feld size fehlt.\"],\"count\":[\"Count muss mindestens 1 sein.\"],\"weight\":[\"Weight muss eine Zahl sein.\"]}}"
         },
         {
             "name": "missing on the known route",
             "path": "/api/de/known/parcels",
-            "body": "{\"title\":\"abc\",\"size\":\"small\",\"extra\":1}"
+            "body": "{\"title\":\"abc\",\"size\":\"small\",\"extra\":1}",
+            "status": 422,
+            "response": "{\"message\":\"EXTRA darf nicht vorkommen.\",\"errors\":{\"extra\":[\"EXTRA darf nicht vorkommen.\"]}}"
         },
         {
             "name": "not_regex on the plain route",
             "path": "/api/de/plain/parcels",
-            "body": "{\"title\":\"ab\\u0001c\",\"size\":\"small\"}"
+            "body": "{\"title\":\"ab\\u0001c\",\"size\":\"small\"}",
+            "status": 422,
+            "response": "{\"message\":\"Titel enth\\u00e4lt unzul\\u00e4ssige Zeichen.\",\"errors\":{\"title\":[\"Titel enth\\u00e4lt unzul\\u00e4ssige Zeichen.\"]}}"
         }
-    ]
+    ],
+    "recorded_with": {
+        "laravel/framework": "v13.44.1",
+        "nesbot/carbon": "3.15.1",
+        "brick/math": "1.0.0",
+        "symfony/http-foundation": "v8.2.0",
+        "php": "8.5.12",
+        "pcre2": "10.42",
+        "post_max_size": "0"
+    }
 }

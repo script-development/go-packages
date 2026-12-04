@@ -109,57 +109,13 @@ func serveBody(t *testing.T, validate func(*http.Request) (*array, *Refusal), bo
 	return http.StatusOK, `{"valid":` + j.Text() + "}"
 }
 
-// catalogAnswers are Laravel 13.44.1's answers to catalog.json's rows, held here until the
-// recorder writes them into it.
-var catalogAnswers = map[string]struct {
-	status   int
-	response string
-}{
-	"valid":                                  {200, `{"valid":{"title":"abc","size":"small","count":2,"weight":1.5,"sent_at":"2026-01-01","due_at":"2026-01-02","tags":[{"label":"a","count":1,"code":"c"}]}}`},
-	"custom line for the attribute":          {422, `{"message":"Ohne Titel geht es nicht.","errors":{"title":["Ohne Titel geht es nicht."]}}`},
-	"attribute twice in a line":              {422, `{"message":"Titel muss Text sein, Titel ist keiner (Titel). (und 1 weiterer Fehler)","errors":{"title":["Titel muss Text sein, Titel ist keiner (Titel).","Titel braucht mindestens 3 Zeichen."]}}`},
-	"min string":                             {422, `{"message":"Titel braucht mindestens 3 Zeichen.","errors":{"title":["Titel braucht mindestens 3 Zeichen."]}}`},
-	"max string":                             {422, `{"message":"Titel darf h\u00f6chstens 40 Zeichen haben.","errors":{"title":["Titel darf h\u00f6chstens 40 Zeichen haben."]}}`},
-	"in with values and input":               {422, `{"message":"F\u00fcr size gilt nur small, large, nicht medium.","errors":{"size":["F\u00fcr size gilt nur small, large, nicht medium."]}}`},
-	"integer without a name":                 {422, `{"message":"Count muss eine ganze Zahl sein.","errors":{"count":["Count muss eine ganze Zahl sein."]}}`},
-	"min numeric":                            {422, `{"message":"Count muss mindestens 1 sein.","errors":{"count":["Count muss mindestens 1 sein."]}}`},
-	"max numeric":                            {422, `{"message":"Count darf h\u00f6chstens 9 sein.","errors":{"count":["Count darf h\u00f6chstens 9 sein."]}}`},
-	"numeric":                                {422, `{"message":"Weight muss eine Zahl sein.","errors":{"weight":["Weight muss eine Zahl sein."]}}`},
-	"array":                                  {422, `{"message":"Tags muss eine Liste sein.","errors":{"tags":["Tags muss eine Liste sein."]}}`},
-	"min array":                              {422, `{"message":"Tags braucht mindestens 1 Eintr\u00e4ge.","errors":{"tags":["Tags braucht mindestens 1 Eintr\u00e4ge."]}}`},
-	"max array":                              {422, `{"message":"Tags darf h\u00f6chstens 2 Eintr\u00e4ge haben.","errors":{"tags":["Tags darf h\u00f6chstens 2 Eintr\u00e4ge haben."]}}`},
-	"custom pattern with position":           {422, `{"message":"Das 2. Etikett fehlt.","errors":{"tags.1.label":["Das 2. Etikett fehlt."]}}`},
-	"custom pattern across dots":             {422, `{"message":"Etikett ist zu lang.","errors":{"tags.0.label":["Etikett ist zu lang."]}}`},
-	"typed custom line":                      {422, `{"message":"H\u00f6chstens 5 St\u00fcck je Etikett.","errors":{"tags.0.count":["H\u00f6chstens 5 St\u00fcck je Etikett."]}}`},
-	"typed custom line on a dotted item key": {422, `{"message":"H\u00f6chstens 5 St\u00fcck, als Text gez\u00e4hlt.","errors":{"tags.a.b.count":["H\u00f6chstens 5 St\u00fcck, als Text gez\u00e4hlt."]}}`},
-	"dotted item key":                        {422, `{"message":"Das :position. Etikett fehlt. (und 1 weiterer Fehler)","errors":{"tags.a.b.label":["Das :position. Etikett fehlt."],"tags.a.b.code":["Tags.a.b.code muss Text sein, tags.a.b.code ist keiner (tags.a.b.code)."]}}`},
-	"first name pattern in order":            {422, `{"message":"St\u00fcckzahl muss eine ganze Zahl sein.","errors":{"tags.1.count":["St\u00fcckzahl muss eine ganze Zahl sein."]}}`},
-	"exact name before patterns":             {422, `{"message":"Erste St\u00fcckzahl muss eine ganze Zahl sein.","errors":{"tags.0.count":["Erste St\u00fcckzahl muss eine ganze Zahl sein."]}}`},
-	"expanded attribute without a name":      {422, `{"message":"Tags.0.code muss Text sein, tags.0.code ist keiner (tags.0.code).","errors":{"tags.0.code":["Tags.0.code muss Text sein, tags.0.code ist keiner (tags.0.code)."]}}`},
-	"line missing from the catalog":          {422, `{"message":"The Versanddatum field must be a valid date.","errors":{"sent_at":["The Versanddatum field must be a valid date."]}}`},
-	"after with a named field":               {422, `{"message":"Due at muss nach Versanddatum liegen.","errors":{"due_at":["Due at muss nach Versanddatum liegen."]}}`},
-	"one more error":                         {422, `{"message":"Ohne Titel geht es nicht. (und 1 weiterer Fehler)","errors":{"title":["Ohne Titel geht es nicht."],"size":["Das Feld size fehlt."]}}`},
-	"more errors":                            {422, `{"message":"Ohne Titel geht es nicht. (und 3 weitere Fehler)","errors":{"title":["Ohne Titel geht es nicht."],"size":["Das Feld size fehlt."],"count":["Count muss mindestens 1 sein."],"weight":["Weight muss eine Zahl sein."]}}`},
-	"missing on the known route":             {422, `{"message":"EXTRA darf nicht vorkommen.","errors":{"extra":["EXTRA darf nicht vorkommen."]}}`},
-	"not_regex on the plain route":           {422, `{"message":"Titel enth\u00e4lt unzul\u00e4ssige Zeichen.","errors":{"title":["Titel enth\u00e4lt unzul\u00e4ssige Zeichen."]}}`},
-}
-
 // TestCatalogRows holds each row of catalog.json, under the de catalog, to Laravel's answer.
 func TestCatalogRows(t *testing.T) {
 	c := loadCatalog(t)
-	var f fixture
-	read(t, "testdata/catalog.json", &f)
-	if len(f.Rows) != len(catalogAnswers) {
-		t.Fatalf("%d rows, %d answers", len(f.Rows), len(catalogAnswers))
-	}
-	for _, r := range f.Rows {
+	for _, r := range loadFixture(t, "catalog.json").Rows {
 		t.Run(r.Name, func(t *testing.T) {
-			want, ok := catalogAnswers[r.Name]
-			if !ok {
-				t.Fatal("no answer")
-			}
-			if status, body := answerParcel(t, r, c); status != want.status || body != want.response {
-				t.Errorf("got %d %s\nLaravel %d %s", status, body, want.status, want.response)
+			if status, body := answerParcel(t, r, c); status != r.Status || body != r.Response {
+				t.Errorf("got %d %s\nLaravel %d %s", status, body, r.Status, r.Response)
 			}
 		})
 	}
