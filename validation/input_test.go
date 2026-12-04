@@ -68,7 +68,7 @@ func newRequest(method, path string, contentType *string, body []byte) *http.Req
 
 var skeletonNeverTrim = []string{"current_password", "password", "password_confirmation"}
 
-// TestInput holds Input to every recorded row: the string cast, whether it was a string, and
+// TestInput holds Input to every recorded row: the string cast, get_debug_type's name, and
 // Laravel's 500 where data_get throws. A row is read under each build that reads its sources.
 func TestInput(t *testing.T) {
 	for _, b := range []struct {
@@ -87,10 +87,10 @@ func TestInput(t *testing.T) {
 				continue
 			}
 			t.Run(b.name+"/"+r.Name, func(t *testing.T) {
-				s, isString, refusal := d.Input(newRequest(r.method(), r.Path, r.ContentType, r.body(t)), inputName(t, r.Path))
+				s, typ, refusal := d.Input(newRequest(r.method(), r.Path, r.ContentType, r.body(t)), inputName(t, r.Path))
 				if r.Status != http.StatusOK {
 					if refusal == nil || refusal.Status != r.Status || string(refusal.Body) != r.Response {
-						t.Errorf("got %q %v %v\nLaravel %d %s", s, isString, refusal, r.Status, r.Response)
+						t.Errorf("got %q %s %v\nLaravel %d %s", s, typ, refusal, r.Status, r.Response)
 					}
 
 					return
@@ -106,8 +106,8 @@ func TestInput(t *testing.T) {
 				if want.Hex != nil {
 					cast, _ = hex.DecodeString(*want.Hex)
 				}
-				if refusal != nil || s != string(cast) || isString != (want.Type == "string") {
-					t.Errorf("got %q %v %v\nLaravel %s %q", s, isString, refusal, want.Type, cast)
+				if refusal != nil || s != string(cast) || typ != want.Type {
+					t.Errorf("got %q %s %v\nLaravel %s %q", s, typ, refusal, want.Type, cast)
 				}
 			})
 		}
@@ -167,8 +167,8 @@ func TestInputFailsValidation(t *testing.T) {
 	}
 	d := MustNew[Entry](Policy{})
 	r := newRequest(http.MethodPost, refused.Path, refused.ContentType, refused.body(t))
-	if s, isString, refusal := d.Input(r, "group"); s != "g" || !isString || refusal != nil {
-		t.Fatalf("Input: %q %v %v", s, isString, refusal)
+	if s, typ, refusal := d.Input(r, "group"); s != "g" || typ != "string" || refusal != nil {
+		t.Fatalf("Input: %q %s %v", s, typ, refusal)
 	}
 	if _, refusal := d.Decode(r); refusal == nil || refusal.Status != refused.Status || string(refusal.Body) != refused.Response {
 		t.Errorf("Decode: %v\nLaravel %d %s", refusal, refused.Status, refused.Response)
@@ -277,8 +277,8 @@ func TestInputRouteParameters(t *testing.T) {
 	d := MustNew[Crate](Policy{})
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /x/{crate}", func(w http.ResponseWriter, r *http.Request) {
-		if s, isString, refusal := d.Input(r, "crate"); s != "" || isString || refusal != nil {
-			t.Errorf("Input: %q %v %v", s, isString, refusal)
+		if s, typ, refusal := d.Input(r, "crate"); s != "" || typ != "null" || refusal != nil {
+			t.Errorf("Input: %q %s %v", s, typ, refusal)
 		}
 		if in, refusal := d.Decode(r); refusal != nil {
 			t.Errorf("Decode: %s", refusal.Body)

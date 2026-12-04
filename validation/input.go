@@ -12,34 +12,37 @@ type inputBody struct {
 	io.Closer
 }
 
+// debugTypes are get_debug_type's names for the values an input holds.
+var debugTypes = [...]string{kNull: "null", kBool: "bool", kInt: "int", kFloat: "float", kString: "string", kArray: "array"}
+
 // Input reads one input before Decode, as $request->input(name) reads it once the global middleware
 // has run: the body and the query as this Decoder reads them, without route parameters or files.
 // name is data_get's: dots nest, and "*", "{first}" and "{last}" are its segments. s is PHP's
-// string cast, so 5 is "5" and true is "1"; null, a missing key and an array are "". isString is
-// whether it was a string, which a value trimmed to nothing no longer is. Input returns the refusal
-// Decode would answer before the rules, and the 500 Laravel answers where "{first}" or "{last}"
-// meets a value that isn't an array. It puts back what it read of r.Body for the Decode that
-// follows, so call it on the request's own goroutine.
-func (d *Decoder[T]) Input(r *http.Request, name string) (s string, isString bool, refusal *Refusal) {
+// string cast, so 5 is "5" and true is "1"; null, a missing key and an array are "". typ is
+// get_debug_type's name for the value, "null" for a missing key. Input returns the refusal Decode
+// would answer before the rules, and the 500 Laravel answers where "{first}" or "{last}" meets a
+// value that isn't an array. It puts back what it read of r.Body for the Decode that follows, so
+// call it on the request's own goroutine.
+func (d *Decoder[T]) Input(r *http.Request, name string) (s, typ string, refusal *Refusal) {
 	data, query, _, body, refusal := d.inputs(r)
 	if body != nil {
 		r.Body = inputBody{io.MultiReader(bytes.NewReader(body), r.Body), r.Body}
 	}
 	if refusal != nil {
-		return "", false, refusal
+		return "", "", refusal
 	}
 	if query != nil {
 		join(data, query)
 	}
 	v, ok := inputGet(value{k: kArray, a: data}, strings.Split(name, "."))
 	if !ok {
-		return "", false, serverError
+		return "", "", serverError
 	}
 	if v.k == kArray {
-		return "", false, nil
+		return "", debugTypes[kArray], nil
 	}
 
-	return phpString(v), v.k == kString, nil
+	return phpString(v), debugTypes[v.k], nil
 }
 
 // inputGet is data_get with a null default. ok is false where data_get throws: on "{first}" or
