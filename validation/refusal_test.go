@@ -97,14 +97,19 @@ func TestRefusalErrorsNil(t *testing.T) {
 	}
 }
 
-func TestRefusalErrorsAppend(t *testing.T) {
+func TestRefusalErrorsMutation(t *testing.T) {
 	req := httptest.NewRequest(http.MethodPost, "/api/entries", strings.NewReader(`{}`))
 	req.Header.Set("Content-Type", "application/json")
 	_, f := MustNew[Entry](Policy{}).Decode(req)
-	body := string(f.Body)
-	_ = append(f.Errors(), 'x')
+	body, errs := string(f.Body), string(f.Errors())
+	e := f.Errors()
+	e[0] = 'x'
+	_ = append(e[:len(e)-1], 'x', 'x')
 	if string(f.Body) != body {
-		t.Errorf("an append to Errors() changed Body to %s", f.Body)
+		t.Errorf("a write into Errors() changed Body to %s", f.Body)
+	}
+	if string(f.Errors()) != errs {
+		t.Errorf("a write into Errors() changed the next Errors() to %s", f.Errors())
 	}
 }
 
