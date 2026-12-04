@@ -1,0 +1,314 @@
+{
+    "rows": [
+        {
+            "name": "pin equal",
+            "path": "/api/accounts",
+            "body": "{\"pin\":\"1234\",\"pin_confirmation\":\"1234\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"pin\":\"1234\"}}"
+        },
+        {
+            "name": "pin confirmation absent",
+            "path": "/api/accounts",
+            "body": "{\"pin\":\"1234\"}",
+            "status": 422,
+            "response": "{\"message\":\"The pin field confirmation does not match.\",\"errors\":{\"pin\":[\"The pin field confirmation does not match.\"]}}"
+        },
+        {
+            "name": "pin confirmation null",
+            "path": "/api/accounts",
+            "body": "{\"pin\":\"1234\",\"pin_confirmation\":null}",
+            "status": 422,
+            "response": "{\"message\":\"The pin field confirmation does not match.\",\"errors\":{\"pin\":[\"The pin field confirmation does not match.\"]}}"
+        },
+        {
+            "name": "pin confirmation empty",
+            "path": "/api/accounts",
+            "body": "{\"pin\":\"1234\",\"pin_confirmation\":\"\"}",
+            "status": 422,
+            "response": "{\"message\":\"The pin field confirmation does not match.\",\"errors\":{\"pin\":[\"The pin field confirmation does not match.\"]}}"
+        },
+        {
+            "name": "pin confirmation one byte off",
+            "path": "/api/accounts",
+            "body": "{\"pin\":\"1234\",\"pin_confirmation\":\"1235\"}",
+            "status": 422,
+            "response": "{\"message\":\"The pin field confirmation does not match.\",\"errors\":{\"pin\":[\"The pin field confirmation does not match.\"]}}"
+        },
+        {
+            "name": "pin confirmation in another case",
+            "path": "/api/accounts",
+            "body": "{\"pin\":\"abcd\",\"pin_confirmation\":\"ABCD\"}",
+            "status": 422,
+            "response": "{\"message\":\"The pin field confirmation does not match.\",\"errors\":{\"pin\":[\"The pin field confirmation does not match.\"]}}"
+        },
+        {
+            "name": "pin confirmation without the inner space",
+            "path": "/api/accounts",
+            "body": "{\"pin\":\"12 34\",\"pin_confirmation\":\"1234\"}",
+            "status": 422,
+            "response": "{\"message\":\"The pin field confirmation does not match.\",\"errors\":{\"pin\":[\"The pin field confirmation does not match.\"]}}"
+        },
+        {
+            "name": "pin trailing space trimmed",
+            "path": "/api/accounts",
+            "body": "{\"pin\":\"1234 \",\"pin_confirmation\":\"1234\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"pin\":\"1234\"}}"
+        },
+        {
+            "name": "pin confirmation an integer",
+            "path": "/api/accounts",
+            "body": "{\"pin\":\"1234\",\"pin_confirmation\":1234}",
+            "status": 422,
+            "response": "{\"message\":\"The pin field confirmation does not match.\",\"errors\":{\"pin\":[\"The pin field confirmation does not match.\"]}}"
+        },
+        {
+            "name": "pin confirmation a list",
+            "path": "/api/accounts",
+            "body": "{\"pin\":\"1234\",\"pin_confirmation\":[\"1234\"]}",
+            "status": 422,
+            "response": "{\"message\":\"The pin field confirmation does not match.\",\"errors\":{\"pin\":[\"The pin field confirmation does not match.\"]}}"
+        },
+        {
+            "name": "pin confirmation only",
+            "path": "/api/accounts",
+            "body": "{\"pin_confirmation\":\"1234\"}",
+            "status": 422,
+            "response": "{\"message\":\"The pin field is required.\",\"errors\":{\"pin\":[\"The pin field is required.\"]}}"
+        },
+        {
+            "name": "pin null",
+            "path": "/api/accounts",
+            "body": "{\"pin\":null,\"pin_confirmation\":null}",
+            "status": 422,
+            "response": "{\"message\":\"The pin field is required.\",\"errors\":{\"pin\":[\"The pin field is required.\"]}}"
+        },
+        {
+            "name": "pin list against the same list",
+            "path": "/api/accounts",
+            "body": "{\"pin\":[\"a\"],\"pin_confirmation\":[\"a\"]}",
+            "status": 422,
+            "response": "{\"message\":\"The pin field must be a string.\",\"errors\":{\"pin\":[\"The pin field must be a string.\"]}}"
+        },
+        {
+            "name": "pin list against another list",
+            "path": "/api/accounts",
+            "body": "{\"pin\":[\"a\"],\"pin_confirmation\":[\"b\"]}",
+            "status": 422,
+            "response": "{\"message\":\"The pin field must be a string. (and 1 more error)\",\"errors\":{\"pin\":[\"The pin field must be a string.\",\"The pin field confirmation does not match.\"]}}"
+        },
+        {
+            "name": "pin object against its keys reordered",
+            "path": "/api/accounts",
+            "body": "{\"pin\":{\"a\":1,\"b\":2},\"pin_confirmation\":{\"b\":2,\"a\":1}}",
+            "status": 422,
+            "response": "{\"message\":\"The pin field must be a string. (and 1 more error)\",\"errors\":{\"pin\":[\"The pin field must be a string.\",\"The pin field confirmation does not match.\"]}}"
+        },
+        {
+            "name": "pin object against equal values under its keys reordered",
+            "path": "/api/accounts",
+            "body": "{\"pin\":{\"a\":1,\"b\":1},\"pin_confirmation\":{\"b\":1,\"a\":1}}",
+            "status": 422,
+            "response": "{\"message\":\"The pin field must be a string. (and 1 more error)\",\"errors\":{\"pin\":[\"The pin field must be a string.\",\"The pin field confirmation does not match.\"]}}"
+        },
+        {
+            "name": "pin object against another key",
+            "path": "/api/accounts",
+            "body": "{\"pin\":{\"a\":1},\"pin_confirmation\":{\"b\":1}}",
+            "status": 422,
+            "response": "{\"message\":\"The pin field must be a string. (and 1 more error)\",\"errors\":{\"pin\":[\"The pin field must be a string.\",\"The pin field confirmation does not match.\"]}}"
+        },
+        {
+            "name": "pin list of an integer against a list of its text",
+            "path": "/api/accounts",
+            "body": "{\"pin\":[1],\"pin_confirmation\":[\"1\"]}",
+            "status": 422,
+            "response": "{\"message\":\"The pin field must be a string. (and 1 more error)\",\"errors\":{\"pin\":[\"The pin field must be a string.\",\"The pin field confirmation does not match.\"]}}"
+        },
+        {
+            "name": "pin list against a longer list",
+            "path": "/api/accounts",
+            "body": "{\"pin\":[\"a\"],\"pin_confirmation\":[\"a\",\"b\"]}",
+            "status": 422,
+            "response": "{\"message\":\"The pin field must be a string. (and 1 more error)\",\"errors\":{\"pin\":[\"The pin field must be a string.\",\"The pin field confirmation does not match.\"]}}"
+        },
+        {
+            "name": "pin true against false",
+            "path": "/api/accounts",
+            "body": "{\"pin\":true,\"pin_confirmation\":false}",
+            "status": 422,
+            "response": "{\"message\":\"The pin field must be a string. (and 1 more error)\",\"errors\":{\"pin\":[\"The pin field must be a string.\",\"The pin field confirmation does not match.\"]}}"
+        },
+        {
+            "name": "code string against integer",
+            "path": "/api/accounts",
+            "body": "{\"pin\":\"1\",\"pin_confirmation\":\"1\",\"code\":\"1\",\"code_confirmation\":1}",
+            "status": 422,
+            "response": "{\"message\":\"The code field confirmation does not match.\",\"errors\":{\"code\":[\"The code field confirmation does not match.\"]}}"
+        },
+        {
+            "name": "code integer against string",
+            "path": "/api/accounts",
+            "body": "{\"pin\":\"1\",\"pin_confirmation\":\"1\",\"code\":1,\"code_confirmation\":\"1\"}",
+            "status": 422,
+            "response": "{\"message\":\"The code field confirmation does not match.\",\"errors\":{\"code\":[\"The code field confirmation does not match.\"]}}"
+        },
+        {
+            "name": "code integer against float",
+            "path": "/api/accounts",
+            "body": "{\"pin\":\"1\",\"pin_confirmation\":\"1\",\"code\":1,\"code_confirmation\":1.0}",
+            "status": 422,
+            "response": "{\"message\":\"The code field confirmation does not match.\",\"errors\":{\"code\":[\"The code field confirmation does not match.\"]}}"
+        },
+        {
+            "name": "code float against float",
+            "path": "/api/accounts",
+            "body": "{\"pin\":\"1\",\"pin_confirmation\":\"1\",\"code\":1.0,\"code_confirmation\":1.00}",
+            "status": 200,
+            "response": "{\"valid\":{\"pin\":\"1\",\"code\":1}}"
+        },
+        {
+            "name": "code float against another float",
+            "path": "/api/accounts",
+            "body": "{\"pin\":\"1\",\"pin_confirmation\":\"1\",\"code\":1.0,\"code_confirmation\":2.0}",
+            "status": 422,
+            "response": "{\"message\":\"The code field confirmation does not match.\",\"errors\":{\"code\":[\"The code field confirmation does not match.\"]}}"
+        },
+        {
+            "name": "code integer equal",
+            "path": "/api/accounts",
+            "body": "{\"pin\":\"1\",\"pin_confirmation\":\"1\",\"code\":7,\"code_confirmation\":7}",
+            "status": 200,
+            "response": "{\"valid\":{\"pin\":\"1\",\"code\":7}}"
+        },
+        {
+            "name": "code integer against another integer",
+            "path": "/api/accounts",
+            "body": "{\"pin\":\"1\",\"pin_confirmation\":\"1\",\"code\":7,\"code_confirmation\":8}",
+            "status": 422,
+            "response": "{\"message\":\"The code field confirmation does not match.\",\"errors\":{\"code\":[\"The code field confirmation does not match.\"]}}"
+        },
+        {
+            "name": "code null without confirmation",
+            "path": "/api/accounts",
+            "body": "{\"pin\":\"1\",\"pin_confirmation\":\"1\",\"code\":null}",
+            "status": 200,
+            "response": "{\"valid\":{\"pin\":\"1\",\"code\":null}}"
+        },
+        {
+            "name": "code null against a value",
+            "path": "/api/accounts",
+            "body": "{\"pin\":\"1\",\"pin_confirmation\":\"1\",\"code\":null,\"code_confirmation\":5}",
+            "status": 200,
+            "response": "{\"valid\":{\"pin\":\"1\",\"code\":null}}"
+        },
+        {
+            "name": "tag against tag_repeat",
+            "path": "/api/accounts",
+            "body": "{\"pin\":\"1\",\"pin_confirmation\":\"1\",\"tag\":\"x\",\"tag_repeat\":\"x\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"pin\":\"1\",\"tag\":\"x\"}}"
+        },
+        {
+            "name": "tag against tag_repeat off",
+            "path": "/api/accounts",
+            "body": "{\"pin\":\"1\",\"pin_confirmation\":\"1\",\"tag\":\"x\",\"tag_repeat\":\"y\"}",
+            "status": 422,
+            "response": "{\"message\":\"The tag field confirmation does not match.\",\"errors\":{\"tag\":[\"The tag field confirmation does not match.\"]}}"
+        },
+        {
+            "name": "tag with only tag_confirmation",
+            "path": "/api/accounts",
+            "body": "{\"pin\":\"1\",\"pin_confirmation\":\"1\",\"tag\":\"x\",\"tag_confirmation\":\"x\"}",
+            "status": 422,
+            "response": "{\"message\":\"The tag field confirmation does not match.\",\"errors\":{\"tag\":[\"The tag field confirmation does not match.\"]}}"
+        },
+        {
+            "name": "tag null without tag_repeat",
+            "path": "/api/accounts",
+            "body": "{\"pin\":\"1\",\"pin_confirmation\":\"1\",\"tag\":null}",
+            "status": 422,
+            "response": "{\"message\":\"The tag field must be a string.\",\"errors\":{\"tag\":[\"The tag field must be a string.\"]}}"
+        },
+        {
+            "name": "tag null against tag_repeat",
+            "path": "/api/accounts",
+            "body": "{\"pin\":\"1\",\"pin_confirmation\":\"1\",\"tag\":null,\"tag_repeat\":\"x\"}",
+            "status": 422,
+            "response": "{\"message\":\"The tag field must be a string. (and 1 more error)\",\"errors\":{\"tag\":[\"The tag field must be a string.\",\"The tag field confirmation does not match.\"]}}"
+        },
+        {
+            "name": "keys each confirmed",
+            "path": "/api/accounts",
+            "body": "{\"pin\":\"1\",\"pin_confirmation\":\"1\",\"keys\":[{\"secret\":\"a\",\"secret_confirmation\":\"a\"},{\"secret\":\"b\",\"secret_confirmation\":\"b\"}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"pin\":\"1\",\"keys\":[{\"secret\":\"a\"},{\"secret\":\"b\"}]}}"
+        },
+        {
+            "name": "keys second item off",
+            "path": "/api/accounts",
+            "body": "{\"pin\":\"1\",\"pin_confirmation\":\"1\",\"keys\":[{\"secret\":\"a\",\"secret_confirmation\":\"a\"},{\"secret\":\"b\",\"secret_confirmation\":\"c\"}]}",
+            "status": 422,
+            "response": "{\"message\":\"The keys.1.secret field confirmation does not match.\",\"errors\":{\"keys.1.secret\":[\"The keys.1.secret field confirmation does not match.\"]}}"
+        },
+        {
+            "name": "keys item confirmation absent",
+            "path": "/api/accounts",
+            "body": "{\"pin\":\"1\",\"pin_confirmation\":\"1\",\"keys\":[{\"secret\":\"a\"}]}",
+            "status": 422,
+            "response": "{\"message\":\"The keys.0.secret field confirmation does not match.\",\"errors\":{\"keys.0.secret\":[\"The keys.0.secret field confirmation does not match.\"]}}"
+        },
+        {
+            "name": "keys item confirmation at the top",
+            "path": "/api/accounts",
+            "body": "{\"pin\":\"1\",\"pin_confirmation\":\"1\",\"keys\":[{\"secret\":\"a\"}],\"secret_confirmation\":\"a\"}",
+            "status": 422,
+            "response": "{\"message\":\"The keys.0.secret field confirmation does not match.\",\"errors\":{\"keys.0.secret\":[\"The keys.0.secret field confirmation does not match.\"]}}"
+        },
+        {
+            "name": "keys given as an object",
+            "path": "/api/accounts",
+            "body": "{\"pin\":\"1\",\"pin_confirmation\":\"1\",\"keys\":{\"x\":{\"secret\":\"a\",\"secret_confirmation\":\"a\"},\"y\":{\"secret\":\"b\",\"secret_confirmation\":\"c\"}}}",
+            "status": 422,
+            "response": "{\"message\":\"The keys.y.secret field confirmation does not match.\",\"errors\":{\"keys.y.secret\":[\"The keys.y.secret field confirmation does not match.\"]}}"
+        },
+        {
+            "name": "password equal",
+            "path": "/api/accounts",
+            "body": "{\"pin\":\"1\",\"pin_confirmation\":\"1\",\"password\":\"abcd\",\"password_confirmation\":\"abcd\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"pin\":\"1\",\"password\":\"abcd\"}}"
+        },
+        {
+            "name": "password off",
+            "path": "/api/accounts",
+            "body": "{\"pin\":\"1\",\"pin_confirmation\":\"1\",\"password\":\"abcd\",\"password_confirmation\":\"abce\"}",
+            "status": 422,
+            "response": "{\"message\":\"The password field confirmation does not match.\",\"errors\":{\"password\":[\"The password field confirmation does not match.\"]}}"
+        },
+        {
+            "name": "every error at once",
+            "path": "/api/accounts",
+            "body": "{\"pin\":\"1\",\"pin_confirmation\":\"2\",\"code\":1,\"code_confirmation\":2,\"tag\":\"x\",\"tag_repeat\":\"y\",\"keys\":[{\"secret\":\"a\",\"secret_confirmation\":\"b\"}],\"password\":\"p\",\"password_confirmation\":\"q\"}",
+            "status": 422,
+            "response": "{\"message\":\"The pin field confirmation does not match. (and 4 more errors)\",\"errors\":{\"pin\":[\"The pin field confirmation does not match.\"],\"code\":[\"The code field confirmation does not match.\"],\"tag\":[\"The tag field confirmation does not match.\"],\"password\":[\"The password field confirmation does not match.\"],\"keys.0.secret\":[\"The keys.0.secret field confirmation does not match.\"]}}"
+        },
+        {
+            "name": "empty object",
+            "path": "/api/accounts",
+            "body": "{}",
+            "status": 422,
+            "response": "{\"message\":\"The pin field is required.\",\"errors\":{\"pin\":[\"The pin field is required.\"]}}"
+        }
+    ],
+    "recorded_with": {
+        "laravel/framework": "v13.44.1",
+        "nesbot/carbon": "3.15.1",
+        "brick/math": "1.0.0",
+        "symfony/http-foundation": "v8.2.0",
+        "php": "8.5.12",
+        "pcre2": "10.42",
+        "post_max_size": "0"
+    }
+}
