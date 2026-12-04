@@ -189,17 +189,18 @@ func TestRuleSees(t *testing.T) {
 	}
 }
 
-// TestRuleCopied holds a Decoder to the rules it was built with, whatever the app's slice holds
+// TestRuleCopied holds a Decoder to the rules it was built with, whatever the app's slices hold
 // afterwards.
 func TestRuleCopied(t *testing.T) {
 	type Input struct {
-		A Field[string] `json:"a" rules:"string|never"`
+		A Field[string] `json:"a" rules:"string|never:5"`
 	}
-	rules := []Rule{{Name: "never", Check: func(string, any, []string) bool { return false }}}
-	d := MustNewWith[Input](Policy{}, Options{Rules: rules})
+	rules := []Rule{{Name: "never", Params: []string{"max"}, Check: func(string, any, []string) bool { return false }}}
+	d := MustNewWith[Input](Policy{}, Options{Rules: rules, Catalog: Catalog{Lines: map[string]string{"never": "At most :max."}}})
 	rules[0].Check = func(string, any, []string) bool { return true }
-	if status, _ := serveBody(t, d.validate, []byte(`{"a":"x"}`)); status != http.StatusUnprocessableEntity {
-		t.Errorf("got %d: the Decoder took the slice's change", status)
+	rules[0].Params[0] = "min"
+	if status, body := serveBody(t, d.validate, []byte(`{"a":"x"}`)); status != http.StatusUnprocessableEntity || !strings.Contains(body, `"a":["At most 5."]`) {
+		t.Errorf("got %d %s: the Decoder took a change to the app's slices", status, body)
 	}
 }
 

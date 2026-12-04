@@ -3,6 +3,7 @@ package validation
 import (
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -39,10 +40,12 @@ type Upload struct {
 
 var ruleName = regexp.MustCompile(`^[a-z][a-z0-9_]*$`)
 
-// compileRules copies the rules, so that the app's slice can't change a Decoder.
+// compileRules copies the rules and their Params, so that the app's slices can't change a
+// Decoder.
 func compileRules(rules []Rule, c *catalog) (map[string]*Rule, error) {
 	out := map[string]*Rule{}
 	for _, r := range rules {
+		r.Params = slices.Clone(r.Params)
 		_, builtIn := params[r.Name]
 		switch {
 		case !ruleName.MatchString(r.Name):
