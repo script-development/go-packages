@@ -2136,6 +2136,14 @@
             "response": "{\"message\":\"The kind field is required. (and 1 more error)\",\"errors\":{\"kind\":[\"The kind field is required.\"],\"group\":[\"The group field is required.\"]}}"
         },
         {
+            "name": "garbled part by POST",
+            "path": "/api/entries",
+            "content_type": "multipart/form-data; boundary=b0und",
+            "body": "--b0und\r\nContent-Disposition: form-data; name=\"kind\"\r\n\r\nprobe\r\n--b0und\r\nContent-Disposition: form-data; name=\"group\"\r\n\r\ng\r\n--b0und\r\nContent-Disposition: form-data; name=\"mark[code]\"\r\n\r\nc\r\n--b0und\r\nContent-Disposition: form-data; name=\"mark[level]\"\r\n\r\n1\r\n--b0und\r\nContent-Disposition: form-data\r\n\r\nx\r\n--b0und--\r\n",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"probe\",\"group\":\"g\",\"mark\":{\"code\":\"c\",\"level\":\"1\"}}}"
+        },
+        {
             "name": "file as part 1020",
             "path": "/api/known/entries",
             "content_type": "multipart/form-data; boundary=b0und",
