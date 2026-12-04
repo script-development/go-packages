@@ -17,6 +17,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"testing/cryptotest"
 	"time"
 
 	"github.com/script-development/go-packages/pgwire"
@@ -345,6 +346,55 @@ func TestSessions(t *testing.T) {
 		_, _, _, _, last, _ := h.row(rowID(cookie))
 		if b.cookie() != cookie || second.CSRF != first.CSRF || last != h.clock.now().Unix() || len(h.rows()) != 1 {
 			t.Fatalf("cookie kept %v, token kept %v, last %d, rows %v", b.cookie() == cookie, second.CSRF == first.CSRF, last, h.rows())
+		}
+	})
+
+	t.Run("should answer 500 and leave the row alone when a new session's id is already taken", func(t *testing.T) {
+		h := newHarness(t)
+		cryptotest.SetGlobalRandom(t, 9)
+		first := h.browser()
+		first.get("/visit", "User-Agent", "Example-first/1.0", "X-Forwarded-For", "10.0.0.1")
+		id := rowID(first.cookie())
+		user, ip, ua, payload, last, found := h.row(id)
+		if !found {
+			t.Fatalf("no row for the first session, rows %v", h.rows())
+		}
+		h.clock.add(time.Minute)
+		cryptotest.SetGlobalRandom(t, 9)
+		res := h.browser().get("/visit", "User-Agent", "Example-second/1.0", "X-Forwarded-For", "10.0.0.2")
+		if res.StatusCode != http.StatusInternalServerError || res.Header.Get("Set-Cookie") != "" {
+			t.Fatalf("answered %d with Set-Cookie %q", res.StatusCode, res.Header.Get("Set-Cookie"))
+		}
+		user2, ip2, ua2, payload2, last2, found2 := h.row(id)
+		if !found2 || user2 != user || ip2 != ip || ua2 != ua || payload2 != payload || last2 != last || len(h.rows()) != 1 {
+			t.Fatalf("row now %v %v %q %d, found %v, rows %v; was %v %v %q %d", user2, ip2, ua2, last2, found2, h.rows(), user, ip, ua, last)
+		}
+	})
+
+	t.Run("should answer 500 and leave the row alone when a sign-in's new id is already taken", func(t *testing.T) {
+		h := newHarness(t)
+		cryptotest.SetGlobalRandom(t, 9)
+		first := h.browser()
+		first.get("/visit")
+		id := rowID(first.cookie())
+		user, _, _, payload, last, _ := h.row(id)
+		cryptotest.SetGlobalRandom(t, 10)
+		second := h.browser()
+		second.get("/visit")
+		old := rowID(second.cookie())
+		h.clock.add(time.Minute)
+		cryptotest.SetGlobalRandom(t, 9)
+		res := second.get("/signin?user=7")
+		if res.StatusCode != http.StatusInternalServerError || res.Header.Get("Set-Cookie") != "" {
+			t.Fatalf("answered %d with Set-Cookie %q", res.StatusCode, res.Header.Get("Set-Cookie"))
+		}
+		user2, _, _, payload2, last2, found := h.row(id)
+		_, _, _, _, _, oldFound := h.row(old)
+		if !found || user2 != user || payload2 != payload || last2 != last || oldFound || len(h.rows()) != 1 {
+			t.Fatalf("row now %v %d, found %v, old row found %v, rows %v; was %v %d", user2, last2, found, oldFound, h.rows(), user, last)
+		}
+		if v := second.visit(); v.SignedIn {
+			t.Fatalf("the failed sign-in left the visitor signed in as %d", v.User)
 		}
 	})
 
