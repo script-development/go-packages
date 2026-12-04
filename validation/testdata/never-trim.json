@@ -1,0 +1,132 @@
+{
+    "rows": [
+        {
+            "name": "never-trim password only spaces",
+            "path": "/api/never-trim",
+            "body": "{\"password\":\"   \",\"password_confirmation\":\"   \"}",
+            "status": 422,
+            "response": "{\"message\":\"The password field is required.\",\"errors\":{\"password\":[\"The password field is required.\"]}}"
+        },
+        {
+            "name": "never-trim password only spaces without confirmation",
+            "path": "/api/never-trim",
+            "body": "{\"password\":\"   \"}",
+            "status": 422,
+            "response": "{\"message\":\"The password field is required.\",\"errors\":{\"password\":[\"The password field is required.\"]}}"
+        },
+        {
+            "name": "never-trim current_password only spaces",
+            "path": "/api/never-trim",
+            "body": "{\"password\":\"abcdefghijkl\",\"password_confirmation\":\"abcdefghijkl\",\"current_password\":\"   \"}",
+            "status": 200,
+            "response": "{\"valid\":{\"password\":\"abcdefghijkl\",\"current_password\":\"   \"}}"
+        },
+        {
+            "name": "never-trim password only ideographic spaces",
+            "path": "/api/never-trim",
+            "body": "{\"password\":\"\\u3000\\u3000\\u3000\",\"password_confirmation\":\"\\u3000\\u3000\\u3000\"}",
+            "status": 422,
+            "response": "{\"message\":\"The password field must be at least 12 characters.\",\"errors\":{\"password\":[\"The password field must be at least 12 characters.\"]}}"
+        },
+        {
+            "name": "never-trim current_password only ideographic spaces",
+            "path": "/api/never-trim",
+            "body": "{\"password\":\"abcdefghijkl\",\"password_confirmation\":\"abcdefghijkl\",\"current_password\":\"\\u3000\\u3000\\u3000\"}",
+            "status": 422,
+            "response": "{\"message\":\"The current password field must be at least 12 characters.\",\"errors\":{\"current_password\":[\"The current password field must be at least 12 characters.\"]}}"
+        },
+        {
+            "name": "never-trim password empty",
+            "path": "/api/never-trim",
+            "body": "{\"password\":\"\",\"password_confirmation\":\"\"}",
+            "status": 422,
+            "response": "{\"message\":\"The password field is required.\",\"errors\":{\"password\":[\"The password field is required.\"]}}"
+        },
+        {
+            "name": "never-trim current_password empty",
+            "path": "/api/never-trim",
+            "body": "{\"password\":\"abcdefghijkl\",\"password_confirmation\":\"abcdefghijkl\",\"current_password\":\"\"}",
+            "status": 422,
+            "response": "{\"message\":\"The current password field must be a string. (and 1 more error)\",\"errors\":{\"current_password\":[\"The current password field must be a string.\",\"The current password field must be at least 12 characters.\"]}}"
+        },
+        {
+            "name": "never-trim password padded passes min",
+            "path": "/api/never-trim",
+            "body": "{\"password\":\"  abcdefghij  \",\"password_confirmation\":\"  abcdefghij  \"}",
+            "status": 200,
+            "response": "{\"valid\":{\"password\":\"  abcdefghij  \"}}"
+        },
+        {
+            "name": "never-trim password padded confirmation trimmed",
+            "path": "/api/never-trim",
+            "body": "{\"password\":\"  abcdefghij  \",\"password_confirmation\":\"abcdefghij\"}",
+            "status": 422,
+            "response": "{\"message\":\"The password field confirmation does not match.\",\"errors\":{\"password\":[\"The password field confirmation does not match.\"]}}"
+        },
+        {
+            "name": "never-trim confirmation trailing space",
+            "path": "/api/never-trim",
+            "body": "{\"password\":\"abcdefghijkl\",\"password_confirmation\":\"abcdefghijkl \"}",
+            "status": 422,
+            "response": "{\"message\":\"The password field confirmation does not match.\",\"errors\":{\"password\":[\"The password field confirmation does not match.\"]}}"
+        },
+        {
+            "name": "never-trim password padded with a tab and a newline",
+            "path": "/api/never-trim",
+            "body": "{\"password\":\"\\tabcdefghijkl\\n\",\"password_confirmation\":\"\\tabcdefghijkl\\n\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"password\":\"\\tabcdefghijkl\\n\"}}"
+        },
+        {
+            "name": "never-trim password led by a zero width space",
+            "path": "/api/never-trim",
+            "body": "{\"password\":\"\\u200babcdefghijk\",\"password_confirmation\":\"\\u200babcdefghijk\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"password\":\"\\u200babcdefghijk\"}}"
+        },
+        {
+            "name": "never-trim current_password padded",
+            "path": "/api/never-trim",
+            "body": "{\"password\":\"abcdefghijkl\",\"password_confirmation\":\"abcdefghijkl\",\"current_password\":\" abcdefghijk \"}",
+            "status": 200,
+            "response": "{\"valid\":{\"password\":\"abcdefghijkl\",\"current_password\":\" abcdefghijk \"}}"
+        },
+        {
+            "name": "never-trim label trimmed",
+            "path": "/api/never-trim",
+            "body": "{\"password\":\"abcdefghijkl\",\"password_confirmation\":\"abcdefghijkl\",\"label\":\"  x  \"}",
+            "status": 200,
+            "response": "{\"valid\":{\"password\":\"abcdefghijkl\",\"label\":\"x\"}}"
+        },
+        {
+            "name": "never-trim label only spaces",
+            "path": "/api/never-trim",
+            "body": "{\"password\":\"abcdefghijkl\",\"password_confirmation\":\"abcdefghijkl\",\"label\":\"   \"}",
+            "status": 422,
+            "response": "{\"message\":\"The label field must be a string.\",\"errors\":{\"label\":[\"The label field must be a string.\"]}}"
+        },
+        {
+            "name": "never-trim nested password trimmed",
+            "path": "/api/never-trim",
+            "body": "{\"password\":\"abcdefghijkl\",\"password_confirmation\":\"abcdefghijkl\",\"items\":[{\"password\":\"  x  \"}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"password\":\"abcdefghijkl\",\"items\":[{\"password\":\"x\"}]}}"
+        },
+        {
+            "name": "never-trim nested password only spaces",
+            "path": "/api/never-trim",
+            "body": "{\"password\":\"abcdefghijkl\",\"password_confirmation\":\"abcdefghijkl\",\"items\":[{\"password\":\"   \"}]}",
+            "status": 422,
+            "response": "{\"message\":\"The items.0.password field must be a string.\",\"errors\":{\"items.0.password\":[\"The items.0.password field must be a string.\"]}}"
+        }
+    ],
+    "recorded_with": {
+        "laravel/framework": "v13.44.1",
+        "nesbot/carbon": "3.15.1",
+        "brick/math": "1.0.0",
+        "symfony/http-foundation": "v8.2.0",
+        "php": "8.5.12",
+        "pcre2": "10.42",
+        "post_max_size": "0"
+    }
+}

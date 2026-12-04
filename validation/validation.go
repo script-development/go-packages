@@ -140,6 +140,11 @@ type Options struct {
 	// Forms also reads an application/x-www-form-urlencoded or multipart/form-data body, as PHP
 	// parses it into $_POST and $_FILES and Laravel merges the files into the input.
 	Forms bool
+	// NeverTrim holds TrimStrings' except list: Str::is patterns on the dotted key
+	// (items.0.password), whose "*" matches any text, dots included. Laravel's skeleton holds
+	// password, password_confirmation and current_password; unset, every string is trimmed. An
+	// empty string still becomes null.
+	NeverTrim []string
 }
 
 // Decoder reads requests into T. MustNew builds one; it is safe for concurrent use.
@@ -148,6 +153,7 @@ type Decoder[T any] struct {
 	policy  Policy
 	catalog *catalog
 	forms   bool
+	keep    *neverTrim
 }
 
 // MustNew reads T's tags and panics on one it can't hold: an unknown rule, a rule set no selector
@@ -155,7 +161,8 @@ type Decoder[T any] struct {
 // before it serves.
 func MustNew[T any](p Policy) *Decoder[T] { return MustNewWith[T](p, Options{}) }
 
-// MustNewWith is MustNew with Options, and panics also on a Catalog or Messages it can't hold.
+// MustNewWith is MustNew with Options, and panics also on a Catalog, Messages or NeverTrim it
+// can't hold.
 func MustNewWith[T any](p Policy, o Options) *Decoder[T] {
 	if p.AllowDateOnly && !p.ISODates {
 		panic(errors.New("validation: AllowDateOnly needs ISODates"))
@@ -171,8 +178,12 @@ func MustNewWith[T any](p Policy, o Options) *Decoder[T] {
 	if c.messages, err = compileMessages(o.Messages); err != nil {
 		panic(err)
 	}
+	keep, err := compileNeverTrim(o.NeverTrim)
+	if err != nil {
+		panic(err)
+	}
 
-	return &Decoder[T]{schema: s, policy: p, catalog: c, forms: o.Forms}
+	return &Decoder[T]{schema: s, policy: p, catalog: c, forms: o.Forms, keep: keep}
 }
 
 // Refusal is the answer to a request that doesn't pass.
@@ -249,7 +260,7 @@ func (d *Decoder[T]) validate(r *http.Request) (*array, *Refusal) {
 			data, files = post, uploads
 		}
 	}
-	if middleware(data) {
+	if middleware(data, d.keep) {
 		return nil, keysTooLarge
 	}
 	for _, name := range d.schema.params {
