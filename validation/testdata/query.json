@@ -299,6 +299,46 @@
             "body": "{\"kind\": \"probe\", \"mark\": {\"code\": \"c\", \"level\": 1}, \"group\": \"g\"}",
             "status": 422,
             "response": "{\"message\":\"The page field must be missing.\",\"errors\":{\"page\":[\"The page field must be missing.\"]}}"
+        },
+        {
+            "name": "query never-trim password padded from the query",
+            "path": "/api/never-trim?password=%20%20abcdefghij%20%20&password_confirmation=%20%20abcdefghij%20%20",
+            "content_type": "application/json",
+            "body": "{}",
+            "status": 200,
+            "response": "{\"valid\":{\"password\":\"  abcdefghij  \"}}"
+        },
+        {
+            "name": "query never-trim password only spaces from the query",
+            "path": "/api/never-trim?password=%20%20%20&password_confirmation=%20%20%20",
+            "content_type": "application/json",
+            "body": "{}",
+            "status": 422,
+            "response": "{\"message\":\"The password field is required.\",\"errors\":{\"password\":[\"The password field is required.\"]}}"
+        },
+        {
+            "name": "query never-trim confirmation padded from the query",
+            "path": "/api/never-trim?password_confirmation=%20%20abcdefghij%20%20",
+            "content_type": "application/json",
+            "body": "{\"password\": \"  abcdefghij  \"}",
+            "status": 200,
+            "response": "{\"valid\":{\"password\":\"  abcdefghij  \"}}"
+        },
+        {
+            "name": "query never-trim label trimmed from the query",
+            "path": "/api/never-trim?label=%20%20x%20%20",
+            "content_type": "application/json",
+            "body": "{\"password\": \"abcdefghijkl\", \"password_confirmation\": \"abcdefghijkl\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"password\":\"abcdefghijkl\",\"label\":\"x\"}}"
+        },
+        {
+            "name": "query never-trim nested password trimmed from the query",
+            "path": "/api/never-trim?items[0][password]=%20x%20",
+            "content_type": "application/json",
+            "body": "{\"password\": \"abcdefghijkl\", \"password_confirmation\": \"abcdefghijkl\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"password\":\"abcdefghijkl\",\"items\":[{\"password\":\"x\"}]}}"
         }
     ],
     "recorded_with": {

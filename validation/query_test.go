@@ -39,14 +39,20 @@ var queryBuilds = []struct {
 	{"Query", Options{Query: true}},
 	{"Query and Forms", Options{Query: true, Forms: true}},
 	{"Query and Forms with an English catalog", Options{Query: true, Forms: true, Catalog: builds[2].options.Catalog}},
+	{"Query and Forms with the skeleton's NeverTrim", Options{
+		Query: true, Forms: true, NeverTrim: []string{"current_password", "password", "password_confirmation"},
+	}},
 }
 
 // TestQuery holds every recorded query row to the bytes Laravel answers it with; a form body is
-// read only with Forms.
+// read only with Forms, and the never-trim rows were recorded under the skeleton's NeverTrim.
 func TestQuery(t *testing.T) {
 	for _, b := range queryBuilds {
 		for _, r := range loadQuery(t) {
 			if !b.options.Forms && !strings.Contains(*r.ContentType, "/json") {
+				continue
+			}
+			if b.options.NeverTrim == nil && strings.HasPrefix(r.Path, "/api/never-trim") {
 				continue
 			}
 			t.Run(b.name+"/"+r.Name, func(t *testing.T) {
