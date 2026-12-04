@@ -21,6 +21,7 @@ Route::post('/known/entries', fn (Requests\KnownEntryRequest $request) => respon
 Route::post('/known/crates/{crate}', fn (Requests\KnownCrateRequest $request) => response()->json(['valid' => $request->validated()]));
 Route::post('/known/rounds', fn (Requests\KnownRoundRequest $request) => response()->json(['valid' => $request->validated()]));
 Route::post('/known/accounts', fn (Requests\KnownAccountRequest $request) => response()->json(['valid' => $request->validated()]));
+Route::post('/never-trim', fn (Requests\NeverTrimRequest $request) => response()->json(['valid' => $request->validated()]));
 
 Route::prefix('de')->middleware(App\Http\Middleware\German::class)->group(function () {
     Route::post('/parcels', fn (Requests\ParcelRequest $request) => response()->json(['valid' => $request->validated()]));
