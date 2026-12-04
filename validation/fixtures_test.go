@@ -148,6 +148,7 @@ func answerWith(t *testing.T, r fixtureRow, p Policy, o *Options) (int, string) 
 			route("POST "+prefix+"/entries", MustNew[Entry](p).validate)
 			route("POST "+prefix+"/crates/{crate}", MustNew[Crate](p).validate)
 			route("POST "+prefix+"/rounds", MustNew[Round](p).validate)
+			route("POST "+prefix+"/flags", MustNew[Flags](p).validate)
 			route("POST "+prefix+"/remarks", MustNewWith[Remark](p, Options{Messages: remarks}).validate)
 
 			continue
@@ -155,6 +156,7 @@ func answerWith(t *testing.T, r fixtureRow, p Policy, o *Options) (int, string) 
 		route("POST "+prefix+"/entries", MustNewWith[Entry](p, *o).validate)
 		route("POST "+prefix+"/crates/{crate}", MustNewWith[Crate](p, *o).validate)
 		route("POST "+prefix+"/rounds", MustNewWith[Round](p, *o).validate)
+		route("POST "+prefix+"/flags", MustNewWith[Flags](p, *o).validate)
 		withRemarks := *o
 		withRemarks.Messages = remarks
 		route("POST "+prefix+"/remarks", MustNewWith[Remark](p, withRemarks).validate)
@@ -190,7 +192,7 @@ var builds = []struct {
 // TestFixtures holds every recorded row: the same status and the same bytes as Laravel's.
 func TestFixtures(t *testing.T) {
 	for _, b := range builds {
-		for _, name := range []string{"entries.json", "crates.json", "rounds.json", "messages.json"} {
+		for _, name := range []string{"entries.json", "crates.json", "rounds.json", "flags.json", "messages.json"} {
 			for _, r := range loadFixture(t, name).Rows {
 				t.Run(b.name+"/"+strings.TrimSuffix(name, ".json")+"/"+r.Name, func(t *testing.T) {
 					status, body := answerWith(t, r, Policy{}, b.options)

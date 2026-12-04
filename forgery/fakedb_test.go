@@ -16,7 +16,7 @@ import (
 var (
 	selectPayload = normalize("SELECT payload FROM sessions WHERE id = $1 AND last_activity >= $2")
 	updateRow     = normalize(`
-UPDATE sessions SET user_id = $2, ip_address = $3, user_agent = $4, payload = $5, last_activity = $6 WHERE id = $1`)
+UPDATE sessions SET user_id = $1, ip_address = $2, user_agent = $3, payload = $4, last_activity = $5 WHERE id = $6`)
 	insertRow = normalize(`
 INSERT INTO sessions (id, user_id, ip_address, user_agent, payload, last_activity) VALUES ($1, $2, $3, $4, $5, $6)`)
 	deleteRow = normalize("DELETE FROM sessions WHERE id = $1")
@@ -69,7 +69,11 @@ func (f *fakeDB) refuse(query string) error {
 func (c fakeConn) ExecContext(_ context.Context, query string, args []driver.NamedValue) (driver.Result, error) {
 	f := c.f
 	switch normalize(query) {
-	case updateRow, insertRow:
+	case updateRow:
+		f.mu.Lock()
+		defer f.mu.Unlock()
+		f.payloads[args[5].Value.(string)] = args[3].Value.(string)
+	case insertRow:
 		f.mu.Lock()
 		defer f.mu.Unlock()
 		f.payloads[args[0].Value.(string)] = args[4].Value.(string)

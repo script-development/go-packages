@@ -3,12 +3,14 @@
 use App\Http\Requests;
 use App\Http\Requests\CrateRequest;
 use App\Http\Requests\EntryRequest;
+use App\Http\Requests\FlagRequest;
 use App\Http\Requests\RoundRequest;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/entries', fn (EntryRequest $request) => response()->json(['valid' => $request->validated()]));
 Route::post('/crates/{crate}', fn (CrateRequest $request) => response()->json(['valid' => $request->validated()]));
 Route::post('/rounds', fn (RoundRequest $request) => response()->json(['valid' => $request->validated()]));
+Route::post('/flags', fn (FlagRequest $request) => response()->json(['valid' => $request->validated()]));
 Route::post('/remarks', fn (Requests\RemarkRequest $request) => response()->json(['valid' => $request->validated()]));
 
 Route::post('/plain/entries', fn (Requests\PlainEntryRequest $request) => response()->json(['valid' => $request->validated()]));
