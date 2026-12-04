@@ -89,10 +89,13 @@ func starMatch(pattern, s string) bool {
 	return true
 }
 
-// middleware runs the skeleton's TrimStrings and ConvertEmptyStringsToNull over the input, in
-// place, and reports whether its keys pass maxKeyBytes.
-func middleware(a *array, keep *neverTrim) (tooLarge bool) {
+// middleware runs the skeleton's TrimStrings and ConvertEmptyStringsToNull over the query, when
+// read, and the input, in place, and reports whether their keys together pass maxKeyBytes.
+func middleware(query, a *array, keep *neverTrim) (tooLarge bool) {
 	var bytes int
+	if query != nil && clean(query, "", keep, &bytes) {
+		return true
+	}
 
 	return clean(a, "", keep, &bytes)
 }

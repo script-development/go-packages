@@ -1,0 +1,402 @@
+{
+    "rows": [
+        {
+            "name": "query notes title from the query under {}",
+            "path": "/api/notes?title=x&flag=1",
+            "content_type": "application/json",
+            "body": "{}",
+            "status": 200,
+            "response": "{\"valid\":{\"title\":\"x\",\"flag\":\"1\"}}"
+        },
+        {
+            "name": "query notes title too long from the query under {}",
+            "path": "/api/notes?title=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&flag=1",
+            "content_type": "application/json",
+            "body": "{}",
+            "status": 422,
+            "response": "{\"message\":\"The title field must not be greater than 40 characters.\",\"errors\":{\"title\":[\"The title field must not be greater than 40 characters.\"]}}"
+        },
+        {
+            "name": "query notes body title over the query",
+            "path": "/api/notes?title=x",
+            "content_type": "application/json",
+            "body": "{\"title\": \"abc\", \"flag\": \"1\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"title\":\"abc\",\"flag\":\"1\"}}"
+        },
+        {
+            "name": "query notes body title too long over a valid query",
+            "path": "/api/notes?title=x",
+            "content_type": "application/json",
+            "body": "{\"title\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"flag\": \"1\"}",
+            "status": 422,
+            "response": "{\"message\":\"The title field must not be greater than 40 characters.\",\"errors\":{\"title\":[\"The title field must not be greater than 40 characters.\"]}}"
+        },
+        {
+            "name": "query notes only ruled keys validated",
+            "path": "/api/notes?title=x&flag=1&extra=y&memo=abcd",
+            "content_type": "application/json",
+            "body": "{}",
+            "status": 200,
+            "response": "{\"valid\":{\"title\":\"x\",\"flag\":\"1\",\"memo\":\"abcd\"}}"
+        },
+        {
+            "name": "query crates route over body and query",
+            "path": "/api/crates/5?crate=abc",
+            "content_type": "application/json",
+            "body": "{\"crate\": \"xyz\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"crate\":\"5\"}}"
+        },
+        {
+            "name": "query crates route over the query",
+            "path": "/api/crates/abc?crate=5",
+            "content_type": "application/json",
+            "body": "{}",
+            "status": 422,
+            "response": "{\"message\":\"The crate field must be an integer.\",\"errors\":{\"crate\":[\"The crate field must be an integer.\"]}}"
+        },
+        {
+            "name": "query notes body null over the query",
+            "path": "/api/notes?title=x",
+            "content_type": "application/json",
+            "body": "{\"title\": null, \"flag\": \"1\"}",
+            "status": 422,
+            "response": "{\"message\":\"The title field is required.\",\"errors\":{\"title\":[\"The title field is required.\"]}}"
+        },
+        {
+            "name": "query notes body blank over the query",
+            "path": "/api/notes?title=x",
+            "content_type": "application/json",
+            "body": "{\"title\": \"\", \"flag\": \"1\"}",
+            "status": 422,
+            "response": "{\"message\":\"The title field is required.\",\"errors\":{\"title\":[\"The title field is required.\"]}}"
+        },
+        {
+            "name": "query notes blank query value",
+            "path": "/api/notes?title=%20%20&flag=1",
+            "content_type": "application/json",
+            "body": "{}",
+            "status": 422,
+            "response": "{\"message\":\"The title field is required.\",\"errors\":{\"title\":[\"The title field is required.\"]}}"
+        },
+        {
+            "name": "query notes query value trimmed",
+            "path": "/api/notes?title=%20x%20&flag=1",
+            "content_type": "application/json",
+            "body": "{}",
+            "status": 200,
+            "response": "{\"valid\":{\"title\":\"x\",\"flag\":\"1\"}}"
+        },
+        {
+            "name": "query entries body object over a query object",
+            "path": "/api/entries?mark[level]=2",
+            "content_type": "application/json",
+            "body": "{\"kind\": \"probe\", \"group\": \"g\", \"mark\": {\"code\": \"c\"}}",
+            "status": 422,
+            "response": "{\"message\":\"The mark.level field is required.\",\"errors\":{\"mark.level\":[\"The mark.level field is required.\"]}}"
+        },
+        {
+            "name": "query entries selector from the query",
+            "path": "/api/entries?kind=probe&mark[code]=c&mark[level]=2",
+            "content_type": "application/json",
+            "body": "{\"group\": \"g\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"probe\",\"group\":\"g\",\"mark\":{\"code\":\"c\",\"level\":\"2\"}}}"
+        },
+        {
+            "name": "query entries list from the query",
+            "path": "/api/entries?readings[0][label]=a&readings[0][value]=1.5",
+            "content_type": "application/json",
+            "body": "{\"kind\": \"sample\", \"group\": \"g\", \"weight\": 3}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":3,\"readings\":[{\"label\":\"a\",\"value\":\"1.5\"}]}}"
+        },
+        {
+            "name": "query notes malformed body",
+            "path": "/api/notes?title=x&flag=1",
+            "content_type": "application/json",
+            "body": "{",
+            "status": 200,
+            "response": "{\"valid\":{\"title\":\"x\",\"flag\":\"1\"}}"
+        },
+        {
+            "name": "query notes separator",
+            "path": "/api/notes?title=a;flag=0&flag=1",
+            "content_type": "application/json",
+            "body": "{}",
+            "status": 200,
+            "response": "{\"valid\":{\"title\":\"a;flag=0\",\"flag\":\"1\"}}"
+        },
+        {
+            "name": "query notes empty pieces",
+            "path": "/api/notes?&&title=x&&flag=1&",
+            "content_type": "application/json",
+            "body": "{}",
+            "status": 200,
+            "response": "{\"valid\":{\"title\":\"x\",\"flag\":\"1\"}}"
+        },
+        {
+            "name": "query notes dot in a name",
+            "path": "/api/notes?ti.tle=x&flag=1",
+            "content_type": "application/json",
+            "body": "{}",
+            "status": 422,
+            "response": "{\"message\":\"The title field is required.\",\"errors\":{\"title\":[\"The title field is required.\"]}}"
+        },
+        {
+            "name": "query notes plus is a space",
+            "path": "/api/notes?title=a+b&flag=1",
+            "content_type": "application/json",
+            "body": "{}",
+            "status": 200,
+            "response": "{\"valid\":{\"title\":\"a b\",\"flag\":\"1\"}}"
+        },
+        {
+            "name": "query notes repeated key",
+            "path": "/api/notes?title=a&title=b&flag=1",
+            "content_type": "application/json",
+            "body": "{}",
+            "status": 200,
+            "response": "{\"valid\":{\"title\":\"b\",\"flag\":\"1\"}}"
+        },
+        {
+            "name": "query notes 1000th piece kept",
+            "path": "/api/notes?x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&flag=1&title=x",
+            "content_type": "application/json",
+            "body": "{}",
+            "status": 200,
+            "response": "{\"valid\":{\"title\":\"x\",\"flag\":\"1\"}}"
+        },
+        {
+            "name": "query notes 1001st piece dropped",
+            "path": "/api/notes?x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&x=&flag=1&title=x",
+            "content_type": "application/json",
+            "body": "{}",
+            "status": 422,
+            "response": "{\"message\":\"The title field is required.\",\"errors\":{\"title\":[\"The title field is required.\"]}}"
+        },
+        {
+            "name": "query notes empty pieces not counted",
+            "path": "/api/notes?x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&x=&&flag=1&title=x",
+            "content_type": "application/json",
+            "body": "{}",
+            "status": 200,
+            "response": "{\"valid\":{\"title\":\"x\",\"flag\":\"1\"}}"
+        },
+        {
+            "name": "query notes nested 64 levels",
+            "path": "/api/notes?flag=1&title[a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a]=x",
+            "content_type": "application/json",
+            "body": "{}",
+            "status": 422,
+            "response": "{\"message\":\"The title field must be a string.\",\"errors\":{\"title\":[\"The title field must be a string.\"]}}"
+        },
+        {
+            "name": "query notes nested past 64 levels",
+            "path": "/api/notes?flag=1&title[a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a][a]=x",
+            "content_type": "application/json",
+            "body": "{}",
+            "status": 422,
+            "response": "{\"message\":\"The title field is required.\",\"errors\":{\"title\":[\"The title field is required.\"]}}"
+        },
+        {
+            "name": "query hex entries not UTF-8",
+            "path": "/api/hex/entries?group=%FF%20",
+            "content_type": "application/json",
+            "body": "{\"kind\": \"probe\", \"mark\": {\"code\": \"c\", \"level\": 1}}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"70726f6265\",\"group\":\"ff\",\"mark\":{\"code\":\"63\",\"level\":1}}}"
+        },
+        {
+            "name": "query entries GET JSON body",
+            "method": "GET",
+            "path": "/api/entries?group=q&kind=sample",
+            "content_type": "application/json",
+            "body": "{\"kind\": \"probe\", \"mark\": {\"code\": \"c\", \"level\": 1}}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"probe\",\"group\":\"q\",\"mark\":{\"code\":\"c\",\"level\":1}}}"
+        },
+        {
+            "name": "query entries GET form body",
+            "method": "GET",
+            "path": "/api/entries?kind=probe&group=q&mark[code]=c&mark[level]=1",
+            "content_type": "application/x-www-form-urlencoded",
+            "body": "group=b&kind=sample",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"probe\",\"group\":\"q\",\"mark\":{\"code\":\"c\",\"level\":\"1\"}}}"
+        },
+        {
+            "name": "query notes urlencoded body over the query",
+            "path": "/api/notes?title=q&memo=qqq",
+            "content_type": "application/x-www-form-urlencoded",
+            "body": "title=b&flag=1",
+            "status": 200,
+            "response": "{\"valid\":{\"title\":\"b\",\"flag\":\"1\",\"memo\":\"qqq\"}}"
+        },
+        {
+            "name": "query notes file under a query value",
+            "path": "/api/notes?memo=abcd",
+            "content_type": "multipart/form-data; boundary=b0und",
+            "body": "--b0und\r\nContent-Disposition: form-data; name=\"title\"\r\n\r\nt\r\n--b0und\r\nContent-Disposition: form-data; name=\"flag\"\r\n\r\n1\r\n--b0und\r\nContent-Disposition: form-data; name=\"memo\"; filename=\"m.txt\"\r\nContent-Type: text/plain\r\n\r\nzz\r\n--b0und--\r\n",
+            "status": 200,
+            "response": "{\"valid\":{\"title\":\"t\",\"flag\":\"1\",\"memo\":\"abcd\"}}"
+        },
+        {
+            "name": "query notes file over a blank query value",
+            "path": "/api/notes?memo=%20",
+            "content_type": "multipart/form-data; boundary=b0und",
+            "body": "--b0und\r\nContent-Disposition: form-data; name=\"title\"\r\n\r\nt\r\n--b0und\r\nContent-Disposition: form-data; name=\"flag\"\r\n\r\n1\r\n--b0und\r\nContent-Disposition: form-data; name=\"memo\"; filename=\"m.txt\"\r\nContent-Type: text/plain\r\n\r\nzz\r\n--b0und--\r\n",
+            "status": 422,
+            "response": "{\"message\":\"The memo field must be a string. (and 1 more error)\",\"errors\":{\"memo\":[\"The memo field must be a string.\",\"The memo field must be at least 3 kilobytes.\"]}}"
+        },
+        {
+            "name": "query notes key bytes past the bound with the query",
+            "path": "/api/notes?qqqqqqqqq=1",
+            "content_type": "application/json",
+            "body_parts": [
+                [
+                    "{\"",
+                    1
+                ],
+                [
+                    "k",
+                    20971512
+                ],
+                [
+                    "\":1}",
+                    1
+                ]
+            ],
+            "status": 413,
+            "response": "{\n    \"message\": \"The cumulative size of the input keys is too large.\"\n}"
+        },
+        {
+            "name": "query notes key bytes at the bound with the query",
+            "path": "/api/notes?qqqqqqqq=1",
+            "content_type": "application/json",
+            "body_parts": [
+                [
+                    "{\"",
+                    1
+                ],
+                [
+                    "k",
+                    20971512
+                ],
+                [
+                    "\":1}",
+                    1
+                ]
+            ],
+            "status": 422,
+            "response": "{\"message\":\"The title field is required. (and 1 more error)\",\"errors\":{\"title\":[\"The title field is required.\"],\"flag\":[\"The flag field is required.\"]}}"
+        },
+        {
+            "name": "query known entries undeclared query key",
+            "path": "/api/known/entries?page=2",
+            "content_type": "application/json",
+            "body": "{\"kind\": \"probe\", \"mark\": {\"code\": \"c\", \"level\": 1}, \"group\": \"g\"}",
+            "status": 422,
+            "response": "{\"message\":\"The page field must be missing.\",\"errors\":{\"page\":[\"The page field must be missing.\"]}}"
+        },
+        {
+            "name": "query never-trim password padded from the query",
+            "path": "/api/never-trim?password=%20%20abcdefghij%20%20&password_confirmation=%20%20abcdefghij%20%20",
+            "content_type": "application/json",
+            "body": "{}",
+            "status": 200,
+            "response": "{\"valid\":{\"password\":\"  abcdefghij  \"}}"
+        },
+        {
+            "name": "query never-trim password only spaces from the query",
+            "path": "/api/never-trim?password=%20%20%20&password_confirmation=%20%20%20",
+            "content_type": "application/json",
+            "body": "{}",
+            "status": 422,
+            "response": "{\"message\":\"The password field is required.\",\"errors\":{\"password\":[\"The password field is required.\"]}}"
+        },
+        {
+            "name": "query never-trim confirmation padded from the query",
+            "path": "/api/never-trim?password_confirmation=%20%20abcdefghij%20%20",
+            "content_type": "application/json",
+            "body": "{\"password\": \"  abcdefghij  \"}",
+            "status": 200,
+            "response": "{\"valid\":{\"password\":\"  abcdefghij  \"}}"
+        },
+        {
+            "name": "query never-trim label trimmed from the query",
+            "path": "/api/never-trim?label=%20%20x%20%20",
+            "content_type": "application/json",
+            "body": "{\"password\": \"abcdefghijkl\", \"password_confirmation\": \"abcdefghijkl\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"password\":\"abcdefghijkl\",\"label\":\"x\"}}"
+        },
+        {
+            "name": "query never-trim nested password trimmed from the query",
+            "path": "/api/never-trim?items[0][password]=%20x%20",
+            "content_type": "application/json",
+            "body": "{\"password\": \"abcdefghijkl\", \"password_confirmation\": \"abcdefghijkl\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"password\":\"abcdefghijkl\",\"items\":[{\"password\":\"x\"}]}}"
+        },
+        {
+            "name": "query notes overridden query subtree past the bound",
+            "path": "/api/notes?title[qqqqqqqqqq]=x",
+            "content_type": "application/json",
+            "body_parts": [
+                [
+                    "{\"title\":\"t\",\"flag\":\"1\",\"",
+                    1
+                ],
+                [
+                    "k",
+                    20971491
+                ],
+                [
+                    "\":1}",
+                    1
+                ]
+            ],
+            "status": 413,
+            "response": "{\n    \"message\": \"The cumulative size of the input keys is too large.\"\n}"
+        },
+        {
+            "name": "query notes overridden query subtree at the bound",
+            "path": "/api/notes?title[qqqqqqqqq]=x",
+            "content_type": "application/json",
+            "body_parts": [
+                [
+                    "{\"title\":\"t\",\"flag\":\"1\",\"",
+                    1
+                ],
+                [
+                    "k",
+                    20971491
+                ],
+                [
+                    "\":1}",
+                    1
+                ]
+            ],
+            "status": 200,
+            "response": "{\"valid\":{\"title\":\"t\",\"flag\":\"1\"}}"
+        }
+    ],
+    "recorded_with": {
+        "laravel/framework": "v13.44.1",
+        "nesbot/carbon": "3.15.1",
+        "brick/math": "1.0.0",
+        "symfony/http-foundation": "v8.2.0",
+        "php": "8.5.12",
+        "pcre2": "10.42",
+        "post_max_size": "0",
+        "max_input_vars": "1000",
+        "max_input_nesting_level": "64",
+        "upload_max_filesize": "2M",
+        "max_file_uploads": "20",
+        "max_multipart_body_parts": "-1",
+        "display_errors": "",
+        "arg_separator.input": "&"
+    }
+}
