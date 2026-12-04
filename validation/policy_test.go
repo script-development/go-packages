@@ -36,7 +36,7 @@ func TestPoliciesOnlyAddRefusals(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			var changed, kept []string
-			for _, f := range []string{"entries.json", "crates.json", "rounds.json"} {
+			for _, f := range []string{"entries.json", "crates.json", "rounds.json", "flags.json"} {
 				for _, r := range loadFixture(t, f).Rows {
 					name := strings.TrimSuffix(f, ".json") + "/" + r.Name
 					status, body := answer(t, r, c.policy)
