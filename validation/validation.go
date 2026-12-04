@@ -30,6 +30,7 @@
 package validation
 
 import (
+	"bytes"
 	"errors"
 	"io"
 	"math"
@@ -150,7 +151,12 @@ func MustNew[T any](p Policy) *Decoder[T] {
 type Refusal struct {
 	Status int
 	Body   []byte
+	errors []byte
 }
+
+// Errors is the errors value as Body holds it, for an app that builds its own 422 body around it,
+// or nil for a refusal that has none. Each call returns a new copy.
+func (f *Refusal) Errors() []byte { return bytes.Clone(f.errors) }
 
 func (f *Refusal) Write(w http.ResponseWriter) {
 	w.Header().Set("Content-Type", "application/json")
@@ -242,10 +248,13 @@ func unprocessable(errors *array) *Refusal {
 	w.Raw(`{"message":`)
 	w.String(summary(errors))
 	w.Raw(`,"errors":`)
+	start := len(w.Text())
 	_ = encode(&w, value{k: kArray, a: errors})
+	end := len(w.Text())
 	w.Raw("}")
+	body := []byte(w.Text())
 
-	return &Refusal{Status: http.StatusUnprocessableEntity, Body: []byte(w.Text())}
+	return &Refusal{Status: http.StatusUnprocessableEntity, Body: body, errors: body[start:end]}
 }
 
 // encode writes v as json_encode does with no flags. It fails only on a float json_encode can't
