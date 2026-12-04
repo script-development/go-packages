@@ -15,7 +15,7 @@ if ($_SERVER['REQUEST_URI'] === '/recorded-with') {
         'pcre2' => explode(' ', PCRE_VERSION)[0],
         ...array_combine($limits = [
             'post_max_size', 'max_input_vars', 'max_input_nesting_level', 'upload_max_filesize',
-            'max_file_uploads', 'max_multipart_body_parts', 'display_errors',
+            'max_file_uploads', 'max_multipart_body_parts', 'display_errors', 'arg_separator.input',
         ], array_map('ini_get', $limits)),
     ]);
 

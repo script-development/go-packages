@@ -145,6 +145,9 @@ type Options struct {
 	// password, password_confirmation and current_password; unset, every string is trimmed. An
 	// empty string still becomes null.
 	NeverTrim []string
+	// Query also reads the query string, as PHP parses it into $_GET, under the body: Laravel's
+	// input() keeps each top-level key the body holds, even as null, and fills only the rest.
+	Query bool
 }
 
 // Decoder reads requests into T. MustNew builds one; it is safe for concurrent use.
@@ -154,6 +157,7 @@ type Decoder[T any] struct {
 	catalog *catalog
 	forms   bool
 	keep    *neverTrim
+	query   bool
 }
 
 // MustNew reads T's tags and panics on one it can't hold: an unknown rule, a rule set no selector
@@ -183,7 +187,7 @@ func MustNewWith[T any](p Policy, o Options) *Decoder[T] {
 		panic(err)
 	}
 
-	return &Decoder[T]{schema: s, policy: p, catalog: c, forms: o.Forms, keep: keep}
+	return &Decoder[T]{schema: s, policy: p, catalog: c, forms: o.Forms, keep: keep, query: o.Query}
 }
 
 // Refusal is the answer to a request that doesn't pass.
@@ -260,11 +264,18 @@ func (d *Decoder[T]) validate(r *http.Request) (*array, *Refusal) {
 			data, files = post, uploads
 		}
 	}
-	if middleware(data, d.keep) {
+	var query *array
+	if d.query {
+		query = queryVars(r.URL.RawQuery)
+	}
+	if middleware(query, data, d.keep) {
 		return nil, keysTooLarge
 	}
 	for _, name := range d.schema.params {
 		data.set(phpKey(name), value{k: kString, s: r.PathValue(name)})
+	}
+	if query != nil {
+		join(data, query)
 	}
 	if files != nil {
 		mergeFiles(data, files)
