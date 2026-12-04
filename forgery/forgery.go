@@ -7,6 +7,7 @@ import (
 	"crypto/subtle"
 	"io"
 	"mime"
+	"mime/multipart"
 	"net/http"
 	"net/url"
 	"strings"
@@ -18,7 +19,7 @@ import (
 )
 
 // Go's own bounds for a form body: ParseForm's for a urlencoded one, FormValue's memory for a
-// multipart one.
+// multipart one, which is read whole into memory so no part of it goes to disk.
 const (
 	maxFormBytes      = 10 << 20
 	maxMultipartBytes = 32 << 20
@@ -26,7 +27,9 @@ const (
 
 // Check runs next for a request Laravel's rule lets through and answers any other with 419. It reads
 // the request's session, so it goes inside m.Around. A request that carries no session cookie but a
-// bearer token isn't checked: it has no session to forge, and it is left to the bearer guard.
+// bearer token isn't checked: it has no session to forge, and it is left to the bearer guard. A form
+// body read for _token is put back for next, which parses it itself: Check fills neither r.PostForm
+// nor r.MultipartForm.
 func Check(m *session.Manager, next http.Handler) http.Handler {
 	return CheckWith(m, Options{}, next)
 }
@@ -161,14 +164,14 @@ func lookup(values url.Values) (token string, array, found bool) {
 }
 
 // bodyForm is the body's form fields, urlencoded or multipart, as PHP and Symfony read them: for
-// POST, PUT, DELETE, PATCH and QUERY only. A urlencoded body is put back for the handler.
+// POST, PUT, DELETE, PATCH and QUERY only. The body is put back for the handler.
 func bodyForm(r *http.Request) url.Values {
 	switch r.Method {
 	case http.MethodPost, http.MethodPut, http.MethodDelete, http.MethodPatch, "QUERY":
 	default:
 		return nil
 	}
-	media, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type"))
+	media, params, _ := mime.ParseMediaType(r.Header.Get("Content-Type"))
 	switch {
 	case media == "application/x-www-form-urlencoded":
 		read, err := io.ReadAll(io.LimitReader(r.Body, maxFormBytes+1))
@@ -180,11 +183,17 @@ func bodyForm(r *http.Request) url.Values {
 
 		return values
 	case media == "multipart/form-data":
-		if r.ParseMultipartForm(maxMultipartBytes) != nil {
+		read, err := io.ReadAll(io.LimitReader(r.Body, maxMultipartBytes+1))
+		r.Body = readCloser{io.MultiReader(bytes.NewReader(read), r.Body), r.Body}
+		if err != nil || len(read) > maxMultipartBytes {
+			return nil
+		}
+		form, err := multipart.NewReader(bytes.NewReader(read), params["boundary"]).ReadForm(maxMultipartBytes)
+		if err != nil {
 			return nil
 		}
 
-		return r.MultipartForm.Value
+		return form.Value
 	}
 
 	return nil
