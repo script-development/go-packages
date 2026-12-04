@@ -24,6 +24,7 @@ func refusal(t *testing.T, r fixtureRow, p Policy) *Refusal {
 		route("POST "+prefix+"/entries", MustNew[Entry](p).validate)
 		route("POST "+prefix+"/crates/{crate}", MustNew[Crate](p).validate)
 		route("POST "+prefix+"/rounds", MustNew[Round](p).validate)
+		route("POST "+prefix+"/accounts", MustNew[Account](p).validate)
 	}
 	req := httptest.NewRequest(http.MethodPost, r.Path, bytes.NewReader(r.body(t)))
 	ct := "application/json"
@@ -46,6 +47,7 @@ func TestRefusalErrors(t *testing.T) {
 		{"entries.json", "0", Policy{}},
 		{"crates.json", "0", Policy{}},
 		{"rounds.json", "0", Policy{}},
+		{"confirmed.json", "0", Policy{}},
 		{"plain.json", "0", Policy{PlainText: true}},
 		{"known.json", "0", Policy{KnownFields: true}},
 		{"max-bytes.json", "1K", Policy{MaxBytes: 1024}},

@@ -76,6 +76,9 @@ func (c *compiled) unknown(data *array) []declared {
 		for n, k := range a.keys {
 			at := append(append([]key(nil), path...), k)
 			f := s.field(k)
+			if f == nil && indexOf(s.confirms, k.text()) >= 0 {
+				continue
+			}
 			if f == nil {
 				out = append(out, declared{keys: at, rules: []rule{{name: "missing"}}})
 

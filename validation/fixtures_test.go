@@ -45,6 +45,18 @@ type Round struct {
 	ClosedAt   Field[Date]   `json:"closed_at" rules:"required|date|after:opened_at"`
 }
 
+type Account struct {
+	Pin      Field[string] `json:"pin" rules:"required|string|confirmed"`
+	Code     Field[int64]  `json:"code" rules:"nullable|integer|confirmed"`
+	Tag      Field[string] `json:"tag" rules:"sometimes|string|confirmed:tag_repeat"`
+	Keys     Field[[]Key]  `json:"keys" rules:"sometimes|array"`
+	Password Field[string] `json:"password" rules:"sometimes|string|confirmed"`
+}
+
+type Key struct {
+	Secret Field[string] `json:"secret" rules:"required|string|confirmed"`
+}
+
 type fixture struct {
 	RecordedWith map[string]string `json:"recorded_with"`
 	Rows         []fixtureRow      `json:"rows"`
@@ -141,6 +153,7 @@ func answer(t *testing.T, r fixtureRow, p Policy) (int, string) {
 		route("POST "+prefix+"/entries", MustNew[Entry](p).validate)
 		route("POST "+prefix+"/crates/{crate}", MustNew[Crate](p).validate)
 		route("POST "+prefix+"/rounds", MustNew[Round](p).validate)
+		route("POST "+prefix+"/accounts", MustNew[Account](p).validate)
 	}
 
 	req := httptest.NewRequest(http.MethodPost, r.Path, bytes.NewReader(r.body(t)))
@@ -159,7 +172,7 @@ func answer(t *testing.T, r fixtureRow, p Policy) (int, string) {
 
 // TestFixtures holds every recorded row: the same status and the same bytes as Laravel's.
 func TestFixtures(t *testing.T) {
-	for _, name := range []string{"entries.json", "crates.json", "rounds.json"} {
+	for _, name := range []string{"entries.json", "crates.json", "rounds.json", "confirmed.json"} {
 		for _, r := range loadFixture(t, name).Rows {
 			t.Run(strings.TrimSuffix(name, ".json")+"/"+r.Name, func(t *testing.T) {
 				status, body := answer(t, r, Policy{})
@@ -171,22 +184,25 @@ func TestFixtures(t *testing.T) {
 	}
 }
 
-// TestDatesDivergent holds the rows where this package's date grammar reads less than PHP's
-// strtotime and Carbon do: each answers differently, and the README names each.
-func TestDatesDivergent(t *testing.T) {
+// TestDivergent holds the rows where this package's date grammar reads less than PHP's strtotime
+// and Carbon do, and where it trims a key TrimStrings leaves: each answers differently, and the
+// README names each.
+func TestDivergent(t *testing.T) {
 	readme, err := os.ReadFile("../README.md")
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, r := range loadFixture(t, "dates-divergent.json").Rows {
-		t.Run(r.Name, func(t *testing.T) {
-			if status, body := answer(t, r, Policy{}); status == r.Status && body == r.Response {
-				t.Errorf("answers as Laravel does, so it isn't a divergence: %d %s", status, clip(body))
-			}
-			if !strings.Contains(string(readme), "`"+r.Name+"`") {
-				t.Errorf("the README doesn't name %q", r.Name)
-			}
-		})
+	for _, name := range []string{"dates-divergent.json", "confirmed-divergent.json"} {
+		for _, r := range loadFixture(t, name).Rows {
+			t.Run(r.Name, func(t *testing.T) {
+				if status, body := answer(t, r, Policy{}); status == r.Status && body == r.Response {
+					t.Errorf("answers as Laravel does, so it isn't a divergence: %d %s", status, clip(body))
+				}
+				if !strings.Contains(string(readme), "`"+r.Name+"`") {
+					t.Errorf("the README doesn't name %q", r.Name)
+				}
+			})
+		}
 	}
 }
 

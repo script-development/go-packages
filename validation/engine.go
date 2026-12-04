@@ -256,6 +256,14 @@ func (v *validator) check(a *attribute, r rule, val value) bool {
 		return (val.k == kString || isNumeric(val)) && plain(phpString(val))
 	case "after":
 		return v.after(val, r.params[0])
+	case "confirmed":
+		path := append(append([]key(nil), a.path[:len(a.path)-1]...), phpKey(a.path[len(a.path)-1].text()+"_confirmation"))
+		if r.params != nil {
+			path = keysOf(strings.Split(r.params[0], "."))
+		}
+		other, _ := lookup(v.root(), path)
+
+		return identical(val, other)
 	}
 
 	return true // sometimes, nullable
@@ -345,6 +353,7 @@ var lines = map[string]string{
 	"missing":   "The :attribute field must be missing.",
 	"not_regex": "The :attribute field format is invalid.",
 	"after":     "The :attribute field must be a date after :date.",
+	"confirmed": "The :attribute field confirmation does not match.",
 
 	"min.numeric": "The :attribute field must be at least :min.",
 	"min.array":   "The :attribute field must have at least :min items.",

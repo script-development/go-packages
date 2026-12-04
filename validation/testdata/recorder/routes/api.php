@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Requests;
+use App\Http\Requests\AccountRequest;
 use App\Http\Requests\CrateRequest;
 use App\Http\Requests\EntryRequest;
 use App\Http\Requests\RoundRequest;
@@ -9,9 +10,11 @@ use Illuminate\Support\Facades\Route;
 Route::post('/entries', fn (EntryRequest $request) => response()->json(['valid' => $request->validated()]));
 Route::post('/crates/{crate}', fn (CrateRequest $request) => response()->json(['valid' => $request->validated()]));
 Route::post('/rounds', fn (RoundRequest $request) => response()->json(['valid' => $request->validated()]));
+Route::post('/accounts', fn (AccountRequest $request) => response()->json(['valid' => $request->validated()]));
 
 Route::post('/plain/entries', fn (Requests\PlainEntryRequest $request) => response()->json(['valid' => $request->validated()]));
 Route::post('/plain/rounds', fn (Requests\PlainRoundRequest $request) => response()->json(['valid' => $request->validated()]));
 Route::post('/known/entries', fn (Requests\KnownEntryRequest $request) => response()->json(['valid' => $request->validated()]));
 Route::post('/known/crates/{crate}', fn (Requests\KnownCrateRequest $request) => response()->json(['valid' => $request->validated()]));
 Route::post('/known/rounds', fn (Requests\KnownRoundRequest $request) => response()->json(['valid' => $request->validated()]));
+Route::post('/known/accounts', fn (Requests\KnownAccountRequest $request) => response()->json(['valid' => $request->validated()]));

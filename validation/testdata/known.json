@@ -245,6 +245,34 @@
             "body": "{\"owner_id\":0,\"round\":1,\"round_label\":\"r\",\"opened_at\":\"2026-01-01\",\"closed_at\":\"2026-01-02\",\"extra\":1}",
             "status": 422,
             "response": "{\"message\":\"The owner id field must be at least 1. (and 1 more error)\",\"errors\":{\"owner_id\":[\"The owner id field must be at least 1.\"],\"extra\":[\"The extra field must be missing.\"]}}"
+        },
+        {
+            "name": "account valid",
+            "path": "/api/known/accounts",
+            "body": "{\"pin\":\"1\",\"pin_confirmation\":\"1\",\"code\":2,\"code_confirmation\":2,\"tag\":\"x\",\"tag_repeat\":\"x\",\"keys\":[{\"secret\":\"a\",\"secret_confirmation\":\"a\"}],\"password\":\"p\",\"password_confirmation\":\"p\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"pin\":\"1\",\"code\":2,\"tag\":\"x\",\"password\":\"p\",\"keys\":[{\"secret\":\"a\"}]}}"
+        },
+        {
+            "name": "account with a confirmation its rule doesn't read",
+            "path": "/api/known/accounts",
+            "body": "{\"pin\":\"1\",\"pin_confirmation\":\"1\",\"tag\":\"x\",\"tag_repeat\":\"x\",\"tag_confirmation\":\"x\"}",
+            "status": 422,
+            "response": "{\"message\":\"The tag confirmation field must be missing.\",\"errors\":{\"tag_confirmation\":[\"The tag confirmation field must be missing.\"]}}"
+        },
+        {
+            "name": "account with an item's confirmation at the top",
+            "path": "/api/known/accounts",
+            "body": "{\"pin\":\"1\",\"pin_confirmation\":\"1\",\"keys\":[{\"secret\":\"a\",\"secret_confirmation\":\"a\"}],\"secret_confirmation\":\"a\"}",
+            "status": 422,
+            "response": "{\"message\":\"The secret confirmation field must be missing.\",\"errors\":{\"secret_confirmation\":[\"The secret confirmation field must be missing.\"]}}"
+        },
+        {
+            "name": "account with a key inside a confirmation",
+            "path": "/api/known/accounts",
+            "body": "{\"pin\":\"1\",\"pin_confirmation\":{\"a\":1}}",
+            "status": 422,
+            "response": "{\"message\":\"The pin field confirmation does not match.\",\"errors\":{\"pin\":[\"The pin field confirmation does not match.\"]}}"
         }
     ],
     "recorded_with": {

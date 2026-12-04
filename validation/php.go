@@ -165,6 +165,35 @@ func keysOf(path []string) []key {
 	return keys
 }
 
+// identical is PHP's ===: the same type and value, and for arrays the same keys in the same
+// order, each value identical.
+func identical(a, b value) bool {
+	if a.k != b.k {
+		return false
+	}
+	switch a.k {
+	case kBool:
+		return a.b == b.b
+	case kInt:
+		return a.i == b.i
+	case kFloat:
+		return a.f == b.f
+	case kString:
+		return a.s == b.s
+	case kArray:
+		if a.a.len() != b.a.len() {
+			return false
+		}
+		for n, k := range a.a.keys {
+			if b.a.keys[n] != k || !identical(a.a.vals[n], b.a.vals[n]) {
+				return false
+			}
+		}
+	}
+
+	return true
+}
+
 // phpString is PHP's (string) cast of a scalar.
 func phpString(v value) string {
 	switch v.k {
