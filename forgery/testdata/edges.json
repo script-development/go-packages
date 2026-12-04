@@ -949,7 +949,7 @@
         }
     ],
     "recorded_with": {
-        "laravel/framework": "v13.43.0",
+        "laravel/framework": "v13.44.1",
         "symfony/http-foundation": "v8.2.0",
         "php": "8.5.12"
     }
