@@ -339,6 +339,48 @@
             "body": "{\"password\": \"abcdefghijkl\", \"password_confirmation\": \"abcdefghijkl\"}",
             "status": 200,
             "response": "{\"valid\":{\"password\":\"abcdefghijkl\",\"items\":[{\"password\":\"x\"}]}}"
+        },
+        {
+            "name": "query notes overridden query subtree past the bound",
+            "path": "/api/notes?title[qqqqqqqqqq]=x",
+            "content_type": "application/json",
+            "body_parts": [
+                [
+                    "{\"title\":\"t\",\"flag\":\"1\",\"",
+                    1
+                ],
+                [
+                    "k",
+                    20971491
+                ],
+                [
+                    "\":1}",
+                    1
+                ]
+            ],
+            "status": 413,
+            "response": "{\n    \"message\": \"The cumulative size of the input keys is too large.\"\n}"
+        },
+        {
+            "name": "query notes overridden query subtree at the bound",
+            "path": "/api/notes?title[qqqqqqqqq]=x",
+            "content_type": "application/json",
+            "body_parts": [
+                [
+                    "{\"title\":\"t\",\"flag\":\"1\",\"",
+                    1
+                ],
+                [
+                    "k",
+                    20971491
+                ],
+                [
+                    "\":1}",
+                    1
+                ]
+            ],
+            "status": 200,
+            "response": "{\"valid\":{\"title\":\"t\",\"flag\":\"1\"}}"
         }
     ],
     "recorded_with": {
