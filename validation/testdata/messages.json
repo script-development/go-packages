@@ -64,6 +64,20 @@
             "response": "{\"message\":\"Date won't do.\",\"errors\":{\"date\":[\"Date won't do.\"]}}"
         },
         {
+            "name": "email as a rule",
+            "path": "/api/remarks",
+            "body": "{\"contact\":\"ann\",\"title\":\"abc\",\"cc\":\"nope\"}",
+            "status": 422,
+            "response": "{\"message\":\"Cc won't reach us.\",\"errors\":{\"cc\":[\"Cc won't reach us.\"]}}"
+        },
+        {
+            "name": "email as an attribute",
+            "path": "/api/remarks",
+            "body": "{\"contact\":\"ann\",\"title\":\"abc\",\"email\":\"a@example.test\"}",
+            "status": 422,
+            "response": "{\"message\":\"Email won't reach us.\",\"errors\":{\"email\":[\"Email won't reach us.\"]}}"
+        },
+        {
             "name": "min",
             "path": "/api/remarks",
             "body": "{\"contact\":\"ann\",\"title\":\"abc\",\"count\":0}",
@@ -139,6 +153,9 @@
         "nesbot/carbon": "3.15.1",
         "brick/math": "1.0.0",
         "symfony/http-foundation": "v8.2.0",
+        "egulias/email-validator": "4.0.5",
+        "doctrine/lexer": "3.0.3",
+        "icu": "74.2",
         "php": "8.5.12",
         "pcre2": "10.42",
         "post_max_size": "0"

@@ -346,6 +346,8 @@ func (v *validator) check(a *attribute, r rule, val value) bool {
 		return (val.k == kString || isNumeric(val)) && plain(phpString(val))
 	case "after":
 		return v.after(val, r.params[0])
+	case "email":
+		return val.k == kString && isEmail(val.s)
 	case "confirmed":
 		path := append(append([]key(nil), a.path[:len(a.path)-1]...), phpKey(a.path[len(a.path)-1].text()+"_confirmation"))
 		if r.params != nil {
@@ -444,6 +446,7 @@ var lines = map[string]string{
 	"boolean":   "The :attribute field must be true or false.",
 	"in":        "The selected :attribute is invalid.",
 	"date":      "The :attribute field must be a valid date.",
+	"email":     "The :attribute field must be a valid email address.",
 	"missing":   "The :attribute field must be missing.",
 	"not_regex": "The :attribute field format is invalid.",
 	"regex":     "The :attribute field format is invalid.",
