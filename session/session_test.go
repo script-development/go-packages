@@ -3,16 +3,21 @@ package session
 import (
 	"context"
 	"database/sql"
+	"database/sql/driver"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/cookiejar"
 	"net/http/httptest"
+	"net/http/httputil"
 	"os"
 	"strconv"
 	"strings"
 	"sync/atomic"
 	"testing"
+	"testing/cryptotest"
 	"time"
 
 	"github.com/script-development/go-packages/pgwire"
@@ -344,6 +349,55 @@ func TestSessions(t *testing.T) {
 		}
 	})
 
+	t.Run("should answer 500 and leave the row alone when a new session's id is already taken", func(t *testing.T) {
+		h := newHarness(t)
+		cryptotest.SetGlobalRandom(t, 9)
+		first := h.browser()
+		first.get("/visit", "User-Agent", "Example-first/1.0", "X-Forwarded-For", "10.0.0.1")
+		id := rowID(first.cookie())
+		user, ip, ua, payload, last, found := h.row(id)
+		if !found {
+			t.Fatalf("no row for the first session, rows %v", h.rows())
+		}
+		h.clock.add(time.Minute)
+		cryptotest.SetGlobalRandom(t, 9)
+		res := h.browser().get("/visit", "User-Agent", "Example-second/1.0", "X-Forwarded-For", "10.0.0.2")
+		if res.StatusCode != http.StatusInternalServerError || res.Header.Get("Set-Cookie") != "" {
+			t.Fatalf("answered %d with Set-Cookie %q", res.StatusCode, res.Header.Get("Set-Cookie"))
+		}
+		user2, ip2, ua2, payload2, last2, found2 := h.row(id)
+		if !found2 || user2 != user || ip2 != ip || ua2 != ua || payload2 != payload || last2 != last || len(h.rows()) != 1 {
+			t.Fatalf("row now %v %v %q %d, found %v, rows %v; was %v %v %q %d", user2, ip2, ua2, last2, found2, h.rows(), user, ip, ua, last)
+		}
+	})
+
+	t.Run("should answer 500 and leave the row alone when a sign-in's new id is already taken", func(t *testing.T) {
+		h := newHarness(t)
+		cryptotest.SetGlobalRandom(t, 9)
+		first := h.browser()
+		first.get("/visit")
+		id := rowID(first.cookie())
+		user, _, _, payload, last, _ := h.row(id)
+		cryptotest.SetGlobalRandom(t, 10)
+		second := h.browser()
+		second.get("/visit")
+		old := rowID(second.cookie())
+		h.clock.add(time.Minute)
+		cryptotest.SetGlobalRandom(t, 9)
+		res := second.get("/signin?user=7")
+		if res.StatusCode != http.StatusInternalServerError || res.Header.Get("Set-Cookie") != "" {
+			t.Fatalf("answered %d with Set-Cookie %q", res.StatusCode, res.Header.Get("Set-Cookie"))
+		}
+		user2, _, _, payload2, last2, found := h.row(id)
+		_, _, _, _, _, oldFound := h.row(old)
+		if !found || user2 != user || payload2 != payload || last2 != last || oldFound || len(h.rows()) != 1 {
+			t.Fatalf("row now %v %d, found %v, old row found %v, rows %v; was %v %d", user2, last2, found, oldFound, h.rows(), user, last)
+		}
+		if v := second.visit(); v.SignedIn {
+			t.Fatalf("the failed sign-in left the visitor signed in as %d", v.User)
+		}
+	})
+
 	t.Run("should replace a fixed id, and give a new id and token at sign-in", func(t *testing.T) {
 		h := newHarness(t)
 		b := h.browser()
@@ -582,4 +636,178 @@ func TestNewNeedsALabelAndACookieName(t *testing.T) {
 			}
 		})
 	}
+}
+
+var errStore = errors.New("example store is down")
+
+type plantedStore struct{ err error }
+
+func (p plantedStore) Connect(context.Context) (driver.Conn, error) {
+	if p.err != nil {
+		return nil, p.err
+	}
+
+	return plantedConn{}, nil
+}
+func (plantedStore) Driver() driver.Driver { return nil }
+
+type plantedConn struct{}
+
+func (plantedConn) Prepare(string) (driver.Stmt, error) { return nil, errors.New("no prepare") }
+func (plantedConn) Close() error                        { return nil }
+func (plantedConn) Begin() (driver.Tx, error)           { return nil, errors.New("no begin") }
+func (plantedConn) ExecContext(context.Context, string, []driver.NamedValue) (driver.Result, error) {
+	return driver.RowsAffected(1), nil
+}
+func (plantedConn) QueryContext(context.Context, string, []driver.NamedValue) (driver.Rows, error) {
+	return noRows{}, nil
+}
+
+type noRows struct{}
+
+func (noRows) Columns() []string         { return []string{"payload"} }
+func (noRows) Close() error              { return nil }
+func (noRows) Next([]driver.Value) error { return io.EOF }
+
+func plantedServer(t *testing.T, store error, fail func(http.ResponseWriter, *http.Request, error), handler http.HandlerFunc) *httptest.Server {
+	t.Helper()
+	db := sql.OpenDB(plantedStore{err: store})
+	t.Cleanup(func() { _ = db.Close() })
+	m, err := New(Options{
+		DB: db, Key: testKey(1), Label: testLabel, CookieName: testCookieName, Lifetime: lifetime,
+		ClientIP: func(*http.Request) string { return "" }, Secure: func(*http.Request) bool { return false },
+		Fail: fail,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if handler == nil {
+		handler = func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("X-Example", "kept")
+			http.SetCookie(w, &http.Cookie{Name: "own", Value: "example"})
+			w.Header().Set("Content-Type", "application/json")
+			w.Header().Set("Content-Length", "2")
+			fmt.Fprint(w, "{}")
+			w.WriteHeader(http.StatusCreated)
+			fmt.Fprint(w, "more")
+		}
+	}
+	server := httptest.NewServer(m.Around(handler))
+	t.Cleanup(server.Close)
+
+	return server
+}
+
+func plantedGet(t *testing.T, server *httptest.Server, cookie bool) (*http.Response, string) {
+	t.Helper()
+	req, _ := http.NewRequest(http.MethodGet, server.URL, nil)
+	if cookie {
+		req.AddCookie(&http.Cookie{Name: testCookieName, Value: newCookie()})
+	}
+	res, err := (&http.Client{Timeout: 10 * time.Second}).Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer res.Body.Close()
+	body, err := io.ReadAll(res.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return res, string(body)
+}
+
+type failures struct {
+	errs []error
+}
+
+func (f *failures) fail(w http.ResponseWriter, _ *http.Request, err error) {
+	f.errs = append(f.errs, err)
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusServiceUnavailable)
+	fmt.Fprint(w, `{"message":"Server Error"}`)
+}
+
+func (f *failures) check(t *testing.T, res *http.Response, body string) {
+	t.Helper()
+	if len(f.errs) != 1 || !errors.Is(f.errs[0], errStore) {
+		t.Fatalf("Fail was given %v, want the store's error once", f.errs)
+	}
+	if res.StatusCode != http.StatusServiceUnavailable || body != `{"message":"Server Error"}` {
+		t.Fatalf("answered %d %q, want Fail's answer", res.StatusCode, body)
+	}
+	if c := res.Header.Values("Set-Cookie"); len(c) != 0 {
+		t.Fatalf("sent Set-Cookie %q", c)
+	}
+}
+
+func TestFail(t *testing.T) {
+	t.Run("should hand a failed load to Fail with the store's error", func(t *testing.T) {
+		f := &failures{}
+		ran := false
+		server := plantedServer(t, errStore, f.fail, func(http.ResponseWriter, *http.Request) { ran = true })
+		res, body := plantedGet(t, server, true)
+		f.check(t, res, body)
+		if ran {
+			t.Fatal("the handler ran without a session")
+		}
+	})
+
+	t.Run("should hand a failed save to Fail with the store's error", func(t *testing.T) {
+		f := &failures{}
+		res, body := plantedGet(t, plantedServer(t, errStore, f.fail, nil), false)
+		f.check(t, res, body)
+		if res.Header.Get("X-Example") != "kept" {
+			t.Fatalf("lost the handler's own header: %v", res.Header)
+		}
+	})
+
+	t.Run("should hand a failed End to Fail", func(t *testing.T) {
+		f := &failures{}
+		server := plantedServer(t, errStore, f.fail, func(w http.ResponseWriter, r *http.Request) { From(r).m.End(w, r) })
+		res, body := plantedGet(t, server, false)
+		f.check(t, res, body)
+	})
+
+	t.Run("should answer as v0.6.2 without Fail", func(t *testing.T) {
+		for name, want := range map[bool]string{
+			true:  "HTTP/1.1 500 Internal Server Error\r\nContent-Length: 13\r\nContent-Type: text/plain; charset=utf-8\r\nX-Content-Type-Options: nosniff\r\n\r\nServer Error\n",
+			false: "HTTP/1.1 500 Internal Server Error\r\nContent-Length: 13\r\nContent-Type: text/plain; charset=utf-8\r\nX-Content-Type-Options: nosniff\r\nX-Example: kept\r\n\r\nServer Error\n",
+		} {
+			req, _ := http.NewRequest(http.MethodGet, plantedServer(t, errStore, nil, nil).URL, nil)
+			if name {
+				req.AddCookie(&http.Cookie{Name: testCookieName, Value: newCookie()})
+			}
+			res, err := (&http.Client{Timeout: 10 * time.Second}).Do(req)
+			if err != nil {
+				t.Fatal(err)
+			}
+			res.Header.Del("Date")
+			dump, err := httputil.DumpResponse(res, true)
+			res.Body.Close()
+			if err != nil {
+				t.Fatal(err)
+			}
+			if string(dump) != want {
+				t.Errorf("cookie sent %v: answered %q, want %q", name, dump, want)
+			}
+		}
+	})
+
+	t.Run("should never call Fail on a request that succeeded", func(t *testing.T) {
+		never := func(_ http.ResponseWriter, _ *http.Request, err error) { t.Errorf("Fail was called with %v", err) }
+		for name, handler := range map[string]http.HandlerFunc{
+			"write":       func(w http.ResponseWriter, _ *http.Request) { fmt.Fprint(w, "ok") },
+			"WriteHeader": func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) },
+			"nothing":     func(http.ResponseWriter, *http.Request) {},
+			"End":         func(w http.ResponseWriter, r *http.Request) { From(r).m.End(w, r) },
+		} {
+			for _, cookie := range []bool{false, true} {
+				res, _ := plantedGet(t, plantedServer(t, nil, never, handler), cookie)
+				if res.StatusCode >= 400 || len(res.Header.Values("Set-Cookie")) != 1 {
+					t.Errorf("%s, cookie sent %v: answered %d with Set-Cookie %q", name, cookie, res.StatusCode, res.Header.Values("Set-Cookie"))
+				}
+			}
+		}
+	})
 }

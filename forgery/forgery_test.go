@@ -28,6 +28,7 @@ const (
 
 type app struct {
 	t       *testing.T
+	m       *session.Manager
 	handler http.Handler
 	server  *httptest.Server
 }
@@ -79,7 +80,7 @@ func newApp(t *testing.T) *app {
 	mux.Handle("POST /echo", checked(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		_, _ = io.WriteString(w, r.FormValue("name"))
 	})))
-	a := &app{t: t, handler: mux, server: httptest.NewServer(mux)}
+	a := &app{t: t, m: m, handler: mux, server: httptest.NewServer(mux)}
 	t.Cleanup(a.server.Close)
 
 	return a
@@ -194,7 +195,7 @@ func readFixture(t *testing.T, name string) []row {
 	if err := json.Unmarshal(b, &fixture); err != nil {
 		t.Fatal(err)
 	}
-	if fixture.RecordedWith["laravel/framework"] != "v13.43.0" || len(fixture.Rows) == 0 {
+	if fixture.RecordedWith["laravel/framework"] != "v13.44.1" || len(fixture.Rows) == 0 {
 		t.Fatalf("%s: recorded with %v, %d rows", name, fixture.RecordedWith, len(fixture.Rows))
 	}
 
@@ -672,5 +673,71 @@ func TestRefusalEchoesNothing(t *testing.T) {
 				t.Errorf("the refusal holds %q", s)
 			}
 		}
+	})
+}
+
+func TestCheckWith(t *testing.T) {
+	a := newApp(t)
+	pass := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = io.WriteString(w, passed) })
+	serve := func(t *testing.T, opts forgery.Options, header http.Header) *httptest.ResponseRecorder {
+		t.Helper()
+		req := httptest.NewRequest(http.MethodPost, "/write", nil)
+		req.Header = header
+		res := httptest.NewRecorder()
+		a.m.Around(forgery.CheckWith(a.m, opts, pass)).ServeHTTP(res, req)
+
+		return res
+	}
+	refuse := func(t *testing.T, opts forgery.Options) string {
+		t.Helper()
+		res := serve(t, opts, http.Header{"Cookie": {sessionCookie(a.visit())}})
+		if res.Code != 419 || res.Header().Get("Content-Type") != "application/json" {
+			t.Fatalf("answered %d %q", res.Code, res.Header().Get("Content-Type"))
+		}
+
+		return res.Body.String()
+	}
+
+	t.Run("should answer 419 with the app's message as the handler encodes it", func(t *testing.T) {
+		want := "{\n    \"message\": \"Page expired/reload \\u00e9\"\n}"
+		if got := refuse(t, forgery.Options{Message: "Page expired/reload \u00e9"}); got != want {
+			t.Errorf("got %q, want %q", got, want)
+		}
+	})
+
+	t.Run("should escape the message as json_encode does with the handler's flags", func(t *testing.T) {
+		for message, want := range map[string]string{
+			`a"b\c`:                     `a\"b\\c`,
+			"tab\tnl\nx\x01y\x7f":       `tab\tnl\nx\u0001y` + "\x7f",
+			"emoji \U0001F600 ls\u2028": `emoji \ud83d\ude00 ls\u2028`,
+			"//":                        "//",
+		} {
+			if got := refuse(t, forgery.Options{Message: message}); got != "{\n    \"message\": \""+want+"\"\n}" {
+				t.Errorf("%q: got %q", message, got)
+			}
+		}
+	})
+
+	t.Run("should answer with Laravel's own message when none is set", func(t *testing.T) {
+		if got := refuse(t, forgery.Options{}); got != refusal {
+			t.Errorf("got %q", got)
+		}
+	})
+
+	t.Run("should pass a write with the right token and set its XSRF-TOKEN", func(t *testing.T) {
+		v := a.visit()
+		res := serve(t, forgery.Options{Message: "Page expired."}, http.Header{"Cookie": {sessionCookie(v)}, "X-Csrf-Token": {v.token}})
+		if c := xsrfCookie(res.Result()); res.Code != 200 || res.Body.String() != passed || c == nil || c.Value != v.xsrf {
+			t.Errorf("answered %d %q with XSRF-TOKEN %v", res.Code, res.Body.String(), c)
+		}
+	})
+
+	t.Run("should panic on a message that isn't valid UTF-8", func(t *testing.T) {
+		defer func() {
+			if got := recover(); got != "forgery: Options.Message isn't valid UTF-8" {
+				t.Errorf("CheckWith panicked with %v", got)
+			}
+		}()
+		forgery.CheckWith(a.m, forgery.Options{Message: "bad\xffutf8"}, pass)
 	})
 }

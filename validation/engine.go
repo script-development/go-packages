@@ -219,7 +219,7 @@ func (v *validator) check(a *attribute, r rule, val value) bool {
 
 		return ok
 	case "numeric":
-		return isNumeric(val)
+		return laravelNumeric(val)
 	case "array":
 		return val.k == kArray
 	case "in":
@@ -266,7 +266,7 @@ func (v *validator) check(a *attribute, r rule, val value) bool {
 // array's count, or the code points of a string. ok is false where brick/math refuses the text,
 // or where the exponent passes Laravel's ±1000, which fails the rule.
 func (v *validator) size(a *attribute, val value) (decimal, bool) {
-	if isNumeric(val) && (a.has("numeric") || a.has("integer")) {
+	if laravelNumeric(val) && (a.has("numeric") || a.has("integer")) {
 		var s string
 		if val.k == kString {
 			s = phpTrim(val.s)

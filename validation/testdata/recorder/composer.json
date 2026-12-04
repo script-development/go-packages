@@ -5,7 +5,7 @@
     "license": "MIT",
     "require": {
         "php": "^8.5",
-        "laravel/framework": "13.43.0",
+        "laravel/framework": "13.44.1",
         "nesbot/carbon": "3.15.1",
         "brick/math": "1.0.0",
         "symfony/http-foundation": "8.2.0"
