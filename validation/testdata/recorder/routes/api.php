@@ -21,3 +21,14 @@ Route::prefix('de')->middleware(App\Http\Middleware\German::class)->group(functi
     Route::post('/plain/parcels', fn (Requests\PlainParcelRequest $request) => response()->json(['valid' => $request->validated()]));
     Route::post('/known/parcels', fn (Requests\KnownParcelRequest $request) => response()->json(['valid' => $request->validated()]));
 });
+
+Route::match(['get', 'put', 'patch', 'delete', 'options', 'query'], '/entries', fn (EntryRequest $request) => response()->json(['valid' => $request->validated()]));
+Route::post('/notes', fn (Requests\NoteRequest $request) => response()->json(['valid' => $request->validated()]));
+Route::post('/hex/entries', function (EntryRequest $request) {
+    $valid = $request->validated();
+    array_walk_recursive($valid, function (&$value) {
+        $value = is_string($value) ? bin2hex($value) : $value;
+    });
+
+    return response()->json(['valid' => $valid]);
+});

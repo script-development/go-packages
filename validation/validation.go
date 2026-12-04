@@ -131,6 +131,9 @@ type Policy struct {
 // stays the one that app's Laravel gives; the zero Options is the skeleton's.
 type Options struct {
 	Catalog Catalog
+	// Forms also reads an application/x-www-form-urlencoded or multipart/form-data body, as PHP
+	// parses it into $_POST and $_FILES and Laravel merges the files into the input.
+	Forms bool
 }
 
 // Decoder reads requests into T. MustNew builds one; it is safe for concurrent use.
@@ -138,6 +141,7 @@ type Decoder[T any] struct {
 	schema  *compiled
 	policy  Policy
 	catalog *catalog
+	forms   bool
 }
 
 // MustNew reads T's tags and panics on one it can't hold: an unknown rule, a rule set no selector
@@ -159,7 +163,7 @@ func MustNewWith[T any](p Policy, o Options) *Decoder[T] {
 		panic(err)
 	}
 
-	return &Decoder[T]{schema: s, policy: p, catalog: c}
+	return &Decoder[T]{schema: s, policy: p, catalog: c, forms: o.Forms}
 }
 
 // Refusal is the answer to a request that doesn't pass.
@@ -228,14 +232,22 @@ func (d *Decoder[T]) validate(r *http.Request) (*array, *Refusal) {
 		}
 	}
 	data := newArray()
+	var files *array
 	if ct := r.Header.Get("Content-Type"); strings.Contains(ct, "/json") || strings.Contains(ct, "+json") {
 		data = input(body)
+	} else if d.forms {
+		if post, uploads, ok := formInput(r, body); ok {
+			data, files = post, uploads
+		}
 	}
 	if middleware(data) {
 		return nil, keysTooLarge
 	}
 	for _, name := range d.schema.params {
 		data.set(phpKey(name), value{k: kString, s: r.PathValue(name)})
+	}
+	if files != nil {
+		mergeFiles(data, files)
 	}
 	rules := d.schema.rulesFor(data)
 	if d.policy.PlainText {
@@ -264,7 +276,9 @@ func unprocessable(errors *array, c *catalog) *Refusal {
 	w.String(summary(errors, c))
 	w.Raw(`,"errors":`)
 	start := len(w.Text())
-	_ = encode(&w, value{k: kArray, a: errors})
+	if encode(&w, value{k: kArray, a: errors}) != nil {
+		return serverError
+	}
 	end := len(w.Text())
 	w.Raw("}")
 	body := []byte(w.Text())
@@ -272,8 +286,11 @@ func unprocessable(errors *array, c *catalog) *Refusal {
 	return &Refusal{Status: http.StatusUnprocessableEntity, Body: body, errors: body[start:end]}
 }
 
-// encode writes v as json_encode does with no flags. It fails only on a float json_encode can't
-// write.
+// errNotUTF8 is json_encode's failure on a string that isn't UTF-8.
+var errNotUTF8 = errors.New("validation: a string that isn't UTF-8")
+
+// encode writes v as json_encode does with no flags. It fails on a float json_encode can't write,
+// and on a string or key that isn't UTF-8.
 func encode(w *phpjson.Writer, v value) error {
 	switch v.k {
 	case kNull:
@@ -285,6 +302,9 @@ func encode(w *phpjson.Writer, v value) error {
 	case kFloat:
 		return w.Float(v.f)
 	case kString:
+		if !utf8.ValidString(v.s) {
+			return errNotUTF8
+		}
 		w.String(v.s)
 	case kArray:
 		list := v.a.isList()
@@ -298,6 +318,9 @@ func encode(w *phpjson.Writer, v value) error {
 				w.Raw(",")
 			}
 			if !list {
+				if !utf8.ValidString(k.text()) {
+					return errNotUTF8
+				}
 				w.String(k.text())
 				w.Raw(":")
 			}

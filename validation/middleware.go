@@ -1,6 +1,8 @@
 package validation
 
 import (
+	"unicode/utf8"
+
 	"github.com/script-development/go-packages/internal/phpstr"
 )
 
@@ -34,7 +36,13 @@ func clean(a *array, prefix string, bytes *int) bool {
 				return true
 			}
 		case kString:
-			if v.s = phpstr.Trim(v.s); v.s == "" {
+			// Str::trim falls back to PHP's trim() where its /u pattern can't read the bytes.
+			if utf8.ValidString(v.s) {
+				v.s = phpstr.Trim(v.s)
+			} else {
+				v.s = phpTrim(v.s)
+			}
+			if v.s == "" {
 				*v = value{}
 			}
 		}
