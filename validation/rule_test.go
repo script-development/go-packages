@@ -30,7 +30,20 @@ type Ruled struct {
 	CurrentPassword Field[string]      `json:"current_password" rules:"sometimes|string|regex:/^x$/"`
 	Pair            Field[string]      `json:"pair" rules:"sometimes|string|regex:/^a,b$/"`
 	Tag             Field[string]      `json:"tag" rules:"bail|sometimes|string|regex:/^[a-z]+$/|max:3"`
+	Count           Field[int64]       `json:"count" rules:"sometimes|integer|utf8"`
+	Amount          Field[Number]      `json:"amount" rules:"sometimes|numeric|utf8"`
+	Bag             Field[RuledFile]   `json:"bag" rules:"sometimes|array|utf8"`
+	Sizes           Field[[]RuledSize] `json:"sizes" rules:"sometimes|array"`
+	Files           Field[[]RuledFile] `json:"files" rules:"sometimes|array"`
 	Items           Field[[]RuledItem] `json:"items" rules:"sometimes|array"`
+}
+
+type RuledFile struct {
+	Blob Field[string] `json:"blob" rules:"sometimes|string|utf8"`
+}
+
+type RuledSize struct {
+	N Field[int64] `json:"n" rules:"sometimes|integer|utf8"`
 }
 
 type RuledItem struct {

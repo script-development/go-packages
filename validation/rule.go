@@ -119,10 +119,12 @@ func parseRule(app *Rule, part, args string, hasArgs bool) (rule, error) {
 // line is validateUsingCustomRule's message before makeReplacements: the FormRequest's message,
 // read under the attribute and then "<attribute>.<Name>", which Laravel skips for a file, as it
 // is; else the rule's line, else "validation.<Key>", with the parameters filled as translate()
-// fills them.
+// fills them. Laravel types the attribute by its dotted name, which an item key holding "." or
+// "*" doesn't lead back to.
 func (r *Rule) line(v *validator, a *attribute, params []string) string {
 	keys := []string{a.name}
-	if val, _ := v.value(a); val.k != kFile || a.has("numeric") || a.has("integer") || a.has("array") {
+	typed := a.name == a.enc && (a.has("numeric") || a.has("integer") || a.has("array"))
+	if val, _ := lookup(v.root(), keysOf(strings.Split(a.name, "."))); typed || val.k != kFile {
 		keys = append(keys, a.name+"."+r.Name)
 	}
 	if t, ok := v.catalog.messageAt(keys...); ok {

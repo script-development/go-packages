@@ -4,5 +4,11 @@
     ["blurb", "Blurb, whatever failed."],
     ["max_bytes", "Never read for this rule."],
     ["blob.utf8", "The :attribute isn't UTF-8."],
-    ["phone.regex", ":Attribute holds digits only, not :input."]
+    ["phone.regex", ":Attribute holds digits only, not :input."],
+    ["files.a.b.blob.utf8", "The file under a.b isn't UTF-8."],
+    ["files.c.blob.utf8", "The file under c isn't UTF-8."],
+    ["count.utf8", "Count by its rule."],
+    ["amount.utf8", "Amount by its rule."],
+    ["bag.utf8", "Bag by its rule."],
+    ["sizes.a.b.n.utf8", "Never read for a file."]
 ]

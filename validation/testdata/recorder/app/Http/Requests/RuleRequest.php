@@ -26,6 +26,13 @@ class RuleRequest extends FormRequest
             'current_password' => ['sometimes', 'string', 'regex:/^x$/'],
             'pair' => ['sometimes', 'string', 'regex:/^a,b$/'],
             'tag' => ['bail', 'sometimes', 'string', 'regex:/^[a-z]+$/', 'max:3'],
+            'files' => ['sometimes', 'array'],
+            'files.*.blob' => ['sometimes', 'string', new Utf8],
+            'count' => ['sometimes', 'integer', new Utf8],
+            'amount' => ['sometimes', 'numeric', new Utf8],
+            'bag' => ['sometimes', 'array', new Utf8],
+            'sizes' => ['sometimes', 'array'],
+            'sizes.*.n' => ['sometimes', 'integer', new Utf8],
             'items' => ['sometimes', 'array'],
             'items.*.label' => ['required', 'string', new MaxBytes(3)],
         ];

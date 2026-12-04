@@ -161,6 +161,22 @@
             "response": "{\"message\":\"The blob isn't UTF-8.\",\"errors\":{\"blob\":[\"The blob isn't UTF-8.\"]}}"
         },
         {
+            "name": "a file under an item key holding a dot",
+            "path": "/api/rules",
+            "content_type": "multipart/form-data; boundary=rule",
+            "body": "--rule\r\nContent-Disposition: form-data; name=\"note\"\r\n\r\na\r\n--rule\r\nContent-Disposition: form-data; name=\"files[a.b][blob]\"; filename=\"a.txt\"\r\nContent-Type: text/plain\r\n\r\nhello\r\n--rule\r\nContent-Disposition: form-data; name=\"files[c][blob]\"; filename=\"c.txt\"\r\nContent-Type: text/plain\r\n\r\nhello\r\n--rule--\r\n",
+            "status": 422,
+            "response": "{\"message\":\"The files.a.b.blob field must be a string. (and 3 more errors)\",\"errors\":{\"files.a.b.blob\":[\"The files.a.b.blob field must be a string.\",\"The file under a.b isn't UTF-8.\"],\"files.c.blob\":[\"The files.c.blob field must be a string.\",\"validation.utf8\"]}}"
+        },
+        {
+            "name": "a file under a numeric or array rule",
+            "path": "/api/rules",
+            "content_type": "multipart/form-data; boundary=rule",
+            "body": "--rule\r\nContent-Disposition: form-data; name=\"note\"\r\n\r\na\r\n--rule\r\nContent-Disposition: form-data; name=\"count\"; filename=\"f.txt\"\r\nContent-Type: text/plain\r\n\r\nhello\r\n--rule\r\nContent-Disposition: form-data; name=\"amount\"; filename=\"f.txt\"\r\nContent-Type: text/plain\r\n\r\nhello\r\n--rule\r\nContent-Disposition: form-data; name=\"bag\"; filename=\"f.txt\"\r\nContent-Type: text/plain\r\n\r\nhello\r\n--rule\r\nContent-Disposition: form-data; name=\"sizes[a.b][n]\"; filename=\"f.txt\"\r\nContent-Type: text/plain\r\n\r\nhello\r\n--rule\r\nContent-Disposition: form-data; name=\"sizes[a][b][n]\"; filename=\"f.txt\"\r\nContent-Type: text/plain\r\n\r\nhello\r\n--rule--\r\n",
+            "status": 422,
+            "response": "{\"message\":\"The count field must be an integer. (and 7 more errors)\",\"errors\":{\"count\":[\"The count field must be an integer.\",\"Count by its rule.\"],\"amount\":[\"The amount field must be a number.\",\"Amount by its rule.\"],\"bag\":[\"The bag field must be an array.\",\"Bag by its rule.\"],\"sizes.a.b.n\":[\"The sizes.a.b.n field must be an integer.\",\"validation.utf8\"]}}"
+        },
+        {
             "name": "regex, not UTF-8",
             "path": "/api/rules",
             "content_type": "application/x-www-form-urlencoded",
