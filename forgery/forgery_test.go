@@ -36,6 +36,12 @@ type app struct {
 
 func newApp(t *testing.T) *app {
 	t.Helper()
+
+	return newAppWith(t, false)
+}
+
+func newAppWith(t *testing.T, sameSiteLowerCase bool) *app {
+	t.Helper()
 	now := time.Date(2026, 11, 29, 2, 0, 0, 0, time.UTC)
 	m, err := session.New(session.Options{
 		DB:         newFakeDB(t),
@@ -46,6 +52,8 @@ func newApp(t *testing.T) *app {
 		ClientIP:   func(*http.Request) string { return "" },
 		Secure:     func(*http.Request) bool { return false },
 		Now:        func() time.Time { return now },
+
+		SameSiteLowerCase: sameSiteLowerCase,
 	})
 	if err != nil {
 		t.Fatal(err)

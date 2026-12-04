@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 )
@@ -59,6 +60,47 @@ func TestXSRFToken(t *testing.T) {
 	t.Run("should be nil when no Around wraps the request", func(t *testing.T) {
 		if got := m.XSRFToken(httptest.NewRequest(http.MethodGet, "/", nil)); got != nil {
 			t.Errorf("cookie %v", got)
+		}
+	})
+}
+
+func TestSetXSRFToken(t *testing.T) {
+	request := func(m *Manager) *http.Request {
+		s := &Session{m: m, data: payload{CSRF: newCSRF()}}
+		r := httptest.NewRequest(http.MethodGet, "https://app.example.test/", nil)
+
+		return r.WithContext(context.WithValue(r.Context(), contextKey{}, s))
+	}
+
+	t.Run("should set XSRFToken's cookie as http.SetCookie does", func(t *testing.T) {
+		m := cookieTestManager(t)
+		r := request(m)
+		w := httptest.NewRecorder()
+		m.SetXSRFToken(w, r)
+		if got, want := w.Header().Values("Set-Cookie"), m.XSRFToken(r).String(); len(got) != 1 || got[0] != want {
+			t.Errorf("Set-Cookie %q, want %q", got, want)
+		}
+	})
+
+	t.Run("should write the SameSite attribute as Laravel does with SameSiteLowerCase", func(t *testing.T) {
+		m := cookieTestManager(t)
+		m.lowerCase = true
+		r := request(m)
+		w := httptest.NewRecorder()
+		m.SetXSRFToken(w, r)
+		want := strings.TrimSuffix(m.XSRFToken(r).String(), "; SameSite=Lax") + "; samesite=lax"
+		if got := w.Header().Values("Set-Cookie"); len(got) != 1 || got[0] != want {
+			t.Errorf("Set-Cookie %q, want %q", got, want)
+		}
+	})
+
+	t.Run("should set nothing when no Around wraps the request", func(t *testing.T) {
+		m := cookieTestManager(t)
+		m.lowerCase = true
+		w := httptest.NewRecorder()
+		m.SetXSRFToken(w, httptest.NewRequest(http.MethodGet, "/", nil))
+		if got := w.Header().Values("Set-Cookie"); len(got) != 0 {
+			t.Errorf("Set-Cookie %q", got)
 		}
 	})
 }
