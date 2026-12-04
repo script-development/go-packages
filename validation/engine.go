@@ -234,6 +234,13 @@ func (v *validator) check(a *attribute, r rule, val value) bool {
 		return laravelNumeric(val)
 	case "array":
 		return val.k == kArray
+	case "boolean":
+		if len(r.params) == 1 {
+			return val.k == kBool
+		}
+		_, ok := boolOf(val)
+
+		return ok
 	case "in":
 		if val.k == kArray || val.k == kFile {
 			return false
@@ -356,6 +363,7 @@ var lines = map[string]string{
 	"integer":   "The :attribute field must be an integer.",
 	"numeric":   "The :attribute field must be a number.",
 	"array":     "The :attribute field must be an array.",
+	"boolean":   "The :attribute field must be true or false.",
 	"in":        "The selected :attribute is invalid.",
 	"date":      "The :attribute field must be a valid date.",
 	"missing":   "The :attribute field must be missing.",

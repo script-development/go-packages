@@ -113,10 +113,16 @@ func TestCookieValue(t *testing.T) {
 	})
 
 	t.Run("should take no cookie that isn't one of its own", func(t *testing.T) {
-		for _, v := range []string{"", "eyJpdiI6IkVtYmVyZmFsbCJ9", strings.Repeat("A", 42), strings.Repeat("A", 44), strings.Repeat("!", 43)} {
+		for _, v := range []string{"", "eyJpdiI6IkVtYmVyZmFsbCJ9", "ExampleLaravelSessionId00000000000000000", strings.Repeat("A", 42), strings.Repeat("A", 44), strings.Repeat("!", 43)} {
 			if validCookie(v) {
 				t.Errorf("%q was taken", v)
 			}
+		}
+	})
+
+	t.Run("should name a row in lowercase hex only", func(t *testing.T) {
+		if id := rowID(newCookie()); id != strings.ToLower(id) {
+			t.Fatalf("id %q", id)
 		}
 	})
 }

@@ -348,6 +348,21 @@ func filterInt(v value) (int64, bool) {
 	return n, err == nil
 }
 
+// boolOf is what the boolean rule takes, strict in_array against [true, false, 0, 1, '0', '1'],
+// and PHP's (bool) of it.
+func boolOf(v value) (bool, bool) {
+	switch {
+	case v.k == kBool:
+		return v.b, true
+	case v.k == kInt && (v.i == 0 || v.i == 1):
+		return v.i == 1, true
+	case v.k == kString && (v.s == "0" || v.s == "1"):
+		return v.s == "1", true
+	}
+
+	return false, false
+}
+
 // phpTrim is PHP's trim() with its default characters.
 func phpTrim(s string) string { return strings.Trim(s, " \t\n\r\x00\v") }
 
