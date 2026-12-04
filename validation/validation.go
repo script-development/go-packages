@@ -27,6 +27,7 @@
 // The rules are required, sometimes, nullable, string, integer, numeric, array, in, min, max, date,
 // after and confirmed. They judge the input as Laravel does: after json_decode and the skeleton's
 // TrimStrings and ConvertEmptyStringsToNull middleware, on PHP's values, with PHP's comparisons.
+// MustNewWith also takes Options, such as a Catalog of an app's own lines in its locale.
 package validation
 
 import (
@@ -126,16 +127,26 @@ type Policy struct {
 	KnownFields bool
 }
 
+// Options holds what an app sets up in its own Laravel beyond the skeleton, so that each answer
+// stays the one that app's Laravel gives; the zero Options is the skeleton's.
+type Options struct {
+	Catalog Catalog
+}
+
 // Decoder reads requests into T. MustNew builds one; it is safe for concurrent use.
 type Decoder[T any] struct {
-	schema *compiled
-	policy Policy
+	schema  *compiled
+	policy  Policy
+	catalog *catalog
 }
 
 // MustNew reads T's tags and panics on one it can't hold: an unknown rule, a rule set no selector
 // value names, or a Go type the rules don't fix. Call it at init, so a bad tag stops the program
 // before it serves.
-func MustNew[T any](p Policy) *Decoder[T] {
+func MustNew[T any](p Policy) *Decoder[T] { return MustNewWith[T](p, Options{}) }
+
+// MustNewWith is MustNew with Options, and panics also on a Catalog it can't hold.
+func MustNewWith[T any](p Policy, o Options) *Decoder[T] {
 	if p.AllowDateOnly && !p.ISODates {
 		panic(errors.New("validation: AllowDateOnly needs ISODates"))
 	}
@@ -143,8 +154,12 @@ func MustNew[T any](p Policy) *Decoder[T] {
 	if err != nil {
 		panic(err)
 	}
+	c, err := compileCatalog(o.Catalog)
+	if err != nil {
+		panic(err)
+	}
 
-	return &Decoder[T]{schema: s, policy: p}
+	return &Decoder[T]{schema: s, policy: p, catalog: c}
 }
 
 // Refusal is the answer to a request that doesn't pass.
@@ -229,7 +244,7 @@ func (d *Decoder[T]) validate(r *http.Request) (*array, *Refusal) {
 	if d.policy.KnownFields {
 		rules = append(append([]declared(nil), rules...), d.schema.unknown(data)...)
 	}
-	v := newValidator(data, rules)
+	v := newValidator(data, rules, d.catalog)
 	v.isoDates = d.policy.ISODates
 	v.dateOnly = d.policy.AllowDateOnly
 	if !v.passes() {
@@ -237,16 +252,16 @@ func (d *Decoder[T]) validate(r *http.Request) (*array, *Refusal) {
 			return nil, serverError
 		}
 
-		return nil, unprocessable(v.errors)
+		return nil, unprocessable(v.errors, d.catalog)
 	}
 
 	return v.validated(), nil
 }
 
-func unprocessable(errors *array) *Refusal {
+func unprocessable(errors *array, c *catalog) *Refusal {
 	var w phpjson.Writer
 	w.Raw(`{"message":`)
-	w.String(summary(errors))
+	w.String(summary(errors, c))
 	w.Raw(`,"errors":`)
 	start := len(w.Text())
 	_ = encode(&w, value{k: kArray, a: errors})

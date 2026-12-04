@@ -127,6 +127,11 @@ func loadRecorded(t *testing.T, name, postMax string) fixture {
 // under /api/plain and /api/known are the recorder's with PlainText and KnownFields; here every
 // route takes p.
 func answer(t *testing.T, r fixtureRow, p Policy) (int, string) {
+	return answerWith(t, r, p, nil)
+}
+
+// answerWith is answer with every Decoder built by MustNewWith and o, or by MustNew when o is nil.
+func answerWith(t *testing.T, r fixtureRow, p Policy, o *Options) (int, string) {
 	t.Helper()
 	mux := http.NewServeMux()
 	route := func(pattern string, validate func(*http.Request) (*array, *Refusal)) {
@@ -150,10 +155,18 @@ func answer(t *testing.T, r fixtureRow, p Policy) (int, string) {
 		})
 	}
 	for _, prefix := range []string{"/api", "/api/plain", "/api/known"} {
-		route("POST "+prefix+"/entries", MustNew[Entry](p).validate)
-		route("POST "+prefix+"/crates/{crate}", MustNew[Crate](p).validate)
-		route("POST "+prefix+"/rounds", MustNew[Round](p).validate)
-		route("POST "+prefix+"/accounts", MustNew[Account](p).validate)
+		if o == nil {
+			route("POST "+prefix+"/entries", MustNew[Entry](p).validate)
+			route("POST "+prefix+"/crates/{crate}", MustNew[Crate](p).validate)
+			route("POST "+prefix+"/rounds", MustNew[Round](p).validate)
+			route("POST "+prefix+"/accounts", MustNew[Account](p).validate)
+
+			continue
+		}
+		route("POST "+prefix+"/entries", MustNewWith[Entry](p, *o).validate)
+		route("POST "+prefix+"/crates/{crate}", MustNewWith[Crate](p, *o).validate)
+		route("POST "+prefix+"/rounds", MustNewWith[Round](p, *o).validate)
+		route("POST "+prefix+"/accounts", MustNewWith[Account](p, *o).validate)
 	}
 
 	req := httptest.NewRequest(http.MethodPost, r.Path, bytes.NewReader(r.body(t)))
@@ -170,16 +183,31 @@ func answer(t *testing.T, r fixtureRow, p Policy) (int, string) {
 	return rec.Code, rec.Body.String()
 }
 
+// builds are the ways to build a Decoder that answer as Laravel's English lines do: MustNew, and
+// MustNewWith with no Catalog and with one that holds those lines itself.
+var builds = []struct {
+	name    string
+	options *Options
+}{
+	{"MustNew", nil},
+	{"MustNewWith", &Options{}},
+	{"English catalog", &Options{Catalog: Catalog{
+		Lines: lines, MoreError: "(and :count more error)", MoreErrors: "(and :count more errors)",
+	}}},
+}
+
 // TestFixtures holds every recorded row: the same status and the same bytes as Laravel's.
 func TestFixtures(t *testing.T) {
-	for _, name := range []string{"entries.json", "crates.json", "rounds.json", "confirmed.json"} {
-		for _, r := range loadFixture(t, name).Rows {
-			t.Run(strings.TrimSuffix(name, ".json")+"/"+r.Name, func(t *testing.T) {
-				status, body := answer(t, r, Policy{})
-				if status != r.Status || body != r.Response {
-					t.Errorf("got %d %s\nLaravel %d %s", status, clip(body), r.Status, clip(r.Response))
-				}
-			})
+	for _, b := range builds {
+		for _, name := range []string{"entries.json", "crates.json", "rounds.json", "confirmed.json"} {
+			for _, r := range loadFixture(t, name).Rows {
+				t.Run(b.name+"/"+strings.TrimSuffix(name, ".json")+"/"+r.Name, func(t *testing.T) {
+					status, body := answerWith(t, r, Policy{}, b.options)
+					if status != r.Status || body != r.Response {
+						t.Errorf("got %d %s\nLaravel %d %s", status, clip(body), r.Status, clip(r.Response))
+					}
+				})
+			}
 		}
 	}
 }
@@ -192,16 +220,18 @@ func TestDivergent(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, name := range []string{"dates-divergent.json", "confirmed-divergent.json"} {
-		for _, r := range loadFixture(t, name).Rows {
-			t.Run(r.Name, func(t *testing.T) {
-				if status, body := answer(t, r, Policy{}); status == r.Status && body == r.Response {
-					t.Errorf("answers as Laravel does, so it isn't a divergence: %d %s", status, clip(body))
-				}
-				if !strings.Contains(string(readme), "`"+r.Name+"`") {
-					t.Errorf("the README doesn't name %q", r.Name)
-				}
-			})
+	for _, b := range builds {
+		for _, name := range []string{"dates-divergent.json", "confirmed-divergent.json"} {
+			for _, r := range loadFixture(t, name).Rows {
+				t.Run(b.name+"/"+r.Name, func(t *testing.T) {
+					if status, body := answerWith(t, r, Policy{}, b.options); status == r.Status && body == r.Response {
+						t.Errorf("answers as Laravel does, so it isn't a divergence: %d %s", status, clip(body))
+					}
+					if !strings.Contains(string(readme), "`"+r.Name+"`") {
+						t.Errorf("the README doesn't name %q", r.Name)
+					}
+				})
+			}
 		}
 	}
 }
@@ -226,13 +256,15 @@ func TestPolicyFixtures(t *testing.T) {
 		{"known.json", "0", Policy{KnownFields: true}},
 		{"max-bytes.json", "1K", Policy{MaxBytes: 1024}},
 	} {
-		for _, r := range loadRecorded(t, c.file, c.postMax).Rows {
-			t.Run(strings.TrimSuffix(c.file, ".json")+"/"+r.Name, func(t *testing.T) {
-				status, body := answer(t, r, c.policy)
-				if status != r.Status || body != r.Response {
-					t.Errorf("got %d %s\nLaravel %d %s", status, clip(body), r.Status, clip(r.Response))
-				}
-			})
+		for _, b := range builds {
+			for _, r := range loadRecorded(t, c.file, c.postMax).Rows {
+				t.Run(b.name+"/"+strings.TrimSuffix(c.file, ".json")+"/"+r.Name, func(t *testing.T) {
+					status, body := answerWith(t, r, c.policy, b.options)
+					if status != r.Status || body != r.Response {
+						t.Errorf("got %d %s\nLaravel %d %s", status, clip(body), r.Status, clip(r.Response))
+					}
+				})
+			}
 		}
 	}
 }
