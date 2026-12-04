@@ -218,7 +218,7 @@ func (w *withCookie) add() {
 		return
 	}
 	w.added = true
-	http.SetCookie(w.ResponseWriter, w.m.XSRFToken(w.r))
+	w.m.SetXSRFToken(w.ResponseWriter, w.r)
 }
 
 func (w *withCookie) WriteHeader(status int) {

@@ -81,6 +81,8 @@ linters:
 
 On MySQL, an UPDATE's `RowsAffected` counts the rows it changed, not the rows it matched, unless the DSN sets `clientFoundRows=true`. `session` never reads it when it saves a session it loaded, so a save that changes nothing is never taken for a session that is gone.
 
+`Options.SameSiteLowerCase` writes the SameSite attribute as Laravel does, `samesite=lax` where Go writes `SameSite=Lax`, on the session cookie and on the `XSRF-TOKEN` cookie `m.SetXSRFToken(w, r)` sets, through which `forgery` sets it. The rest of each header stays Go's: Laravel also writes the other attribute names in lower case, in another order, and keeps the domain's leading dot. Unset, nothing changes.
+
 An app that switches from Laravel empties `sessions` at the switch. `session` never loads a row Laravel wrote, as Laravel's cookie isn't one of its own, but `Live` counts such rows until `Prune` ages them out. Emptying the table also signs everyone out once.
 
 ## compress and phpjson
@@ -198,7 +200,7 @@ Placement is the app's: a route left out is never checked.
 | `POST /logout` | `m.Around(logout)` | no: exempt |
 | `POST /api/orders` | the bearer guard around `apiOrders` | no: a bearer route, outside `Check` and `Around` |
 
-`testdata/matrix.json` holds Laravel's answer to each token state (none, right or wrong, in `_token`, `X-CSRF-TOKEN` or `X-XSRF-TOKEN`) by each `Sec-Fetch-Site` value and its absence by `Origin` same, other or absent, and `testdata/edges.json` its answers to methods, precedence, carriers, trimming and bearer requests. Both were recorded once through the HTTP kernel of Laravel 13.44.1 on PHP 8.5.12 with symfony/http-foundation 8.2.0, by `forgery/testdata/recorder`, and are matched on the status, the body and its type, and the cookie's attributes. To record again, install the recorder's `composer.json` in a copy of its directory and run `php record.php matrix.json edges.json` there. `Origin` changes no answer, and isn't read here either.
+`testdata/matrix.json` holds Laravel's answer to each token state (none, right or wrong, in `_token`, `X-CSRF-TOKEN` or `X-XSRF-TOKEN`) by each `Sec-Fetch-Site` value and its absence by `Origin` same, other or absent, `testdata/edges.json` its answers to methods, precedence, carriers, trimming and bearer requests, and `testdata/samesite.json` its `Set-Cookie` headers for a first visit, value and expiry masked. All three were recorded once through the HTTP kernel of Laravel 13.44.1 on PHP 8.5.12 with symfony/http-foundation 8.2.0, by `forgery/testdata/recorder`, and are matched on the status, the body and its type, and the cookie's attributes, or its SameSite attribute byte for byte. To record again, install the recorder's `composer.json` in a copy of its directory and run `php record.php matrix.json edges.json samesite.json` there. `Origin` changes no answer, and isn't read here either.
 
 Where it answers differently from Laravel:
 

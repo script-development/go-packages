@@ -1,0 +1,16 @@
+{
+    "rows": [
+        {
+            "name": "first visit",
+            "set_cookie": {
+                "session": "laravel_session={value}; expires={expires}; Max-Age=7200; path=/; httponly; samesite=lax",
+                "xsrf": "XSRF-TOKEN={value}; expires={expires}; Max-Age=7200; path=/; samesite=lax"
+            }
+        }
+    ],
+    "recorded_with": {
+        "laravel/framework": "v13.44.1",
+        "symfony/http-foundation": "v8.2.0",
+        "php": "8.5.12"
+    }
+}

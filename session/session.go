@@ -36,6 +36,9 @@ type Options struct {
 	Fail func(w http.ResponseWriter, r *http.Request, err error)
 	// Dialect is the database's. Unset, it is Postgres.
 	Dialect sqldialect.Dialect
+	// SameSiteLowerCase writes the SameSite attribute of the session cookie, and of the XSRF-TOKEN
+	// cookie SetXSRFToken writes, as Laravel does: samesite=lax. Unset, it is SameSite=Lax.
+	SameSiteLowerCase bool
 }
 
 // Manager is safe for concurrent use: nothing in it changes after New.
@@ -50,6 +53,7 @@ type Manager struct {
 	now        func() time.Time
 	fail       func(w http.ResponseWriter, r *http.Request, err error)
 	sql        statements
+	lowerCase  bool
 }
 
 func New(opts Options) (*Manager, error) {
@@ -75,7 +79,7 @@ func New(opts Options) (*Manager, error) {
 		return nil, fmt.Errorf("session: the dialect %q is unknown", opts.Dialect)
 	}
 
-	return &Manager{db: opts.DB, sealer: s, cookieName: opts.CookieName, domain: opts.Domain, lifetime: opts.Lifetime, clientIP: opts.ClientIP, secure: opts.Secure, now: now, fail: opts.Fail, sql: statementsIn(dialect)}, nil
+	return &Manager{db: opts.DB, sealer: s, cookieName: opts.CookieName, domain: opts.Domain, lifetime: opts.Lifetime, clientIP: opts.ClientIP, secure: opts.Secure, now: now, fail: opts.Fail, sql: statementsIn(dialect), lowerCase: opts.SameSiteLowerCase}, nil
 }
 
 // cut is the oldest last_activity a live session may have. The read and the prune share it, so a
@@ -261,7 +265,7 @@ func (w *saving) commit(status int) {
 
 		return
 	}
-	http.SetCookie(w.ResponseWriter, w.s.m.cookieFor(w.r, w.s.cookie))
+	w.s.m.setCookie(w.ResponseWriter, w.s.m.cookieFor(w.r, w.s.cookie))
 	w.ResponseWriter.WriteHeader(status)
 }
 
@@ -303,6 +307,24 @@ func (m *Manager) XSRFToken(r *http.Request) *http.Cookie {
 	c.Name, c.HttpOnly = "XSRF-TOKEN", false
 
 	return c
+}
+
+// SetXSRFToken sets the XSRFToken cookie on w, and nothing when no Around wraps the request.
+func (m *Manager) SetXSRFToken(w http.ResponseWriter, r *http.Request) {
+	m.setCookie(w, m.XSRFToken(r))
+}
+
+// setCookie is http.SetCookie. Go writes no ';' inside a cookie's name, value, path or domain, so
+// "; SameSite=Lax" can only be the attribute.
+func (m *Manager) setCookie(w http.ResponseWriter, c *http.Cookie) {
+	v := c.String()
+	if v == "" {
+		return
+	}
+	if m.lowerCase {
+		v = strings.Replace(v, "; SameSite=Lax", "; samesite=lax", 1)
+	}
+	w.Header().Add("Set-Cookie", v)
 }
 
 func (m *Manager) cookieFor(r *http.Request, value string) *http.Cookie {
