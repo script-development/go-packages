@@ -1,0 +1,139 @@
+{
+    "rows": [
+        {
+            "name": "valid",
+            "path": "/api/de/parcels",
+            "body": "{\"title\":\"abc\",\"size\":\"small\",\"count\":2,\"weight\":1.5,\"tags\":[{\"label\":\"a\",\"count\":1,\"code\":\"c\"}],\"sent_at\":\"2026-01-01\",\"due_at\":\"2026-01-02\"}"
+        },
+        {
+            "name": "custom line for the attribute",
+            "path": "/api/de/parcels",
+            "body": "{\"size\":\"small\"}"
+        },
+        {
+            "name": "attribute twice in a line",
+            "path": "/api/de/parcels",
+            "body": "{\"title\":5,\"size\":\"small\"}"
+        },
+        {
+            "name": "min string",
+            "path": "/api/de/parcels",
+            "body": "{\"title\":\"ab\",\"size\":\"small\"}"
+        },
+        {
+            "name": "max string",
+            "path": "/api/de/parcels",
+            "body": "{\"title\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"size\":\"small\"}"
+        },
+        {
+            "name": "in with values and input",
+            "path": "/api/de/parcels",
+            "body": "{\"title\":\"abc\",\"size\":\"medium\"}"
+        },
+        {
+            "name": "integer without a name",
+            "path": "/api/de/parcels",
+            "body": "{\"title\":\"abc\",\"size\":\"small\",\"count\":\"x\"}"
+        },
+        {
+            "name": "min numeric",
+            "path": "/api/de/parcels",
+            "body": "{\"title\":\"abc\",\"size\":\"small\",\"count\":0}"
+        },
+        {
+            "name": "max numeric",
+            "path": "/api/de/parcels",
+            "body": "{\"title\":\"abc\",\"size\":\"small\",\"count\":10}"
+        },
+        {
+            "name": "numeric",
+            "path": "/api/de/parcels",
+            "body": "{\"title\":\"abc\",\"size\":\"small\",\"weight\":\"heavy\"}"
+        },
+        {
+            "name": "array",
+            "path": "/api/de/parcels",
+            "body": "{\"title\":\"abc\",\"size\":\"small\",\"tags\":\"x\"}"
+        },
+        {
+            "name": "min array",
+            "path": "/api/de/parcels",
+            "body": "{\"title\":\"abc\",\"size\":\"small\",\"tags\":[]}"
+        },
+        {
+            "name": "max array",
+            "path": "/api/de/parcels",
+            "body": "{\"title\":\"abc\",\"size\":\"small\",\"tags\":[{\"label\":\"a\"},{\"label\":\"b\"},{\"label\":\"c\"}]}"
+        },
+        {
+            "name": "custom pattern with position",
+            "path": "/api/de/parcels",
+            "body": "{\"title\":\"abc\",\"size\":\"small\",\"tags\":[{\"label\":\"a\"},{}]}"
+        },
+        {
+            "name": "custom pattern across dots",
+            "path": "/api/de/parcels",
+            "body": "{\"title\":\"abc\",\"size\":\"small\",\"tags\":[{\"label\":\"abcdefghi\"}]}"
+        },
+        {
+            "name": "typed custom line",
+            "path": "/api/de/parcels",
+            "body": "{\"title\":\"abc\",\"size\":\"small\",\"tags\":[{\"label\":\"a\",\"count\":6}]}"
+        },
+        {
+            "name": "typed custom line on a dotted item key",
+            "path": "/api/de/parcels",
+            "body": "{\"title\":\"abc\",\"size\":\"small\",\"tags\":{\"a.b\":{\"label\":\"a\",\"count\":6}}}"
+        },
+        {
+            "name": "dotted item key",
+            "path": "/api/de/parcels",
+            "body": "{\"title\":\"abc\",\"size\":\"small\",\"tags\":{\"a.b\":{\"code\":5}}}"
+        },
+        {
+            "name": "first name pattern in order",
+            "path": "/api/de/parcels",
+            "body": "{\"title\":\"abc\",\"size\":\"small\",\"tags\":[{\"label\":\"a\"},{\"label\":\"b\",\"count\":\"x\"}]}"
+        },
+        {
+            "name": "exact name before patterns",
+            "path": "/api/de/parcels",
+            "body": "{\"title\":\"abc\",\"size\":\"small\",\"tags\":[{\"label\":\"a\",\"count\":\"x\"}]}"
+        },
+        {
+            "name": "expanded attribute without a name",
+            "path": "/api/de/parcels",
+            "body": "{\"title\":\"abc\",\"size\":\"small\",\"tags\":[{\"label\":\"a\",\"code\":5}]}"
+        },
+        {
+            "name": "line missing from the catalog",
+            "path": "/api/de/parcels",
+            "body": "{\"title\":\"abc\",\"size\":\"small\",\"sent_at\":\"nope\"}"
+        },
+        {
+            "name": "after with a named field",
+            "path": "/api/de/parcels",
+            "body": "{\"title\":\"abc\",\"size\":\"small\",\"sent_at\":\"2026-01-02\",\"due_at\":\"2026-01-01\"}"
+        },
+        {
+            "name": "one more error",
+            "path": "/api/de/parcels",
+            "body": "{}"
+        },
+        {
+            "name": "more errors",
+            "path": "/api/de/parcels",
+            "body": "{\"count\":0,\"weight\":\"x\"}"
+        },
+        {
+            "name": "missing on the known route",
+            "path": "/api/de/known/parcels",
+            "body": "{\"title\":\"abc\",\"size\":\"small\",\"extra\":1}"
+        },
+        {
+            "name": "not_regex on the plain route",
+            "path": "/api/de/plain/parcels",
+            "body": "{\"title\":\"ab\\u0001c\",\"size\":\"small\"}"
+        }
+    ]
+}
