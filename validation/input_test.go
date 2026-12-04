@@ -234,6 +234,43 @@ func TestInputPutsBackPastMaxBytes(t *testing.T) {
 	}
 }
 
+type counting struct {
+	r io.Reader
+	n int
+}
+
+func (c *counting) Read(p []byte) (int, error) {
+	n, err := c.r.Read(p)
+	c.n += n
+
+	return n, err
+}
+
+// TestInputReadsPastMaxBytesOnce holds Input and the Decode after it to MaxBytes+1 bytes of the source.
+func TestInputReadsPastMaxBytesOnce(t *testing.T) {
+	const bound = 1024
+	var tooLarge fixtureRow
+	for _, r := range loadRecorded(t, "max-bytes.json", "1K").Rows {
+		if r.Name == "1025 bytes" {
+			tooLarge = r
+		}
+	}
+	source := &counting{r: io.LimitReader(endless{}, 4*bound)}
+	r := httptest.NewRequest(http.MethodPost, "/api/entries", source)
+	r.ContentLength = -1
+	r.Header.Set("Content-Type", "application/json")
+	d := MustNew[Entry](Policy{MaxBytes: bound})
+	if _, _, refusal := d.Input(r, "group"); refusal == nil || refusal.Status != tooLarge.Status || string(refusal.Body) != tooLarge.Response {
+		t.Errorf("Input: %v\nLaravel %d %s", refusal, tooLarge.Status, tooLarge.Response)
+	}
+	if _, refusal := d.Decode(r); refusal == nil || refusal.Status != tooLarge.Status || string(refusal.Body) != tooLarge.Response {
+		t.Errorf("Decode after Input: %v\nLaravel %d %s", refusal, tooLarge.Status, tooLarge.Response)
+	}
+	if source.n > bound+1 {
+		t.Errorf("Input and Decode read %d bytes of the source, past %d", source.n, bound+1)
+	}
+}
+
 // TestInputRouteParameters holds Input to input(), which doesn't read route parameters, where
 // Decode merges them.
 func TestInputRouteParameters(t *testing.T) {
