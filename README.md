@@ -75,6 +75,14 @@ linters:
 
 `pgwire` signs in by SCRAM-SHA-256, or by a cleartext password over TLS. SCRAM prepares the password with SASLprep as Postgres does when the result is ASCII: non-ASCII spaces become spaces, and the characters SASLprep maps to nothing, such as the soft hyphen, are dropped. It hashes the password as it is when it isn't UTF-8, or when that result is empty or holds an ASCII control character, as Postgres does. It also hashes the password as it is when the result isn't ASCII, because the rest of SASLprep, its Unicode normalization included, isn't in this client. Postgres may have prepared such a password differently, so when the server refuses it, the error says that it may need that normalization.
 
+## session
+
+`session` keeps an app's sessions in the `sessions` table Laravel's migration makes. `Options.Dialect` names the database, `sqldialect.Postgres` or `sqldialect.MySQL`; unset, it is Postgres. The app opens the `*sql.DB` with its own driver, so this module requires none.
+
+On MySQL, an UPDATE's `RowsAffected` counts the rows it changed, not the rows it matched, unless the DSN sets `clientFoundRows=true`. `session` never reads it when it saves a session it loaded, so a save that changes nothing is never taken for a session that is gone.
+
+An app that switches from Laravel empties `sessions` at the switch. `session` never loads a row Laravel wrote, as Laravel's cookie isn't one of its own, but `Live` counts such rows until `Prune` ages them out. Emptying the table also signs everyone out once.
+
 ## compress and phpjson
 
 `compress` gzips answers as Caddy's encode directive does, and `phpjson` writes JSON as PHP's `json_encode` does with no flags. Each package's doc says what a caller should know: a 304 says `Vary: Accept-Encoding` even where its 200 doesn't, as Caddy's does, and `phpjson` takes valid UTF-8 only.
@@ -242,9 +250,11 @@ Releases are tags on `main`, `vX.Y.Z` for the root module and `analyzers/vX.Y.Z`
 
 ## The gate
 
-`scripts/gate.sh` runs gofmt, `go vet`, staticcheck, `go test -race`, and the check that `go.mod` requires and replaces nothing. In the analyzers module it runs the same, and checks that `go.mod` requires `golang.org/x/tools` and `github.com/golangci/plugin-module-register` alone, that nothing is imported from outside those, `x/mod` and `x/sync`, and that only `analyzers/golangci` links the plugin register. It then builds golangci-lint v2.15.0 with the plugins, and checks that each plugin reports through it exactly the `// want` lines of its rule's testdata, as `containment` does. CI runs it on every pull request and every push to `main`.
+`scripts/gate.sh` runs gofmt, `go vet`, staticcheck, `go test -race`, and the check that `go.mod` requires and replaces nothing. In the analyzers module it runs the same, and checks that `go.mod` requires `golang.org/x/tools` and `github.com/golangci/plugin-module-register` alone, that nothing is imported from outside those, `x/mod` and `x/sync`, and that only `analyzers/golangci` links the plugin register. It then builds golangci-lint v2.15.0 with the plugins, and checks that each plugin reports through it exactly the `// want` lines of its rule's testdata, as `containment` does. In `internal/mysqltest`, a module of its own, it runs the same, and checks that `go.mod` requires the root module and `github.com/go-sql-driver/mysql` alone and replaces only the root module, with `../..`, and that nothing is imported from outside those and `filippo.io/edwards25519`. CI runs it on every pull request and every push to `main`.
 
 `pgwire`'s tests need a Postgres at `PGWIRE_TEST_URL`, as a role that may create roles, started with `pgwire/testdata/pg_hba.conf` as its `hba_file`. Without one they skip, unless `CI` is set: then they fail. CI starts a Postgres 17 for them, and `pgwire/testdata/tlscert` says how to start one with TLS.
+
+`internal/mysqltest` runs `session`'s tests on a MySQL at `MYSQL_TEST_DSN`, in the driver's DSN form, as a user that may create databases. Without one they skip, unless `CI` is set: then they fail. CI starts a MySQL 8.4.13 for them.
 
 ## License
 

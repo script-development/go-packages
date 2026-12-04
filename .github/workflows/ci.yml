@@ -67,6 +67,32 @@ jobs:
           echo "PGWIRE_TEST_URL=postgres://postgres:$password@127.0.0.1:$port/postgres" >> "$GITHUB_ENV"
           echo "SESSION_TEST_URL=postgres://postgres:$password@127.0.0.1:$port/postgres" >> "$GITHUB_ENV"
 
+      # The image's first start initializes behind a socket-only server, so the wait is on TCP.
+      - name: Start MySQL 8.4
+        id: mysql
+        env:
+          IMAGE: mysql:8.4.13@sha256:dda33f32f0a2dce4cdbf3ffc3ea4db2a99d8f3fa4f22ad41986995f5b9fa46e5
+        run: |
+          set -euo pipefail
+          port=$((49152 + RANDOM % 16000))
+          MYSQL_ROOT_PASSWORD=$(od -An -tx1 -N24 /dev/urandom | tr -d ' \n')
+          echo "::add-mask::$MYSQL_ROOT_PASSWORD"
+          export MYSQL_ROOT_PASSWORD MYSQL_PWD=$MYSQL_ROOT_PASSWORD
+          docker run -d --name mysql -e MYSQL_ROOT_PASSWORD -p "127.0.0.1:$port:3306" "$IMAGE"
+          for _ in $(seq 1 90); do
+            if docker exec -e MYSQL_PWD mysql mysqladmin --protocol=tcp -h127.0.0.1 -uroot ping >/dev/null 2>&1; then
+              break
+            fi
+            sleep 2
+          done
+          version=$(docker exec -e MYSQL_PWD mysql mysql --protocol=tcp -h127.0.0.1 -uroot -N -B -e 'SELECT VERSION()') || {
+            echo "::error::MySQL didn't answer on TCP within 180 seconds"
+            docker logs mysql
+            exit 1
+          }
+          [ "$version" = 8.4.13 ] || { echo "::error::MySQL is not 8.4.13: $version"; exit 1; }
+          echo "MYSQL_TEST_DSN=root:$MYSQL_ROOT_PASSWORD@tcp(127.0.0.1:$port)/" >> "$GITHUB_ENV"
+
       - name: Run the gate
         run: scripts/gate.sh
 
@@ -76,6 +102,13 @@ jobs:
           data="$RUNNER_TEMP/pg/data"
           if [ -f "$data/postmaster.pid" ]; then
             LD_LIBRARY_PATH="$RUNNER_TEMP/pg/root/usr/lib/x86_64-linux-gnu" "$RUNNER_TEMP/pg/root/usr/lib/postgresql/17/bin/pg_ctl" -D "$data" stop -m fast
+          fi
+
+      - name: Stop MySQL
+        if: always() && steps.mysql.outcome != 'skipped'
+        run: |
+          if docker inspect mysql >/dev/null 2>&1; then
+            docker rm -f mysql
           fi
 
   # Admits only `success`, so a failed, cancelled or skipped job, or none at all, turns it red.
