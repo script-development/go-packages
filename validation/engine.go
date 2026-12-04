@@ -355,9 +355,13 @@ var lines = map[string]string{
 	"max.string":  "The :attribute field must not be greater than :max characters.",
 }
 
-// line is getMessage: the catalog's custom line for the attribute and rule, typed first for a
-// size rule, then the catalog's line for the rule, then Laravel 13's English one.
+// line is getMessage: the FormRequest's own message, then the catalog's custom line for the
+// attribute and rule, typed first for a size rule, then the catalog's line for the rule, then
+// Laravel 13's English one.
 func (v *validator) line(a *attribute, r rule) string {
+	if t, ok := v.catalog.message(a.name, r.name); ok {
+		return t
+	}
 	key := r.name
 	if r.name == "min" || r.name == "max" {
 		typ := "string"

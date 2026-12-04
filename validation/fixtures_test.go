@@ -142,17 +142,22 @@ func answerWith(t *testing.T, r fixtureRow, p Policy, o *Options) (int, string) 
 			_, _ = w.Write([]byte(j.Text()))
 		})
 	}
+	remarks := loadMessages(t)
 	for _, prefix := range []string{"/api", "/api/plain", "/api/known"} {
 		if o == nil {
 			route("POST "+prefix+"/entries", MustNew[Entry](p).validate)
 			route("POST "+prefix+"/crates/{crate}", MustNew[Crate](p).validate)
 			route("POST "+prefix+"/rounds", MustNew[Round](p).validate)
+			route("POST "+prefix+"/remarks", MustNewWith[Remark](p, Options{Messages: remarks}).validate)
 
 			continue
 		}
 		route("POST "+prefix+"/entries", MustNewWith[Entry](p, *o).validate)
 		route("POST "+prefix+"/crates/{crate}", MustNewWith[Crate](p, *o).validate)
 		route("POST "+prefix+"/rounds", MustNewWith[Round](p, *o).validate)
+		withRemarks := *o
+		withRemarks.Messages = remarks
+		route("POST "+prefix+"/remarks", MustNewWith[Remark](p, withRemarks).validate)
 	}
 
 	req := httptest.NewRequest(http.MethodPost, r.Path, bytes.NewReader(r.body(t)))
@@ -185,7 +190,7 @@ var builds = []struct {
 // TestFixtures holds every recorded row: the same status and the same bytes as Laravel's.
 func TestFixtures(t *testing.T) {
 	for _, b := range builds {
-		for _, name := range []string{"entries.json", "crates.json", "rounds.json"} {
+		for _, name := range []string{"entries.json", "crates.json", "rounds.json", "messages.json"} {
 			for _, r := range loadFixture(t, name).Rows {
 				t.Run(b.name+"/"+strings.TrimSuffix(name, ".json")+"/"+r.Name, func(t *testing.T) {
 					status, body := answerWith(t, r, Policy{}, b.options)

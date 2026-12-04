@@ -1,0 +1,146 @@
+{
+    "rows": [
+        {
+            "name": "valid",
+            "path": "/api/remarks",
+            "body": "{\"contact\":\"ann\",\"title\":\"abc\",\"date\":\"2026-01-02\",\"due\":\"2026-01-01\",\"count\":2,\"kind\":\"a\",\"items\":[{\"label\":\"x\"}],\"code\":\"abc\",\"note\":\"n\",\"memo\":\"m\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"contact\":\"ann\",\"title\":\"abc\",\"date\":\"2026-01-02\",\"due\":\"2026-01-01\",\"count\":2,\"kind\":\"a\",\"code\":\"abc\",\"note\":\"n\",\"memo\":\"m\",\"items\":[{\"label\":\"x\"}]}}"
+        },
+        {
+            "name": "attribute and rule",
+            "path": "/api/remarks",
+            "body": "{\"title\":\"abc\"}",
+            "status": 422,
+            "response": "{\"message\":\"We need a contact.\",\"errors\":{\"contact\":[\"We need a contact.\"]}}"
+        },
+        {
+            "name": "rule",
+            "path": "/api/remarks",
+            "body": "{\"contact\":\"ann\",\"title\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}",
+            "status": 422,
+            "response": "{\"message\":\"Title takes 40 at most.\",\"errors\":{\"title\":[\"Title takes 40 at most.\"]}}"
+        },
+        {
+            "name": "rule before attribute",
+            "path": "/api/remarks",
+            "body": "{\"contact\":\"xxxxxxxxxxxxxxxxxxxxx\",\"title\":\"abc\"}",
+            "status": 422,
+            "response": "{\"message\":\"Contact takes 20 at most.\",\"errors\":{\"contact\":[\"Contact takes 20 at most.\"]}}"
+        },
+        {
+            "name": "attribute for a rule no key names",
+            "path": "/api/remarks",
+            "body": "{\"contact\":5,\"title\":\"abc\"}",
+            "status": 422,
+            "response": "{\"message\":\"Contact holds no contact we can use.\",\"errors\":{\"contact\":[\"Contact holds no contact we can use.\"]}}"
+        },
+        {
+            "name": "no message",
+            "path": "/api/remarks",
+            "body": "{\"contact\":\"ann\",\"title\":\"ab\"}",
+            "status": 422,
+            "response": "{\"message\":\"The title field must be at least 3 characters.\",\"errors\":{\"title\":[\"The title field must be at least 3 characters.\"]}}"
+        },
+        {
+            "name": "no message for any",
+            "path": "/api/remarks",
+            "body": "{}",
+            "status": 422,
+            "response": "{\"message\":\"We need a contact. (and 1 more error)\",\"errors\":{\"contact\":[\"We need a contact.\"],\"title\":[\"The title field is required.\"]}}"
+        },
+        {
+            "name": "date as a rule",
+            "path": "/api/remarks",
+            "body": "{\"contact\":\"ann\",\"title\":\"abc\",\"due\":\"nope\"}",
+            "status": 422,
+            "response": "{\"message\":\"Due won't do.\",\"errors\":{\"due\":[\"Due won't do.\"]}}"
+        },
+        {
+            "name": "date as an attribute",
+            "path": "/api/remarks",
+            "body": "{\"contact\":\"ann\",\"title\":\"abc\",\"date\":\"2026-01-01\",\"due\":\"2026-01-02\"}",
+            "status": 422,
+            "response": "{\"message\":\"Date won't do.\",\"errors\":{\"date\":[\"Date won't do.\"]}}"
+        },
+        {
+            "name": "min",
+            "path": "/api/remarks",
+            "body": "{\"contact\":\"ann\",\"title\":\"abc\",\"count\":0}",
+            "status": 422,
+            "response": "{\"message\":\"Count from 1.\",\"errors\":{\"count\":[\"Count from 1.\"]}}"
+        },
+        {
+            "name": "max on a number",
+            "path": "/api/remarks",
+            "body": "{\"contact\":\"ann\",\"title\":\"abc\",\"count\":10}",
+            "status": 422,
+            "response": "{\"message\":\"Count takes 9 at most.\",\"errors\":{\"count\":[\"Count takes 9 at most.\"]}}"
+        },
+        {
+            "name": "values and input",
+            "path": "/api/remarks",
+            "body": "{\"contact\":\"ann\",\"title\":\"abc\",\"kind\":\"c\"}",
+            "status": 422,
+            "response": "{\"message\":\"c is not one of a, b.\",\"errors\":{\"kind\":[\"c is not one of a, b.\"]}}"
+        },
+        {
+            "name": "pattern",
+            "path": "/api/remarks",
+            "body": "{\"contact\":\"ann\",\"title\":\"abc\",\"items\":[{\"label\":\"x\"},{}]}",
+            "status": 422,
+            "response": "{\"message\":\"Label 2 is wrong.\",\"errors\":{\"items.1.label\":[\"Label 2 is wrong.\"]}}"
+        },
+        {
+            "name": "pattern on one segment",
+            "path": "/api/remarks",
+            "body": "{\"contact\":\"ann\",\"title\":\"abc\",\"items\":{\"a.b\":{}}}",
+            "status": 422,
+            "response": "{\"message\":\"The items.a.b.label field is required.\",\"errors\":{\"items.a.b.label\":[\"The items.a.b.label field is required.\"]}}"
+        },
+        {
+            "name": "pattern before key",
+            "path": "/api/remarks",
+            "body": "{\"contact\":\"ann\",\"title\":\"abc\",\"code\":\"abcd\"}",
+            "status": 422,
+            "response": "{\"message\":\"Code by pattern.\",\"errors\":{\"code\":[\"Code by pattern.\"]}}"
+        },
+        {
+            "name": "pattern for another rule",
+            "path": "/api/remarks",
+            "body": "{\"contact\":\"ann\",\"title\":\"abc\",\"code\":5}",
+            "status": 422,
+            "response": "{\"message\":\"Code by pattern.\",\"errors\":{\"code\":[\"Code by pattern.\"]}}"
+        },
+        {
+            "name": "empty message",
+            "path": "/api/remarks",
+            "body": "{\"contact\":\"ann\",\"title\":\"abc\",\"note\":5}",
+            "status": 422,
+            "response": "{\"message\":\"\",\"errors\":{\"note\":[\"\"]}}"
+        },
+        {
+            "name": "empty message first",
+            "path": "/api/remarks",
+            "body": "{\"contact\":\"ann\",\"title\":\"abc\",\"note\":5,\"memo\":5}",
+            "status": 422,
+            "response": "{\"message\":\" (and 1 more error)\",\"errors\":{\"note\":[\"\"],\"memo\":[\"0\"]}}"
+        },
+        {
+            "name": "zero message",
+            "path": "/api/remarks",
+            "body": "{\"contact\":\"ann\",\"title\":\"abc\",\"memo\":5}",
+            "status": 422,
+            "response": "{\"message\":\"0\",\"errors\":{\"memo\":[\"0\"]}}"
+        }
+    ],
+    "recorded_with": {
+        "laravel/framework": "v13.44.1",
+        "nesbot/carbon": "3.15.1",
+        "brick/math": "1.0.0",
+        "symfony/http-foundation": "v8.2.0",
+        "php": "8.5.12",
+        "pcre2": "10.42",
+        "post_max_size": "0"
+    }
+}

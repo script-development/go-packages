@@ -42,6 +42,13 @@ type catalog struct {
 	custom         map[string]string
 	customGlobs    []pattern
 	more, moreMany string
+	messages       []message
+}
+
+type message struct {
+	key  string
+	re   *regexp.Regexp
+	text string
 }
 
 // compileCatalog refuses what Laravel takes but can't answer well with; the README says why for
@@ -105,6 +112,29 @@ func compileCatalog(c Catalog) (*catalog, error) {
 	return out, nil
 }
 
+// compileMessages takes "" and "0", which Laravel prints as they are, and a key after a pattern
+// that matches it, which Laravel's order settles.
+func compileMessages(ls []Line) ([]message, error) {
+	out := make([]message, 0, len(ls))
+	seen := map[string]bool{}
+	for _, l := range ls {
+		if !utf8.ValidString(l.Key) || !utf8.ValidString(l.Text) {
+			return nil, errors.New("validation: Messages holds text that isn't UTF-8")
+		}
+		if seen[l.Key] {
+			return nil, fmt.Errorf("validation: Messages holds %q twice", l.Key)
+		}
+		seen[l.Key] = true
+		m := message{key: l.Key, text: l.Text}
+		if strings.Contains(l.Key, "*") {
+			m.re = glob(l.Key, "[^.]*")
+		}
+		out = append(out, m)
+	}
+
+	return out, nil
+}
+
 func check(field, key, text string) error {
 	switch {
 	case text == "" || text == "0":
@@ -135,6 +165,19 @@ func (c *catalog) customLine(key string) (string, bool) {
 	for _, p := range c.customGlobs {
 		if p.re.MatchString(key) {
 			return p.text, true
+		}
+	}
+
+	return "", false
+}
+
+// message is getFromLocalArray over a FormRequest's messages().
+func (c *catalog) message(name, rule string) (string, bool) {
+	for _, k := range [...]string{name + "." + rule, rule, name} {
+		for _, m := range c.messages {
+			if m.re == nil && m.key == k || m.re != nil && m.re.MatchString(k) {
+				return m.text, true
+			}
 		}
 	}
 
