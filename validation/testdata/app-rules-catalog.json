@@ -1,0 +1,30 @@
+{
+    "lines": {
+        "max_bytes": "Le champ :attribute dépasse :max octets (:Max, :MAX, :maxi).",
+        "utf8": "Le champ :attribute n’est pas en UTF-8."
+    },
+    "attributes": [
+        [
+            "note",
+            "remarque"
+        ],
+        [
+            "items.*.label",
+            "étiquette"
+        ]
+    ],
+    "custom": [
+        [
+            "note.max",
+            "La remarque tient en :max caractères."
+        ],
+        [
+            "note.max_bytes",
+            "Jamais lu pour cette règle."
+        ],
+        [
+            "label.regex",
+            "Le libellé n’est pas lisible."
+        ]
+    ]
+}

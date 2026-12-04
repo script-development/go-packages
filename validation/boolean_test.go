@@ -74,7 +74,7 @@ func TestBooleanTags(t *testing.T) {
 		{reflect.TypeFor[Field[bool]](), "bool", `rule "bool" isn't carried`},
 	} {
 		tag := reflect.StructTag(`json:"a" rules:"` + c.rules + `"`)
-		_, err := compile(reflect.StructOf([]reflect.StructField{{Name: "A", Type: c.typ, Tag: tag}}))
+		_, err := compile(reflect.StructOf([]reflect.StructField{{Name: "A", Type: c.typ, Tag: tag}}), nil)
 		switch {
 		case c.want == "" && err != nil:
 			t.Errorf("%s %s: %v", c.typ, c.rules, err)

@@ -1,0 +1,8 @@
+[
+    ["brief.max_bytes", ":Attribute takes :max bytes at most, :attribute too."],
+    ["blurb.max_bytes", "Blurb by its rule."],
+    ["blurb", "Blurb, whatever failed."],
+    ["max_bytes", "Never read for this rule."],
+    ["blob.utf8", "The :attribute isn't UTF-8."],
+    ["phone.regex", ":Attribute holds digits only, not :input."]
+]

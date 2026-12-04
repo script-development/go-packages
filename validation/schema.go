@@ -39,6 +39,7 @@ type compiled struct {
 	selector string
 	base     []declared
 	sets     map[string][]declared
+	apps     map[string]*Rule
 }
 
 // rulesFor is what the FormRequest's rules() returns for this input: the base rules, then the set
@@ -64,11 +65,11 @@ var (
 	boolType   = reflect.TypeFor[bool]()
 )
 
-func compile(t reflect.Type) (*compiled, error) {
+func compile(t reflect.Type, apps map[string]*Rule) (*compiled, error) {
 	if t.Kind() != reflect.Struct {
 		return nil, fmt.Errorf("validation: %s is not a struct", t)
 	}
-	c := &compiled{sets: map[string][]declared{}}
+	c := &compiled{sets: map[string][]declared{}, apps: apps}
 	setRules := map[string][]declared{}
 	var err error
 	if c.root, err = c.walk(t, nil, setRules); err != nil {
@@ -144,11 +145,11 @@ func (c *compiled) walk(t reflect.Type, prefix []string, setRules map[string][]d
 		for name, text := range tags {
 			switch {
 			case name == "rules":
-				if base, err = parseRules(text); err != nil {
+				if base, err = parseRules(text, c.apps); err != nil {
 					return nil, fmt.Errorf("validation: %s: %w", where, err)
 				}
 			case strings.HasPrefix(name, "rules."):
-				if sets[name[len("rules."):]], err = parseRules(text); err != nil {
+				if sets[name[len("rules."):]], err = parseRules(text, c.apps); err != nil {
 					return nil, fmt.Errorf("validation: %s: %w", where, err)
 				}
 			}
@@ -321,13 +322,22 @@ var params = map[string]int{
 	"bail": 0,
 }
 
-func parseRules(text string) ([]rule, error) {
+func parseRules(text string, apps map[string]*Rule) ([]rule, error) {
 	if text == "" {
 		return nil, errors.New("an empty rules tag")
 	}
 	var rules []rule
 	for _, part := range strings.Split(text, "|") {
 		name, args, hasArgs := strings.Cut(part, ":")
+		if app, ok := apps[name]; ok {
+			r, err := parseRule(app, part, args, hasArgs)
+			if err != nil {
+				return nil, err
+			}
+			rules = append(rules, r)
+
+			continue
+		}
 		want, ok := params[name]
 		if !ok {
 			return nil, fmt.Errorf("rule %q isn't carried", name)
