@@ -417,3 +417,27 @@ func TestNumberedPlaceholdersStop(t *testing.T) {
 		t.Errorf("took %v", elapsed)
 	}
 }
+
+func TestNumericRulesOnALongString(t *testing.T) {
+	long := strings.Repeat("0", 4<<20) + "5"
+	req := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(`{"a":"`+long+`"}`))
+	req.Header.Set("Content-Type", "application/json")
+	type input struct {
+		A Field[Number] `json:"a" rules:"numeric|min:1|max:9999999999"`
+	}
+	var got input
+	var refusal *Refusal
+	done := make(chan struct{})
+	go func() {
+		got, refusal = MustNew[input](Policy{}).Decode(req)
+		close(done)
+	}()
+	select {
+	case <-done:
+	case <-time.After(10 * time.Second):
+		t.Fatalf("took over 10s")
+	}
+	if n, ok := got.A.Get(); refusal != nil || !ok || n.Text() != long {
+		t.Fatalf("refusal %+v, %d bytes", refusal, len(n.Text()))
+	}
+}
