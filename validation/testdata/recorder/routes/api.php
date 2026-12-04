@@ -29,6 +29,13 @@ Route::post('/first/tallies', fn (Requests\FirstTallyRequest $request) => respon
 Route::post('/first/plain/tallies', fn (Requests\FirstPlainTallyRequest $request) => response()->json(['valid' => $request->validated()]));
 Route::post('/first/known/tallies', fn (Requests\FirstKnownTallyRequest $request) => response()->json(['valid' => $request->validated()]));
 
+Route::post('/rules', fn (Requests\RuleRequest $request) => response()->json(['valid' => $request->validated()]));
+Route::post('/first/rules', fn (Requests\FirstRuleRequest $request) => response()->json(['valid' => $request->validated()]));
+
+Route::prefix('fr')->middleware(App\Http\Middleware\French::class)->group(function () {
+    Route::post('/rules', fn (Requests\RuleRequest $request) => response()->json(['valid' => $request->validated()]));
+});
+
 Route::prefix('de')->middleware(App\Http\Middleware\German::class)->group(function () {
     Route::post('/parcels', fn (Requests\ParcelRequest $request) => response()->json(['valid' => $request->validated()]));
     Route::post('/plain/parcels', fn (Requests\PlainParcelRequest $request) => response()->json(['valid' => $request->validated()]));

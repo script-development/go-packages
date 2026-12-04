@@ -10,6 +10,7 @@ import (
 type rule struct {
 	name   string
 	params []string
+	app    *Rule
 }
 
 // attribute is one key the rules judge. path holds its segments; an attribute expanded from a
@@ -278,6 +279,9 @@ func strIs(pattern, s string) bool {
 }
 
 func (v *validator) check(a *attribute, r rule, val value) bool {
+	if r.app != nil {
+		return r.app.Check(a.name, val.check(), r.params)
+	}
 	switch r.name {
 	case "required":
 		switch val.k {
@@ -445,6 +449,7 @@ var lines = map[string]string{
 	"email":     "The :attribute field must be a valid email address.",
 	"missing":   "The :attribute field must be missing.",
 	"not_regex": "The :attribute field format is invalid.",
+	"regex":     "The :attribute field format is invalid.",
 	"after":     "The :attribute field must be a date after :date.",
 	"confirmed": "The :attribute field confirmation does not match.",
 	"uploaded":  "The :attribute failed to upload.",
@@ -463,6 +468,9 @@ var lines = map[string]string{
 // attribute and rule, typed first for a size rule, then the catalog's line for the rule, then
 // Laravel 13's English one.
 func (v *validator) line(a *attribute, r rule) string {
+	if r.app != nil && !r.app.ByName {
+		return r.app.line(v, a, r.params)
+	}
 	if t, ok := v.catalog.message(a.name, r.name); ok {
 		return t
 	}

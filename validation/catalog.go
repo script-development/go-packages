@@ -173,7 +173,11 @@ func (c *catalog) customLine(key string) (string, bool) {
 
 // message is getFromLocalArray over a FormRequest's messages().
 func (c *catalog) message(name, rule string) (string, bool) {
-	for _, k := range [...]string{name + "." + rule, rule, name} {
+	return c.messageAt(name+"."+rule, rule, name)
+}
+
+func (c *catalog) messageAt(keys ...string) (string, bool) {
+	for _, k := range keys {
 		for _, m := range c.messages {
 			if m.re == nil && m.key == k || m.re != nil && m.re.MatchString(k) {
 				return m.text, true

@@ -1,0 +1,292 @@
+{
+    "rows": [
+        {
+            "name": "valid",
+            "path": "/api/rules",
+            "content_type": "application/json",
+            "body": "{\"note\": \"abc\", \"title\": \"ab\", \"text\": \"é\", \"memo\": null, \"password\": \"   \", \"items\": [{\"label\": \"x\"}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"note\":\"abc\",\"title\":\"ab\",\"text\":\"\\u00e9\",\"memo\":null,\"password\":\"   \",\"items\":[{\"label\":\"x\"}]}}"
+        },
+        {
+            "name": "between built-ins",
+            "path": "/api/rules",
+            "content_type": "application/json",
+            "body": "{\"note\": \"ééééééé\", \"title\": \"ééééééé\"}",
+            "status": 422,
+            "response": "{\"message\":\"validation.max_bytes (and 3 more errors)\",\"errors\":{\"note\":[\"validation.max_bytes\",\"The note field must not be greater than 6 characters.\"],\"title\":[\"The title field must not be greater than 6 characters.\",\"validation.max_bytes\"]}}"
+        },
+        {
+            "name": "between built-ins, French",
+            "path": "/api/fr/rules",
+            "content_type": "application/json",
+            "body": "{\"note\": \"ééééééé\", \"title\": \"ééééééé\"}",
+            "status": 422,
+            "response": "{\"message\":\"Le champ remarque d\\u00e9passe 8 octets (8, 8, 8i). (and 3 more errors)\",\"errors\":{\"note\":[\"Le champ remarque d\\u00e9passe 8 octets (8, 8, 8i).\",\"La remarque tient en 6 caract\\u00e8res.\"],\"title\":[\"The title field must not be greater than 6 characters.\",\"Le champ title d\\u00e9passe 8 octets (8, 8, 8i).\"]}}"
+        },
+        {
+            "name": "absent",
+            "path": "/api/rules",
+            "content_type": "application/json",
+            "body": "{\"note\": \"a\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"note\":\"a\"}}"
+        },
+        {
+            "name": "null under nullable",
+            "path": "/api/rules",
+            "content_type": "application/json",
+            "body": "{\"note\": \"a\", \"memo\": null}",
+            "status": 200,
+            "response": "{\"valid\":{\"note\":\"a\",\"memo\":null}}"
+        },
+        {
+            "name": "null without nullable",
+            "path": "/api/rules",
+            "content_type": "application/json",
+            "body": "{\"note\": \"a\", \"text\": null}",
+            "status": 422,
+            "response": "{\"message\":\"The text field must be a string. (and 1 more error)\",\"errors\":{\"text\":[\"The text field must be a string.\",\"validation.utf8\"]}}"
+        },
+        {
+            "name": "empty string",
+            "path": "/api/rules",
+            "content_type": "application/json",
+            "body": "{\"note\": \"a\", \"password\": \"   \"}",
+            "status": 200,
+            "response": "{\"valid\":{\"note\":\"a\",\"password\":\"   \"}}"
+        },
+        {
+            "name": "an integer",
+            "path": "/api/rules",
+            "content_type": "application/json",
+            "body": "{\"note\": \"a\", \"title\": 123456789}",
+            "status": 422,
+            "response": "{\"message\":\"The title field must be a string. (and 1 more error)\",\"errors\":{\"title\":[\"The title field must be a string.\",\"The title field must not be greater than 6 characters.\"]}}"
+        },
+        {
+            "name": "bail after",
+            "path": "/api/rules",
+            "content_type": "application/json",
+            "body": "{\"note\": \"a\", \"code\": \"abcdef\"}",
+            "status": 422,
+            "response": "{\"message\":\"validation.max_bytes\",\"errors\":{\"code\":[\"validation.max_bytes\"]}}"
+        },
+        {
+            "name": "bail before",
+            "path": "/api/rules",
+            "content_type": "application/json",
+            "body": "{\"note\": \"a\", \"code\": 5}",
+            "status": 422,
+            "response": "{\"message\":\"The code field must be a string.\",\"errors\":{\"code\":[\"The code field must be a string.\"]}}"
+        },
+        {
+            "name": "first failure",
+            "path": "/api/first/rules",
+            "content_type": "application/json",
+            "body": "{\"note\": \"ééééééé\", \"title\": \"ééééééé\"}",
+            "status": 422,
+            "response": "{\"message\":\"validation.max_bytes (and 1 more error)\",\"errors\":{\"note\":[\"validation.max_bytes\",\"The note field must not be greater than 6 characters.\"]}}"
+        },
+        {
+            "name": "items, French",
+            "path": "/api/fr/rules",
+            "content_type": "application/json",
+            "body": "{\"note\": \"a\", \"items\": [{\"label\": \"abcd\"}, {\"label\": \"x\"}, {\"label\": \"wxyz\"}]}",
+            "status": 422,
+            "response": "{\"message\":\"Le champ \\u00e9tiquette d\\u00e9passe 3 octets (3, 3, 3i). (and 1 more error)\",\"errors\":{\"items.0.label\":[\"Le champ \\u00e9tiquette d\\u00e9passe 3 octets (3, 3, 3i).\"],\"items.2.label\":[\"Le champ \\u00e9tiquette d\\u00e9passe 3 octets (3, 3, 3i).\"]}}"
+        },
+        {
+            "name": "message by attribute and rule",
+            "path": "/api/rules",
+            "content_type": "application/json",
+            "body": "{\"note\": \"a\", \"brief\": \"abc\"}",
+            "status": 422,
+            "response": "{\"message\":\"Brief takes :max bytes at most, brief too.\",\"errors\":{\"brief\":[\"Brief takes :max bytes at most, brief too.\"]}}"
+        },
+        {
+            "name": "message by attribute",
+            "path": "/api/rules",
+            "content_type": "application/json",
+            "body": "{\"note\": \"a\", \"blurb\": \"abc\"}",
+            "status": 422,
+            "response": "{\"message\":\"Blurb, whatever failed.\",\"errors\":{\"blurb\":[\"Blurb, whatever failed.\"]}}"
+        },
+        {
+            "name": "message by attribute and rule, French",
+            "path": "/api/fr/rules",
+            "content_type": "application/json",
+            "body": "{\"note\": \"a\", \"brief\": \"abc\"}",
+            "status": 422,
+            "response": "{\"message\":\"Brief takes :max bytes at most, brief too.\",\"errors\":{\"brief\":[\"Brief takes :max bytes at most, brief too.\"]}}"
+        },
+        {
+            "name": "not UTF-8",
+            "path": "/api/rules",
+            "content_type": "application/x-www-form-urlencoded",
+            "body": "note=a&text=%FF%FE",
+            "status": 422,
+            "response": "{\"message\":\"validation.utf8\",\"errors\":{\"text\":[\"validation.utf8\"]}}"
+        },
+        {
+            "name": "not UTF-8, French",
+            "path": "/api/fr/rules",
+            "content_type": "application/x-www-form-urlencoded",
+            "body": "note=a&text=%FF%FE",
+            "status": 422,
+            "response": "{\"message\":\"Le champ text n\\u2019est pas en UTF-8.\",\"errors\":{\"text\":[\"Le champ text n\\u2019est pas en UTF-8.\"]}}"
+        },
+        {
+            "name": "an array",
+            "path": "/api/rules",
+            "content_type": "application/x-www-form-urlencoded",
+            "body": "note=a&text[]=x",
+            "status": 422,
+            "response": "{\"message\":\"The text field must be a string. (and 1 more error)\",\"errors\":{\"text\":[\"The text field must be a string.\",\"validation.utf8\"]}}"
+        },
+        {
+            "name": "a file",
+            "path": "/api/rules",
+            "content_type": "multipart/form-data; boundary=rule",
+            "body": "--rule\r\nContent-Disposition: form-data; name=\"note\"\r\n\r\na\r\n--rule\r\nContent-Disposition: form-data; name=\"blob\"; filename=\"a.txt\"\r\nContent-Type: text/plain\r\n\r\nhello\r\n--rule--\r\n",
+            "status": 422,
+            "response": "{\"message\":\"The blob field must be a string. (and 1 more error)\",\"errors\":{\"blob\":[\"The blob field must be a string.\",\"validation.utf8\"]}}"
+        },
+        {
+            "name": "a string",
+            "path": "/api/rules",
+            "content_type": "application/x-www-form-urlencoded",
+            "body": "note=a&blob=%FF",
+            "status": 422,
+            "response": "{\"message\":\"The blob isn't UTF-8.\",\"errors\":{\"blob\":[\"The blob isn't UTF-8.\"]}}"
+        },
+        {
+            "name": "a file under an item key holding a dot",
+            "path": "/api/rules",
+            "content_type": "multipart/form-data; boundary=rule",
+            "body": "--rule\r\nContent-Disposition: form-data; name=\"note\"\r\n\r\na\r\n--rule\r\nContent-Disposition: form-data; name=\"files[a.b][blob]\"; filename=\"a.txt\"\r\nContent-Type: text/plain\r\n\r\nhello\r\n--rule\r\nContent-Disposition: form-data; name=\"files[c][blob]\"; filename=\"c.txt\"\r\nContent-Type: text/plain\r\n\r\nhello\r\n--rule--\r\n",
+            "status": 422,
+            "response": "{\"message\":\"The files.a.b.blob field must be a string. (and 3 more errors)\",\"errors\":{\"files.a.b.blob\":[\"The files.a.b.blob field must be a string.\",\"The file under a.b isn't UTF-8.\"],\"files.c.blob\":[\"The files.c.blob field must be a string.\",\"validation.utf8\"]}}"
+        },
+        {
+            "name": "a file under a numeric or array rule",
+            "path": "/api/rules",
+            "content_type": "multipart/form-data; boundary=rule",
+            "body": "--rule\r\nContent-Disposition: form-data; name=\"note\"\r\n\r\na\r\n--rule\r\nContent-Disposition: form-data; name=\"count\"; filename=\"f.txt\"\r\nContent-Type: text/plain\r\n\r\nhello\r\n--rule\r\nContent-Disposition: form-data; name=\"amount\"; filename=\"f.txt\"\r\nContent-Type: text/plain\r\n\r\nhello\r\n--rule\r\nContent-Disposition: form-data; name=\"bag\"; filename=\"f.txt\"\r\nContent-Type: text/plain\r\n\r\nhello\r\n--rule\r\nContent-Disposition: form-data; name=\"sizes[a.b][n]\"; filename=\"f.txt\"\r\nContent-Type: text/plain\r\n\r\nhello\r\n--rule\r\nContent-Disposition: form-data; name=\"sizes[a][b][n]\"; filename=\"f.txt\"\r\nContent-Type: text/plain\r\n\r\nhello\r\n--rule--\r\n",
+            "status": 422,
+            "response": "{\"message\":\"The count field must be an integer. (and 7 more errors)\",\"errors\":{\"count\":[\"The count field must be an integer.\",\"Count by its rule.\"],\"amount\":[\"The amount field must be a number.\",\"Amount by its rule.\"],\"bag\":[\"The bag field must be an array.\",\"Bag by its rule.\"],\"sizes.a.b.n\":[\"The sizes.a.b.n field must be an integer.\",\"validation.utf8\"]}}"
+        },
+        {
+            "name": "regex, not UTF-8",
+            "path": "/api/rules",
+            "content_type": "application/x-www-form-urlencoded",
+            "body": "note=a&label=%FF",
+            "status": 422,
+            "response": "{\"message\":\"The label field format is invalid.\",\"errors\":{\"label\":[\"The label field format is invalid.\"]}}"
+        },
+        {
+            "name": "regex, not UTF-8, French",
+            "path": "/api/fr/rules",
+            "content_type": "application/x-www-form-urlencoded",
+            "body": "note=a&label=%FF",
+            "status": 422,
+            "response": "{\"message\":\"Le libell\\u00e9 n\\u2019est pas lisible.\",\"errors\":{\"label\":[\"Le libell\\u00e9 n\\u2019est pas lisible.\"]}}"
+        },
+        {
+            "name": "regex message by attribute and rule",
+            "path": "/api/rules",
+            "content_type": "application/json",
+            "body": "{\"note\": \"a\", \"phone\": \"abc\"}",
+            "status": 422,
+            "response": "{\"message\":\"Phone holds digits only, not abc.\",\"errors\":{\"phone\":[\"Phone holds digits only, not abc.\"]}}"
+        },
+        {
+            "name": "regex passes",
+            "path": "/api/rules",
+            "content_type": "application/json",
+            "body": "{\"note\": \"a\", \"phone\": \"12 34\", \"label\": \"x\", \"pair\": \"a,b\", \"tag\": \"abc\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"note\":\"a\",\"phone\":\"12 34\",\"label\":\"x\",\"pair\":\"a,b\",\"tag\":\"abc\"}}"
+        },
+        {
+            "name": "two patterns, one answer",
+            "path": "/api/fr/rules",
+            "content_type": "application/x-www-form-urlencoded",
+            "body": "note=a&phone=x1&label=%FF",
+            "status": 422,
+            "response": "{\"message\":\"Phone holds digits only, not x1. (and 1 more error)\",\"errors\":{\"phone\":[\"Phone holds digits only, not x1.\"],\"label\":[\"Le libell\\u00e9 n\\u2019est pas lisible.\"]}}"
+        },
+        {
+            "name": "regex absent",
+            "path": "/api/rules",
+            "content_type": "application/json",
+            "body": "{\"note\": \"a\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"note\":\"a\"}}"
+        },
+        {
+            "name": "regex on null",
+            "path": "/api/rules",
+            "content_type": "application/json",
+            "body": "{\"note\": \"a\", \"label\": null}",
+            "status": 422,
+            "response": "{\"message\":\"The label field must be a string. (and 1 more error)\",\"errors\":{\"label\":[\"The label field must be a string.\",\"The label field format is invalid.\"]}}"
+        },
+        {
+            "name": "regex on an empty string",
+            "path": "/api/rules",
+            "content_type": "application/json",
+            "body": "{\"note\": \"a\", \"current_password\": \"   \"}",
+            "status": 200,
+            "response": "{\"valid\":{\"note\":\"a\",\"current_password\":\"   \"}}"
+        },
+        {
+            "name": "regex with a comma",
+            "path": "/api/rules",
+            "content_type": "application/json",
+            "body": "{\"note\": \"a\", \"pair\": \"ab\"}",
+            "status": 422,
+            "response": "{\"message\":\"The pair field format is invalid.\",\"errors\":{\"pair\":[\"The pair field format is invalid.\"]}}"
+        },
+        {
+            "name": "regex with a comma, French",
+            "path": "/api/fr/rules",
+            "content_type": "application/json",
+            "body": "{\"note\": \"a\", \"pair\": \"ab\"}",
+            "status": 422,
+            "response": "{\"message\":\"The pair field format is invalid.\",\"errors\":{\"pair\":[\"The pair field format is invalid.\"]}}"
+        },
+        {
+            "name": "regex bail after",
+            "path": "/api/rules",
+            "content_type": "application/json",
+            "body": "{\"note\": \"a\", \"tag\": \"ABCDEF\"}",
+            "status": 422,
+            "response": "{\"message\":\"The tag field format is invalid.\",\"errors\":{\"tag\":[\"The tag field format is invalid.\"]}}"
+        },
+        {
+            "name": "regex bail before",
+            "path": "/api/rules",
+            "content_type": "application/json",
+            "body": "{\"note\": \"a\", \"tag\": [1]}",
+            "status": 422,
+            "response": "{\"message\":\"The tag field must be a string.\",\"errors\":{\"tag\":[\"The tag field must be a string.\"]}}"
+        }
+    ],
+    "recorded_with": {
+        "laravel/framework": "v13.44.1",
+        "nesbot/carbon": "3.15.1",
+        "brick/math": "1.0.0",
+        "symfony/http-foundation": "v8.2.0",
+        "php": "8.5.12",
+        "pcre2": "10.42",
+        "post_max_size": "0",
+        "max_input_vars": "1000",
+        "max_input_nesting_level": "64",
+        "upload_max_filesize": "2M",
+        "max_file_uploads": "20",
+        "max_multipart_body_parts": "-1",
+        "display_errors": "",
+        "arg_separator.input": "&"
+    }
+}

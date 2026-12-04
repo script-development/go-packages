@@ -151,6 +151,7 @@ type Options struct {
 	// StopOnFirstFailure is a FormRequest's #[StopOnFirstFailure]: once an attribute has a
 	// message, no attribute after it, in Laravel's order, is judged.
 	StopOnFirstFailure bool
+	Rules              []Rule
 }
 
 // Decoder reads requests into T. MustNew builds one; it is safe for concurrent use.
@@ -169,17 +170,21 @@ type Decoder[T any] struct {
 // before it serves.
 func MustNew[T any](p Policy) *Decoder[T] { return MustNewWith[T](p, Options{}) }
 
-// MustNewWith is MustNew with Options, and panics also on a Catalog, Messages or NeverTrim it
-// can't hold.
+// MustNewWith is MustNew with Options, and panics also on a Catalog, Messages, NeverTrim or
+// Rules it can't hold.
 func MustNewWith[T any](p Policy, o Options) *Decoder[T] {
 	if p.AllowDateOnly && !p.ISODates {
 		panic(errors.New("validation: AllowDateOnly needs ISODates"))
 	}
-	s, err := compile(reflect.TypeFor[T]())
+	c, err := compileCatalog(o.Catalog)
 	if err != nil {
 		panic(err)
 	}
-	c, err := compileCatalog(o.Catalog)
+	apps, err := compileRules(o.Rules, c)
+	if err != nil {
+		panic(err)
+	}
+	s, err := compile(reflect.TypeFor[T](), apps)
 	if err != nil {
 		panic(err)
 	}

@@ -273,7 +273,7 @@ func TestTypedControls(t *testing.T) {
 // in source.
 func mustCompile(tag string) {
 	t := reflect.StructOf([]reflect.StructField{{Name: "A", Type: reflect.TypeFor[Field[string]](), Tag: reflect.StructTag(tag)}})
-	if _, err := compile(t); err != nil {
+	if _, err := compile(t, nil); err != nil {
 		panic(err)
 	}
 }
