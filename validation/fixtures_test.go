@@ -68,6 +68,11 @@ type NeverTrimItem struct {
 	Password Field[string] `json:"password" rules:"sometimes|string"`
 }
 
+type EmailAddress struct {
+	Address Field[string] `json:"address" rules:"required|email"`
+	Bounded Field[string] `json:"bounded" rules:"sometimes|string|email|max:255"`
+}
+
 type fixture struct {
 	RecordedWith map[string]string `json:"recorded_with"`
 	Rows         []fixtureRow      `json:"rows"`
@@ -175,6 +180,7 @@ func answerWith(t *testing.T, r fixtureRow, p Policy, o *Options) (int, string) 
 			route("POST "+prefix+"/accounts", MustNew[Account](p).validate)
 			route("POST "+prefix+"/never-trim", MustNew[NeverTrimAccount](p).validate)
 			route("POST "+prefix+"/remarks", MustNewWith[Remark](p, Options{Messages: remarks}).validate)
+			route("POST "+prefix+"/emails", MustNew[EmailAddress](p).validate)
 
 			continue
 		}
@@ -184,6 +190,7 @@ func answerWith(t *testing.T, r fixtureRow, p Policy, o *Options) (int, string) 
 		route("POST "+prefix+"/flags", MustNewWith[Flags](p, *o).validate)
 		route("POST "+prefix+"/accounts", MustNewWith[Account](p, *o).validate)
 		route("POST "+prefix+"/never-trim", MustNewWith[NeverTrimAccount](p, *o).validate)
+		route("POST "+prefix+"/emails", MustNewWith[EmailAddress](p, *o).validate)
 		withRemarks := *o
 		withRemarks.Messages = remarks
 		route("POST "+prefix+"/remarks", MustNewWith[Remark](p, withRemarks).validate)
@@ -266,7 +273,7 @@ func TestDivergent(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, b := range builds {
-		for _, name := range []string{"dates-divergent.json", "confirmed-divergent.json"} {
+		for _, name := range []string{"dates-divergent.json", "confirmed-divergent.json", "email-divergent.json"} {
 			for _, r := range loadFixture(t, name).Rows {
 				t.Run(b.name+"/"+r.Name, func(t *testing.T) {
 					if status, body := answerWith(t, r, Policy{}, b.options); status == r.Status && body == r.Response {

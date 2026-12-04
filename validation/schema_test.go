@@ -63,9 +63,9 @@ func TestMustNewRefuses(t *testing.T) {
 		}, "a path tag is for a top-level field"},
 		{"an unknown rule", func() {
 			MustNew[struct {
-				A Field[string] `json:"a" rules:"required|email"`
+				A Field[string] `json:"a" rules:"required|url"`
 			}](Policy{})
-		}, `rule "email" isn't carried`},
+		}, `rule "url" isn't carried`},
 		{"an empty rules tag", func() {
 			MustNew[struct {
 				A Field[string] `json:"a" rules:""`
@@ -213,6 +213,18 @@ func TestMustNewRefuses(t *testing.T) {
 		{"a malformed tag", func() { mustCompile(`json:"a" rules:"string`) }, "a malformed tag"},
 		{"a tag twice", func() { mustCompile(`json:"a" json:"b" rules:"string"`) }, "the tag json is given twice"},
 		{"AllowDateOnly without ISODates", func() { MustNew[Round](Policy{AllowDateOnly: true}) }, "AllowDateOnly needs ISODates"},
+		{"email:strict", func() { mustCompile(`json:"a" rules:"email:strict"`) }, `rule "email:strict" `},
+		{"email:dns", func() { mustCompile(`json:"a" rules:"email:dns"`) }, `rule "email:dns" `},
+		{"email:spoof", func() { mustCompile(`json:"a" rules:"email:spoof"`) }, `rule "email:spoof" `},
+		{"email:filter", func() { mustCompile(`json:"a" rules:"email:filter"`) }, `rule "email:filter" `},
+		{"email:filter_unicode", func() { mustCompile(`json:"a" rules:"email:filter_unicode"`) }, `rule "email:filter_unicode" `},
+		{"email:rfc,strict", func() { mustCompile(`json:"a" rules:"email:rfc,strict"`) }, `rule "email:rfc,strict" `},
+		{"email:unknown", func() { mustCompile(`json:"a" rules:"email:unknown"`) }, `rule "email:unknown" `},
+		{"email beside integer", func() {
+			MustNew[struct {
+				A Field[int64] `json:"a" rules:"integer|email"`
+			}](Policy{})
+		}, "exactly one of"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			defer func() {

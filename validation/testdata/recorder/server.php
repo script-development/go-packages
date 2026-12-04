@@ -11,6 +11,9 @@ if ($_SERVER['REQUEST_URI'] === '/recorded-with') {
         'nesbot/carbon' => Composer\InstalledVersions::getPrettyVersion('nesbot/carbon'),
         'brick/math' => Composer\InstalledVersions::getPrettyVersion('brick/math'),
         'symfony/http-foundation' => Composer\InstalledVersions::getPrettyVersion('symfony/http-foundation'),
+        'egulias/email-validator' => Composer\InstalledVersions::getPrettyVersion('egulias/email-validator'),
+        'doctrine/lexer' => Composer\InstalledVersions::getPrettyVersion('doctrine/lexer'),
+        'icu' => INTL_ICU_VERSION,
         'php' => PHP_VERSION,
         'pcre2' => explode(' ', PCRE_VERSION)[0],
         ...array_combine($limits = [

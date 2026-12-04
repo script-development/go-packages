@@ -17,6 +17,8 @@ type Remark struct {
 	Code    Field[string]       `json:"code" rules:"sometimes|string|max:3"`
 	Text    Field[string]       `json:"note" rules:"sometimes|string"`
 	Memo    Field[string]       `json:"memo" rules:"sometimes|string"`
+	Email   Field[string]       `json:"email" rules:"sometimes|email|min:20"`
+	Cc      Field[string]       `json:"cc" rules:"sometimes|email"`
 }
 
 type RemarkItem struct {

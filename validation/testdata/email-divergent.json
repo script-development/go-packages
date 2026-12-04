@@ -1,0 +1,72 @@
+{
+    "rows": [
+        {
+            "name": "label UTS 46 maps from ß to ss",
+            "path": "/api/emails",
+            "body": "{\"address\":\"a@ßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßß.test\"}",
+            "status": 422,
+            "response": "{\"message\":\"The address field must be a valid email address.\",\"errors\":{\"address\":[\"The address field must be a valid email address.\"]}}"
+        },
+        {
+            "name": "label UTS 46 maps from full width",
+            "path": "/api/emails",
+            "body": "{\"address\":\"a@ｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂ.test\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"address\":\"a@\\uff42\\uff42\\uff42\\uff42\\uff42\\uff42\\uff42\\uff42\\uff42\\uff42\\uff42\\uff42\\uff42\\uff42\\uff42\\uff42\\uff42\\uff42\\uff42\\uff42\\uff42\\uff42\\uff42\\uff42\\uff42\\uff42\\uff42\\uff42\\uff42\\uff42\\uff42\\uff42\\uff42\\uff42\\uff42\\uff42\\uff42\\uff42\\uff42\\uff42\\uff42\\uff42\\uff42\\uff42\\uff42\\uff42\\uff42\\uff42\\uff42\\uff42\\uff42\\uff42\\uff42\\uff42\\uff42\\uff42\\uff42\\uff42\\uff42\\uff42.test\"}}"
+        },
+        {
+            "name": "label holding a character UTS 46 ignores",
+            "path": "/api/emails",
+            "body": "{\"address\":\"a@ééééééééééééééééééééééééééééééééééééééééééééééééééééééé︀︀︀︀.test\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"address\":\"a@\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\ufe00\\ufe00\\ufe00\\ufe00.test\"}}"
+        },
+        {
+            "name": "label holding a character UTS 46 disallows",
+            "path": "/api/emails",
+            "body": "{\"address\":\"a@éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé\\u2028.test\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"address\":\"a@\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u2028.test\"}}"
+        },
+        {
+            "name": "label starting with a combining mark",
+            "path": "/api/emails",
+            "body": "{\"address\":\"a@́éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé.test\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"address\":\"a@\\u0301\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9.test\"}}"
+        },
+        {
+            "name": "label starting with xn--",
+            "path": "/api/emails",
+            "body": "{\"address\":\"a@xn--éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé.test\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"address\":\"a@xn--\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9.test\"}}"
+        },
+        {
+            "name": "label split by an ideographic full stop",
+            "path": "/api/emails",
+            "body": "{\"address\":\"a@éééééééééééééééééééééééééééééééééééééééé。éééééééééééééééééééééééééééééééééééééééé.test\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"address\":\"a@\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u3002\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9.test\"}}"
+        },
+        {
+            "name": "label NFC composes",
+            "path": "/api/emails",
+            "body": "{\"address\":\"a@éééééééééééééééééééééééééééééé.test\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"address\":\"a@e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301.test\"}}"
+        }
+    ],
+    "recorded_with": {
+        "laravel/framework": "v13.44.1",
+        "nesbot/carbon": "3.15.1",
+        "brick/math": "1.0.0",
+        "symfony/http-foundation": "v8.2.0",
+        "egulias/email-validator": "4.0.5",
+        "doctrine/lexer": "3.0.3",
+        "icu": "74.2",
+        "php": "8.5.12",
+        "pcre2": "10.42",
+        "post_max_size": "0"
+    }
+}
