@@ -188,6 +188,20 @@
             "body": "{\"title\":\"ab\\u0001c\",\"size\":\"small\"}",
             "status": 422,
             "response": "{\"message\":\"Titel enth\\u00e4lt unzul\\u00e4ssige Zeichen.\",\"errors\":{\"title\":[\"Titel enth\\u00e4lt unzul\\u00e4ssige Zeichen.\"]}}"
+        },
+        {
+            "name": "custom pattern across a newline",
+            "path": "/api/de/parcels",
+            "body": "{\"title\":\"abc\",\"size\":\"small\",\"tags\":{\"a\\nb\":{\"label\":\"a\",\"count\":6}}}",
+            "status": 422,
+            "response": "{\"message\":\"H\\u00f6chstens 5 St\\u00fcck je Etikett.\",\"errors\":{\"tags.a\\nb.count\":[\"H\\u00f6chstens 5 St\\u00fcck je Etikett.\"]}}"
+        },
+        {
+            "name": "name pattern across a newline",
+            "path": "/api/de/parcels",
+            "body": "{\"title\":\"abc\",\"size\":\"small\",\"tags\":{\"a\\nb\":{\"label\":\"a\",\"count\":\"x\"}}}",
+            "status": 422,
+            "response": "{\"message\":\"St\\u00fcckzahl muss eine ganze Zahl sein.\",\"errors\":{\"tags.a\\nb.count\":[\"St\\u00fcckzahl muss eine ganze Zahl sein.\"]}}"
         }
     ],
     "recorded_with": {
