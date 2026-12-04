@@ -734,8 +734,8 @@ func TestCheckWith(t *testing.T) {
 
 	t.Run("should panic on a message that isn't valid UTF-8", func(t *testing.T) {
 		defer func() {
-			if recover() == nil {
-				t.Error("no panic")
+			if got := recover(); got != "forgery: Options.Message isn't valid UTF-8" {
+				t.Errorf("CheckWith panicked with %v", got)
 			}
 		}()
 		forgery.CheckWith(a.m, forgery.Options{Message: "bad\xffutf8"}, pass)
