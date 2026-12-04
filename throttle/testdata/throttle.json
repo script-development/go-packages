@@ -956,7 +956,7 @@
         }
     ],
     "recorded_with": {
-        "laravel/framework": "v13.43.0",
+        "laravel/framework": "v13.44.1",
         "php": "8.5.12",
         "cache_store": "file"
     }

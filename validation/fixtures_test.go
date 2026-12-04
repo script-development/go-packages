@@ -98,7 +98,7 @@ func loadRecorded(t *testing.T, name, postMax string) fixture {
 		t.Fatal(err)
 	}
 	want := map[string]string{
-		"laravel/framework": "v13.43.0", "php": "8.5.12", "pcre2": "10.42", "nesbot/carbon": "3.15.1",
+		"laravel/framework": "v13.44.1", "php": "8.5.12", "pcre2": "10.42", "nesbot/carbon": "3.15.1",
 		"brick/math": "1.0.0", "symfony/http-foundation": "v8.2.0", "post_max_size": postMax,
 	}
 	for k, v := range want {

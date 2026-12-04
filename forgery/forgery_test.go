@@ -195,7 +195,7 @@ func readFixture(t *testing.T, name string) []row {
 	if err := json.Unmarshal(b, &fixture); err != nil {
 		t.Fatal(err)
 	}
-	if fixture.RecordedWith["laravel/framework"] != "v13.43.0" || len(fixture.Rows) == 0 {
+	if fixture.RecordedWith["laravel/framework"] != "v13.44.1" || len(fixture.Rows) == 0 {
 		t.Fatalf("%s: recorded with %v, %d rows", name, fixture.RecordedWith, len(fixture.Rows))
 	}
 

@@ -35,7 +35,7 @@ func answerOf[T any](t *testing.T, target, body string) string {
 	return got
 }
 
-// TestRulesBeyondTheShapes holds what the three recorded shapes can't reach to Laravel 13.43.0's
+// TestRulesBeyondTheShapes holds what the three recorded shapes can't reach to Laravel 13.44.1's
 // answers for the same rules and data.
 func TestRulesBeyondTheShapes(t *testing.T) {
 	type inArray struct {
@@ -49,6 +49,12 @@ func TestRulesBeyondTheShapes(t *testing.T) {
 	}
 	type item struct {
 		X Field[string] `json:"x" rules:"required|string"`
+	}
+	type numericCrate struct {
+		Crate Field[Number] `path:"crate" rules:"numeric"`
+	}
+	type crateAtLeastTwo struct {
+		Crate Field[int64] `path:"crate" rules:"integer|min:2"`
 	}
 	type explicitAfterWildcard struct {
 		Items Field[[]item] `json:"items" rules:"array"`
@@ -66,6 +72,10 @@ func TestRulesBeyondTheShapes(t *testing.T) {
 		{"a blank value skips rules other than required", answerOf[blankParameter](t, "/x/%20", ``), `{"valid":{"crate":" "}}`},
 		{"explicit keys come before the wildcard's", answerOf[explicitAfterWildcard](t, "/x/1", `{"items":[{"x":5}],"later":5}`),
 			`{"message":"The later field must be a string. (and 1 more error)","errors":{"later":["The later field must be a string."],"items.0.x":["The items.0.x field must be a string."]}}`},
+		// No recorded row carries a vertical tab: these two hold it to ValidatesAttributes::isNumeric.
+		{"numeric refuses a vertical tab", answerOf[numericCrate](t, "/x/%0B1", ``),
+			`{"message":"The crate field must be a number.","errors":{"crate":["The crate field must be a number."]}}`},
+		{"a vertical tab makes the size a string's length", answerOf[crateAtLeastTwo](t, "/x/%0B1", ``), `{"valid":{"crate":"\u000b1"}}`},
 	} {
 		if c.got != c.want {
 			t.Errorf("%s:\n got     %s\n Laravel %s", c.name, c.got, c.want)
