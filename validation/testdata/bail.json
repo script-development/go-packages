@@ -50,6 +50,20 @@
             "response": "{\"message\":\"The notches.a*.name field must be a string. (and 1 more error)\",\"errors\":{\"notches.a*.name\":[\"The notches.a*.name field must be a string.\"],\"notches.ab.name\":[\"The notches.ab.name field must be a string.\"]}}"
         },
         {
+            "name": "notch key with a star after its match",
+            "path": "/api/tallies",
+            "body": "{\"code\":\"ok\",\"note\":\"ok\",\"notches\":{\"ab\":{\"name\":7},\"a*\":{\"name\":7}}}",
+            "status": 422,
+            "response": "{\"message\":\"The notches.ab.name field must be a string.\",\"errors\":{\"notches.ab.name\":[\"The notches.ab.name field must be a string.\"]}}"
+        },
+        {
+            "name": "notch key a lone star after a dotted key",
+            "path": "/api/tallies",
+            "body": "{\"code\":\"ok\",\"note\":\"ok\",\"notches\":{\"a.b\":{\"name\":7},\"*\":{\"name\":7}}}",
+            "status": 422,
+            "response": "{\"message\":\"The notches.a.b.name field must be a string.\",\"errors\":{\"notches.a.b.name\":[\"The notches.a.b.name field must be a string.\"]}}"
+        },
+        {
             "name": "every field passes",
             "path": "/api/tallies",
             "body": "{\"code\":\"ok\",\"note\":\"ok\",\"notches\":[{\"name\":\"abc\",\"qty\":2}],\"size\":3}",

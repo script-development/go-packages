@@ -1,7 +1,10 @@
 package validation
 
 import (
-	"os"
+	"fmt"
+	"math/rand/v2"
+	"net/http"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -54,21 +57,55 @@ func TestTallyRows(t *testing.T) {
 	}
 }
 
-// TestBailDivergent holds the rows of bail-divergent.json, where bail reads only the attribute's
-// own key: each answers differently, and the README names each.
-func TestBailDivergent(t *testing.T) {
-	readme, err := os.ReadFile("../README.md")
-	if err != nil {
-		t.Fatal(err)
+// TestBailScanBound holds what bail compares for item keys holding "*", none matching another, to
+// maxScan: just under it the answer is Laravel's 422, past it 500.
+func TestBailScanBound(t *testing.T) {
+	for _, c := range []struct {
+		items, status int
+	}{{6900, http.StatusUnprocessableEntity}, {7000, http.StatusInternalServerError}} {
+		var b strings.Builder
+		b.WriteString(`{"code":"ok","note":"ok","notches":{`)
+		for i := range c.items {
+			if i > 0 {
+				b.WriteString(",")
+			}
+			fmt.Fprintf(&b, `"x%07d*":{"name":7}`, i)
+		}
+		b.WriteString("}}")
+		status, body := serveBody(t, MustNew[Tally](Policy{}).validate, []byte(b.String()))
+		if status != c.status {
+			t.Fatalf("%d items: got %d %s", c.items, status, clip(body))
+		}
+		more := fmt.Sprintf("(and %d more errors)", c.items-1)
+		if c.status == http.StatusUnprocessableEntity && !strings.Contains(body, more) {
+			t.Errorf("%d items: no %q in %s", c.items, more, clip(body))
+		}
 	}
-	for _, r := range loadFixture(t, "bail-divergent.json").Rows {
-		t.Run(r.Name, func(t *testing.T) {
-			if status, body := answerTally(t, r); status == r.Status && body == r.Response {
-				t.Errorf("answers as Laravel does, so it isn't a divergence: %d %s", status, body)
-			}
-			if !strings.Contains(string(readme), "`"+r.Name+"`") {
-				t.Errorf("the README doesn't name %q", r.Name)
-			}
-		})
+}
+
+// TestStrIs holds strIs to Str::is's own regular expression on short patterns and subjects.
+func TestStrIs(t *testing.T) {
+	alphabet := []string{"a", ".", "*", "é", "\n"}
+	r := rand.New(rand.NewPCG(34, 1))
+	word := func() string {
+		var b strings.Builder
+		for range r.IntN(7) {
+			b.WriteString(alphabet[r.IntN(len(alphabet))])
+		}
+
+		return b.String()
+	}
+	for n := range 5000 {
+		pattern, s := word(), word()
+		switch n {
+		case 0:
+			pattern = ""
+		case 1:
+			pattern = "*"
+		}
+		want := pattern == s || regexp.MustCompile(`(?s)^`+strings.ReplaceAll(regexp.QuoteMeta(pattern), `\*`, ".*")+`\z`).MatchString(s)
+		if got := strIs(pattern, s); got != want {
+			t.Errorf("strIs(%q, %q) = %v, Str::is %v", pattern, s, got, want)
+		}
 	}
 }
