@@ -335,6 +335,10 @@ func decode(oid uint32, v []byte) (driver.Value, error) {
 	case oidTimestamp:
 		t, err := time.ParseInLocation(timestampLayout, string(v), time.UTC)
 		if err != nil {
+			if beyondTime(string(v)) {
+				return bytes.Clone(v), nil
+			}
+
 			return nil, fmt.Errorf("pgwire: a timestamp this driver can't read: %w", err)
 		}
 
@@ -342,6 +346,28 @@ func decode(oid uint32, v []byte) (driver.Value, error) {
 	}
 
 	return bytes.Clone(v), nil
+}
+
+// beyondTime reports whether s is a timestamp Postgres writes that a time.Time can't hold. decode
+// returns it as its text, so the row still reads and only a Scan into a time.Time fails.
+func beyondTime(s string) bool {
+	if s == "infinity" || s == "-infinity" {
+		return true
+	}
+	if date, ok := strings.CutSuffix(s, " BC"); ok {
+		_, err := time.Parse(timestampLayout, date)
+
+		return err == nil
+	}
+	year, rest, ok := strings.Cut(s, "-")
+	if ok && len(year) > 4 && strings.Trim(year, "0123456789") == "" {
+		// 2000 is a leap year, so every day Postgres can send parses.
+		_, err := time.Parse(timestampLayout, "2000-"+rest)
+
+		return err == nil
+	}
+
+	return false
 }
 
 func rowsAffected(tag string) int64 {
