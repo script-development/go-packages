@@ -54,10 +54,11 @@ type validator struct {
 	failed map[string]map[string]bool
 	// implicit holds every expanded attribute as Laravel writes it with its dot placeholder, so
 	// that only an item key without "." or "*" shows raw in a message.
-	implicit map[string]bool
-	isoDates bool
-	dateOnly bool
-	catalog  *catalog
+	implicit     map[string]bool
+	isoDates     bool
+	dateOnly     bool
+	firstFailure bool
+	catalog      *catalog
 	// grown counts what placeholders in the request's own keys added to messages, and
 	// exhausted is set once it passes maxGrowth.
 	grown     int
@@ -148,6 +149,9 @@ func (v *validator) present(a *attribute) bool {
 
 func (v *validator) passes() bool {
 	for _, a := range v.attrs {
+		if v.firstFailure && v.errors.len() > 0 {
+			break
+		}
 		for _, r := range a.rules {
 			v.validate(a, r)
 			if v.exhausted {
@@ -194,9 +198,22 @@ func (v *validator) validatable(a *attribute, r rule, val value) bool {
 	return true
 }
 
-// stop ends an attribute's rules once required has failed on it.
+// stop is shouldStopValidating: with bail, an attribute's rules end at its first message;
+// without, once required has failed on it.
 func (v *validator) stop(a *attribute) bool {
+	if a.has("bail") {
+		return v.hasMessages(a.name)
+	}
+
 	return a.has("required") && v.failed[a.name]["required"]
+}
+
+// hasMessages is MessageBag::has for the key alone. Laravel's also reads a key holding "*" as a
+// pattern over the other keys; the README names that difference.
+func (v *validator) hasMessages(name string) bool {
+	_, ok := v.errors.get(phpKey(name))
+
+	return ok
 }
 
 func (v *validator) check(a *attribute, r rule, val value) bool {
@@ -259,7 +276,7 @@ func (v *validator) check(a *attribute, r rule, val value) bool {
 		return v.after(val, r.params[0])
 	}
 
-	return true // sometimes, nullable
+	return true // sometimes, nullable, bail
 }
 
 // size is getSize, as brick/math reads it: a number's value when the attribute is numeric, an

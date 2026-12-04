@@ -24,10 +24,10 @@
 // A struct field is a nested object whose keys are dotted (mark.code), and a slice of structs a
 // list or object whose items each get the item's rules (readings.*.label).
 //
-// The rules are required, sometimes, nullable, string, integer, numeric, array, in, min, max, date
-// and after. They judge the input as Laravel does: after json_decode and the skeleton's TrimStrings
-// and ConvertEmptyStringsToNull middleware, on PHP's values, with PHP's comparisons. MustNewWith
-// also takes Options, such as a Catalog of an app's own lines in its locale.
+// The rules are bail, required, sometimes, nullable, string, integer, numeric, array, in, min, max,
+// date and after. They judge the input as Laravel does: after json_decode and the skeleton's
+// TrimStrings and ConvertEmptyStringsToNull middleware, on PHP's values, with PHP's comparisons.
+// MustNewWith also takes Options, such as a Catalog of an app's own lines in its locale.
 package validation
 
 import (
@@ -131,6 +131,9 @@ type Policy struct {
 // stays the one that app's Laravel gives; the zero Options is the skeleton's.
 type Options struct {
 	Catalog Catalog
+	// StopOnFirstFailure is a FormRequest's #[StopOnFirstFailure]: once an attribute has a
+	// message, no attribute after it, in Laravel's order, is judged.
+	StopOnFirstFailure bool
 }
 
 // Decoder reads requests into T. MustNew builds one; it is safe for concurrent use.
@@ -138,6 +141,7 @@ type Decoder[T any] struct {
 	schema  *compiled
 	policy  Policy
 	catalog *catalog
+	stop    bool
 }
 
 // MustNew reads T's tags and panics on one it can't hold: an unknown rule, a rule set no selector
@@ -159,7 +163,7 @@ func MustNewWith[T any](p Policy, o Options) *Decoder[T] {
 		panic(err)
 	}
 
-	return &Decoder[T]{schema: s, policy: p, catalog: c}
+	return &Decoder[T]{schema: s, policy: p, catalog: c, stop: o.StopOnFirstFailure}
 }
 
 // Refusal is the answer to a request that doesn't pass.
@@ -247,6 +251,7 @@ func (d *Decoder[T]) validate(r *http.Request) (*array, *Refusal) {
 	v := newValidator(data, rules, d.catalog)
 	v.isoDates = d.policy.ISODates
 	v.dateOnly = d.policy.AllowDateOnly
+	v.firstFailure = d.stop
 	if !v.passes() {
 		if v.exhausted {
 			return nil, serverError

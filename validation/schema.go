@@ -289,6 +289,7 @@ func onlyText(values []string) bool {
 var params = map[string]int{
 	"required": 0, "sometimes": 0, "nullable": 0, "string": 0, "integer": 0, "numeric": 0,
 	"array": 0, "date": 0, "in": -1, "min": 1, "max": 1, "after": 1,
+	"bail": 0,
 }
 
 func parseRules(text string) ([]rule, error) {
