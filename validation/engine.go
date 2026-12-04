@@ -57,6 +57,7 @@ type validator struct {
 	implicit map[string]bool
 	isoDates bool
 	dateOnly bool
+	catalog  *catalog
 	// grown counts what placeholders in the request's own keys added to messages, and
 	// exhausted is set once it passes maxGrowth.
 	grown     int
@@ -68,8 +69,8 @@ type validator struct {
 // PHP builds it until memory_limit stops the request with a 500; this answers 500 at 16 MiB.
 const maxGrowth = 16 << 20
 
-func newValidator(data *array, rules []declared) *validator {
-	v := &validator{data: data, errors: newArray(), failed: map[string]map[string]bool{}, implicit: map[string]bool{}}
+func newValidator(data *array, rules []declared, c *catalog) *validator {
+	v := &validator{data: data, errors: newArray(), failed: map[string]map[string]bool{}, implicit: map[string]bool{}, catalog: c}
 	var wildcards []declared
 	for _, d := range rules {
 		switch {
@@ -362,10 +363,10 @@ var lines = map[string]string{
 	"max.string":  "The :attribute field must not be greater than :max characters.",
 }
 
-// message is getMessage then makeReplacements: Laravel 13's English line, and each placeholder
-// replaced in Laravel's order, over the text the earlier replacements left.
-func (v *validator) message(a *attribute, r rule) string {
-	line := lines[r.name]
+// line is getMessage: the catalog's custom line for the attribute and rule, typed first for a
+// size rule, then the catalog's line for the rule, then Laravel 13's English one.
+func (v *validator) line(a *attribute, r rule) string {
+	key := r.name
 	if r.name == "min" || r.name == "max" {
 		typ := "string"
 		switch {
@@ -374,46 +375,78 @@ func (v *validator) message(a *attribute, r rule) string {
 		case a.has("array"):
 			typ = "array"
 		}
-		line = lines[r.name+"."+typ]
+		// Laravel types the custom key by the rules under the attribute's name, which an item
+		// key holding "." or "*" keeps none of.
+		custom := typ
+		if a.name != a.enc {
+			custom = "string"
+		}
+		if t, ok := v.catalog.customLine(a.name + "." + r.name + "." + custom); ok {
+			return t
+		}
+		key += "." + typ
 	}
+	if t, ok := v.catalog.customLine(a.name + "." + r.name); ok {
+		return t
+	}
+	if t, ok := v.catalog.lines[key]; ok {
+		return t
+	}
+
+	return lines[key]
+}
+
+// message is makeReplacements over line: each placeholder replaced in Laravel's order, over the
+// text the earlier replacements left.
+func (v *validator) message(a *attribute, r rule) string {
+	line := v.line(a, r)
+	replace := func(m, old, repl string) string { return v.fill(line, m, old, repl, strings.Index) }
 	key := a.name
 	shown := v.displayable(key)
-	m := strings.Replace(line, ":attribute", shown, 1)
-	m = v.replace(m, ":ATTRIBUTE", strings.ToUpper(shown))
-	m = v.replace(m, ":Attribute", ucfirst(shown))
+	m := replace(line, ":attribute", shown)
+	m = replace(m, ":ATTRIBUTE", strings.ToUpper(shown))
+	m = replace(m, ":Attribute", ucfirst(shown))
 	if strings.Contains(m, ":input") {
 		if val, _ := v.value(a); val.k != kArray {
-			m = v.replace(m, ":input", displayableValue(val))
+			m = replace(m, ":input", displayableValue(val))
 		}
 	}
-	m = v.indexPlaceholder(m, key, "index", func(n int64) string { return strconv.FormatInt(n, 10) })
-	m = v.indexPlaceholder(m, key, "position", func(n int64) string { return strconv.FormatInt(n+1, 10) })
-	m = v.indexPlaceholder(m, key, "ordinal-position", func(n int64) string { return ordinal(n + 1) })
+	m = v.indexPlaceholder(line, m, key, "index", func(n int64) string { return strconv.FormatInt(n, 10) })
+	m = v.indexPlaceholder(line, m, key, "position", func(n int64) string { return strconv.FormatInt(n+1, 10) })
+	m = v.indexPlaceholder(line, m, key, "ordinal-position", func(n int64) string { return ordinal(n + 1) })
 	switch r.name {
 	case "min":
-		m = v.replace(m, ":min", r.params[0])
+		m = replace(m, ":min", r.params[0])
 	case "max":
-		m = v.replace(m, ":max", r.params[0])
+		m = replace(m, ":max", r.params[0])
 	case "in":
 		joined := strings.Join(r.params, ", ")
 		titled := make([]string, len(r.params))
 		for i, p := range r.params {
 			titled[i] = ucfirst(p)
 		}
-		m = v.replace(m, ":values", joined)
-		m = v.replace(m, ":VALUES", strings.ToUpper(joined))
-		m = v.replace(m, ":Values", strings.Join(titled, ", "))
+		m = replace(m, ":values", joined)
+		m = replace(m, ":VALUES", strings.ToUpper(joined))
+		m = replace(m, ":Values", strings.Join(titled, ", "))
 	case "after":
-		m = v.replace(m, ":date", v.displayable(r.params[0]))
+		m = replace(m, ":date", v.displayable(r.params[0]))
 	}
 
 	return m
 }
 
-// replace is str_replace after the line's own :attribute is filled, where any further match is
-// in the request's text, and counts what it adds against maxGrowth.
-func (v *validator) replace(m, old, repl string) string {
-	return v.replaceFunc(m, old, repl, strings.Index)
+// fill is str_replace, counting against maxGrowth only what it adds at matches in the request's
+// text: each match the line itself holds is credited first.
+func (v *validator) fill(line, m, old, repl string, index func(string, string) int) string {
+	if d := len(repl) - len(old); d > 0 {
+		own := line
+		if index == nil {
+			own = asciiLower(line)
+		}
+		v.grown -= d * strings.Count(own, old)
+	}
+
+	return v.replaceFunc(m, old, repl, index)
 }
 
 func (v *validator) replaceFunc(m, old, repl string, index func(string, string) int) string {
@@ -448,9 +481,12 @@ func (v *validator) replaceFunc(m, old, repl string, index func(string, string) 
 	return b.String()
 }
 
-// displayable is getDisplayableAttribute without custom names: an expanded attribute as it is,
-// anything else snake-cased with "_" as a space.
+// displayable is getDisplayableAttribute: the catalog's name, else an expanded attribute as it is,
+// and anything else snake-cased with "_" as a space.
 func (v *validator) displayable(key string) string {
+	if name, ok := v.catalog.attribute(key); ok {
+		return name
+	}
 	if v.implicit[key] {
 		return key
 	}
@@ -533,7 +569,7 @@ var positionWords = []string{"first", "second", "third", "fourth", "fifth", "six
 // turn, fills ":first-<name>", ":second-<name>" and so on, and the first also fills ":<name>",
 // case-insensitively. From the eleventh on, every segment fills ":other-<name>", which only the
 // eleventh can still find.
-func (v *validator) indexPlaceholder(m, key, name string, format func(int64) string) string {
+func (v *validator) indexPlaceholder(line, m, key, name string, format func(int64) string) string {
 	lower := asciiLower(m)
 	if !strings.Contains(lower, ":"+name) && !strings.Contains(lower, "-"+name) {
 		return m
@@ -547,13 +583,13 @@ func (v *validator) indexPlaceholder(m, key, name string, format func(int64) str
 		}
 		n := phpIntCast(seg)
 		if nth == 1 {
-			m = v.replaceFunc(m, ":"+name, format(n), nil)
+			m = v.fill(line, m, ":"+name, format(n), nil)
 		}
 		word := "other"
 		if nth <= len(positionWords) {
 			word = positionWords[nth-1]
 		}
-		m = v.replaceFunc(m, ":"+word+"-"+name, format(n), nil)
+		m = v.fill(line, m, ":"+word+"-"+name, format(n), nil)
 		nth++
 	}
 
@@ -673,7 +709,7 @@ func set(a *array, path []key, val value) {
 }
 
 // summary is ValidationException's message: the first error, and how many more there are.
-func summary(errors *array) string {
+func summary(errors *array, c *catalog) string {
 	var all []string
 	for _, list := range errors.vals {
 		for _, m := range list.a.vals {
@@ -683,12 +719,9 @@ func summary(errors *array) string {
 	if len(all) == 0 {
 		return "The given data was invalid."
 	}
-	switch n := len(all) - 1; n {
-	case 0:
-		return all[0]
-	case 1:
-		return all[0] + " (and 1 more error)"
-	default:
-		return all[0] + " (and " + strconv.Itoa(n) + " more errors)"
+	if n := len(all) - 1; n > 0 {
+		return all[0] + " " + c.moreErrors(n)
 	}
+
+	return all[0]
 }
