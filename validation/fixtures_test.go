@@ -141,6 +141,7 @@ func answer(t *testing.T, r fixtureRow, p Policy) (int, string) {
 		route("POST "+prefix+"/entries", MustNew[Entry](p).validate)
 		route("POST "+prefix+"/crates/{crate}", MustNew[Crate](p).validate)
 		route("POST "+prefix+"/rounds", MustNew[Round](p).validate)
+		route("POST "+prefix+"/flags", MustNew[Flags](p).validate)
 	}
 
 	req := httptest.NewRequest(http.MethodPost, r.Path, bytes.NewReader(r.body(t)))
@@ -159,7 +160,7 @@ func answer(t *testing.T, r fixtureRow, p Policy) (int, string) {
 
 // TestFixtures holds every recorded row: the same status and the same bytes as Laravel's.
 func TestFixtures(t *testing.T) {
-	for _, name := range []string{"entries.json", "crates.json", "rounds.json"} {
+	for _, name := range []string{"entries.json", "crates.json", "rounds.json", "flags.json"} {
 		for _, r := range loadFixture(t, name).Rows {
 			t.Run(strings.TrimSuffix(name, ".json")+"/"+r.Name, func(t *testing.T) {
 				status, body := answer(t, r, Policy{})
