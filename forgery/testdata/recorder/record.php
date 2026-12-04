@@ -54,6 +54,15 @@ foreach (array_slice($argv, 1) as $file) {
     $fixture['recorded_with'] = $versions;
 
     foreach ($fixture['rows'] as &$row) {
+        if (array_key_exists('set_cookie', $row)) {
+            [, $set] = send('GET', 'http://app.example.test/token', [], [], ['HTTP_ACCEPT' => 'application/json'], '');
+            $row['set_cookie'] = array_map(
+                fn ($c) => preg_replace(['/^([^=]*)=[^;]*/', '/; expires=[^;]*/'], ['$1={value}', '; expires={expires}'], (string) $c),
+                ['session' => $set[config('session.cookie')], 'xsrf' => $set['XSRF-TOKEN']],
+            );
+
+            continue;
+        }
         $mine = visit();
         $other = visit();
         $server = ['HTTP_ACCEPT' => $row['accept'] ?? 'application/json'];
@@ -117,7 +126,9 @@ foreach (array_slice($argv, 1) as $file) {
     }
     unset($row);
     foreach ($fixture['rows'] as &$row) {
-        $row['headers'] = (object) ($row['headers'] ?? []);
+        if (!array_key_exists('set_cookie', $row)) {
+            $row['headers'] = (object) ($row['headers'] ?? []);
+        }
     }
     unset($row);
 
