@@ -27,6 +27,10 @@ type Options struct {
 	ClientIP   func(*http.Request) string
 	Secure     func(*http.Request) bool
 	Now        func() time.Time
+	// Fail, if set, answers a request whose session couldn't be loaded or saved, in place of a
+	// text/plain 500, and is given the error. Its w carries the headers set before it was called,
+	// with every Set-Cookie and Content-Length removed when the save failed.
+	Fail func(w http.ResponseWriter, r *http.Request, err error)
 }
 
 // Manager is safe for concurrent use: nothing in it changes after New.
@@ -39,6 +43,7 @@ type Manager struct {
 	clientIP   func(*http.Request) string
 	secure     func(*http.Request) bool
 	now        func() time.Time
+	fail       func(w http.ResponseWriter, r *http.Request, err error)
 }
 
 func New(opts Options) (*Manager, error) {
@@ -57,7 +62,7 @@ func New(opts Options) (*Manager, error) {
 		now = time.Now
 	}
 
-	return &Manager{db: opts.DB, sealer: s, cookieName: opts.CookieName, domain: opts.Domain, lifetime: opts.Lifetime, clientIP: opts.ClientIP, secure: opts.Secure, now: now}, nil
+	return &Manager{db: opts.DB, sealer: s, cookieName: opts.CookieName, domain: opts.Domain, lifetime: opts.Lifetime, clientIP: opts.ClientIP, secure: opts.Secure, now: now, fail: opts.Fail}, nil
 }
 
 // cut is the oldest last_activity a live session may have. The read and the prune share it, so a
@@ -189,7 +194,7 @@ func (m *Manager) Around(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		s, err := m.load(r)
 		if err != nil {
-			http.Error(w, "Server Error", http.StatusInternalServerError)
+			m.failure(w, r, err)
 
 			return
 		}
@@ -238,12 +243,22 @@ func (w *saving) commit(status int) {
 	}
 	if w.s.failed != nil {
 		w.ResponseWriter.Header().Del("Set-Cookie")
-		http.Error(w.ResponseWriter, "Server Error", http.StatusInternalServerError)
+		w.ResponseWriter.Header().Del("Content-Length")
+		w.s.m.failure(w.ResponseWriter, w.r, w.s.failed)
 
 		return
 	}
 	http.SetCookie(w.ResponseWriter, w.s.m.cookieFor(w.r, w.s.cookie))
 	w.ResponseWriter.WriteHeader(status)
+}
+
+func (m *Manager) failure(w http.ResponseWriter, r *http.Request, err error) {
+	if m.fail != nil {
+		m.fail(w, r, err)
+
+		return
+	}
+	http.Error(w, "Server Error", http.StatusInternalServerError)
 }
 
 func (w *saving) WriteHeader(status int) {
