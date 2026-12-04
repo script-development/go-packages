@@ -10,13 +10,12 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/script-development/go-packages/internal/phpstr"
+	"github.com/script-development/go-packages/phpjson"
 	"github.com/script-development/go-packages/session"
 )
-
-// refusal is Laravel's answer to a token mismatch, as it renders it for a request that expects JSON.
-const refusal = "{\n    \"message\": \"CSRF token mismatch.\"\n}"
 
 // Go's own bounds for a form body: ParseForm's for a urlencoded one, FormValue's memory for a
 // multipart one.
@@ -29,6 +28,24 @@ const (
 // the request's session, so it goes inside m.Around. A request that carries no session cookie but a
 // bearer token isn't checked: it has no session to forge, and it is left to the bearer guard.
 func Check(m *session.Manager, next http.Handler) http.Handler {
+	return CheckWith(m, Options{}, next)
+}
+
+// Options changes what Check answers.
+type Options struct {
+	// Message is the 419's message, as an app that maps TokenMismatchException to its own sends it.
+	// Empty is Laravel's own, "CSRF token mismatch.".
+	Message string
+}
+
+// CheckWith is Check with opts. It panics on a Message that isn't valid UTF-8.
+func CheckWith(m *session.Manager, opts Options, next http.Handler) http.Handler {
+	message := opts.Message
+	if message == "" {
+		message = "CSRF token mismatch."
+	}
+	refusal := refusalBody(message)
+
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if bearerOnly(r, m.CookieName()) {
 			next.ServeHTTP(w, r)
@@ -52,6 +69,23 @@ func Check(m *session.Manager, next http.Handler) http.Handler {
 		next.ServeHTTP(cw, r)
 		cw.add()
 	})
+}
+
+// refusalBody is Laravel's answer to a token mismatch, as its handler renders it for a request that
+// expects JSON: json_encode with JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES.
+func refusalBody(message string) string {
+	if !utf8.ValidString(message) {
+		panic("forgery: Options.Message isn't valid UTF-8")
+	}
+	parts := strings.Split(message, "/")
+	for i, part := range parts {
+		var j phpjson.Writer
+		j.String(part)
+		quoted := j.Text()
+		parts[i] = quoted[1 : len(quoted)-1]
+	}
+
+	return "{\n    \"message\": \"" + strings.Join(parts, "/") + "\"\n}"
 }
 
 func bearerOnly(r *http.Request, cookieName string) bool {
