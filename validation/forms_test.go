@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/hex"
 	"encoding/json"
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -18,6 +19,10 @@ type Note struct {
 	Flag  Field[string] `json:"flag" rules:"required|string|in:0,1,"`
 	Memo  Field[string] `json:"memo" rules:"nullable|string|min:3"`
 }
+
+// noBound is the MaxBytes a Forms Decoder needs to read a body of any length, as the rows recorded
+// with post_max_size=0 were read.
+const noBound = math.MaxInt64
 
 type formRow struct {
 	fixtureRow
@@ -79,18 +84,18 @@ func answerForm(t *testing.T, method, path, contentType string, body []byte, o O
 			_, _ = w.Write([]byte(`{"valid":` + j.Text() + "}"))
 		})
 	}
-	entries := MustNewWith[Entry](Policy{}, o).validate
+	entries := MustNewWith[Entry](Policy{MaxBytes: noBound}, o).validate
 	for _, m := range []string{"POST", "PUT", "PATCH", "DELETE", "GET", "OPTIONS", "QUERY"} {
 		route(m+" /api/entries", entries, false)
 	}
-	route("POST /api/known/entries", MustNewWith[Entry](Policy{KnownFields: true}, o).validate, false)
-	route("POST /api/plain/entries", MustNewWith[Entry](Policy{PlainText: true}, o).validate, false)
+	route("POST /api/known/entries", MustNewWith[Entry](Policy{KnownFields: true, MaxBytes: noBound}, o).validate, false)
+	route("POST /api/plain/entries", MustNewWith[Entry](Policy{PlainText: true, MaxBytes: noBound}, o).validate, false)
 	route("POST /api/hex/entries", entries, true)
-	route("POST /api/notes", MustNewWith[Note](Policy{}, o).validate, false)
-	route("POST /api/emails", MustNewWith[EmailAddress](Policy{}, o).validate, false)
-	route("POST /api/crates/{crate}", MustNewWith[Crate](Policy{}, o).validate, false)
-	route("POST /api/never-trim", MustNewWith[NeverTrimAccount](Policy{}, o).validate, false)
-	route("POST /api/de/parcels", MustNewWith[Parcel](Policy{}, Options{Catalog: loadCatalog(t), Forms: o.Forms}).validate, false)
+	route("POST /api/notes", MustNewWith[Note](Policy{MaxBytes: noBound}, o).validate, false)
+	route("POST /api/emails", MustNewWith[EmailAddress](Policy{MaxBytes: noBound}, o).validate, false)
+	route("POST /api/crates/{crate}", MustNewWith[Crate](Policy{MaxBytes: noBound}, o).validate, false)
+	route("POST /api/never-trim", MustNewWith[NeverTrimAccount](Policy{MaxBytes: noBound}, o).validate, false)
+	route("POST /api/de/parcels", MustNewWith[Parcel](Policy{MaxBytes: noBound}, Options{Catalog: loadCatalog(t), Forms: o.Forms}).validate, false)
 
 	req := httptest.NewRequest(method, path, bytes.NewReader(body))
 	if contentType != "" {
@@ -199,11 +204,11 @@ func TestFixturesWithForms(t *testing.T) {
 		file, postMax string
 		policy        Policy
 	}{
-		{"entries.json", "0", Policy{}},
-		{"crates.json", "0", Policy{}},
-		{"rounds.json", "0", Policy{}},
-		{"plain.json", "0", Policy{PlainText: true}},
-		{"known.json", "0", Policy{KnownFields: true}},
+		{"entries.json", "0", Policy{MaxBytes: noBound}},
+		{"crates.json", "0", Policy{MaxBytes: noBound}},
+		{"rounds.json", "0", Policy{MaxBytes: noBound}},
+		{"plain.json", "0", Policy{PlainText: true, MaxBytes: noBound}},
+		{"known.json", "0", Policy{KnownFields: true, MaxBytes: noBound}},
 		{"max-bytes.json", "1K", Policy{MaxBytes: 1024}},
 	} {
 		for _, r := range loadRecorded(t, c.file, c.postMax).Rows {

@@ -79,7 +79,7 @@ func TestInput(t *testing.T) {
 		{"Forms and Query", Options{Forms: true, Query: true}},
 		{"Forms and Query with the skeleton's NeverTrim", Options{Forms: true, Query: true, NeverTrim: skeletonNeverTrim}},
 	} {
-		d := MustNewWith[Entry](Policy{}, b.options)
+		d := MustNewWith[Entry](Policy{MaxBytes: noBound}, b.options)
 		for _, r := range loadInput(t) {
 			if !b.options.Forms && !strings.Contains(*r.ContentType, "/json") ||
 				!b.options.Query && strings.Contains(r.Path, "?") ||
@@ -137,7 +137,7 @@ func TestInputThenDecode(t *testing.T) {
 	for _, r := range loadQuery(t) {
 		requests = append(requests, request{"query/" + r.Name, r.method(), r.Path, r.ContentType, r.body(t)})
 	}
-	d := MustNewWith[Entry](Policy{}, Options{Forms: true, Query: true})
+	d := MustNewWith[Entry](Policy{MaxBytes: noBound}, Options{Forms: true, Query: true})
 	for _, c := range requests {
 		t.Run(c.name, func(t *testing.T) {
 			want, wantRefusal := d.Decode(newRequest(c.method, c.path, c.contentType, c.body))

@@ -213,6 +213,8 @@ func TestMustNewRefuses(t *testing.T) {
 		{"a malformed tag", func() { mustCompile(`json:"a" rules:"string`) }, "a malformed tag"},
 		{"a tag twice", func() { mustCompile(`json:"a" json:"b" rules:"string"`) }, "the tag json is given twice"},
 		{"AllowDateOnly without ISODates", func() { MustNew[Round](Policy{AllowDateOnly: true}) }, "AllowDateOnly needs ISODates"},
+		{"Forms with MaxBytes 0", func() { MustNewWith[Round](Policy{}, Options{Forms: true}) }, "Forms needs MaxBytes above 0"},
+		{"Forms with MaxBytes -1", func() { MustNewWith[Round](Policy{MaxBytes: -1}, Options{Forms: true}) }, "Forms needs MaxBytes above 0"},
 		{"email:strict", func() { mustCompile(`json:"a" rules:"email:strict"`) }, `rule "email:strict" `},
 		{"email:dns", func() { mustCompile(`json:"a" rules:"email:dns"`) }, `rule "email:dns" `},
 		{"email:spoof", func() { mustCompile(`json:"a" rules:"email:spoof"`) }, `rule "email:spoof" `},
@@ -236,6 +238,13 @@ func TestMustNewRefuses(t *testing.T) {
 			c.new()
 		})
 	}
+}
+
+// TestFormsMaxBytesBuilds holds the builds beside the Forms panic: Forms with MaxBytes 1, and
+// MaxBytes 0 without Forms.
+func TestFormsMaxBytesBuilds(t *testing.T) {
+	MustNewWith[Round](Policy{MaxBytes: 1}, Options{Forms: true})
+	MustNewWith[Round](Policy{}, Options{})
 }
 
 // TestTypedControls holds the tags the type rules leave open: a field whose every set fixes its
