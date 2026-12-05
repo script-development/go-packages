@@ -1,0 +1,167 @@
+{
+    "rows": [
+        {
+            "name": "trimform password padded, urlencoded",
+            "path": "/api/never-trim",
+            "content_type": "application/x-www-form-urlencoded",
+            "body": "password=%20%20abcdefghij%20%20&password_confirmation=%20%20abcdefghij%20%20",
+            "status": 200,
+            "response": "{\"valid\":{\"password\":\"  abcdefghij  \"}}"
+        },
+        {
+            "name": "trimform password padded, multipart",
+            "path": "/api/never-trim",
+            "content_type": "multipart/form-data; boundary=b0und",
+            "body": "--b0und\r\nContent-Disposition: form-data; name=\"password\"\r\n\r\n  abcdefghij  \r\n--b0und\r\nContent-Disposition: form-data; name=\"password_confirmation\"\r\n\r\n  abcdefghij  \r\n--b0und--\r\n",
+            "status": 200,
+            "response": "{\"valid\":{\"password\":\"  abcdefghij  \"}}"
+        },
+        {
+            "name": "trimform password only spaces, urlencoded",
+            "path": "/api/never-trim",
+            "content_type": "application/x-www-form-urlencoded",
+            "body": "password=%20%20%20&password_confirmation=%20%20%20",
+            "status": 422,
+            "response": "{\"message\":\"The password field is required.\",\"errors\":{\"password\":[\"The password field is required.\"]}}"
+        },
+        {
+            "name": "trimform password only spaces, multipart",
+            "path": "/api/never-trim",
+            "content_type": "multipart/form-data; boundary=b0und",
+            "body": "--b0und\r\nContent-Disposition: form-data; name=\"password\"\r\n\r\n   \r\n--b0und\r\nContent-Disposition: form-data; name=\"password_confirmation\"\r\n\r\n   \r\n--b0und--\r\n",
+            "status": 422,
+            "response": "{\"message\":\"The password field is required.\",\"errors\":{\"password\":[\"The password field is required.\"]}}"
+        },
+        {
+            "name": "trimform confirmation unpadded, urlencoded",
+            "path": "/api/never-trim",
+            "content_type": "application/x-www-form-urlencoded",
+            "body": "password=%20%20abcdefghij%20%20&password_confirmation=abcdefghij",
+            "status": 422,
+            "response": "{\"message\":\"The password field confirmation does not match.\",\"errors\":{\"password\":[\"The password field confirmation does not match.\"]}}"
+        },
+        {
+            "name": "trimform confirmation unpadded, multipart",
+            "path": "/api/never-trim",
+            "content_type": "multipart/form-data; boundary=b0und",
+            "body": "--b0und\r\nContent-Disposition: form-data; name=\"password\"\r\n\r\n  abcdefghij  \r\n--b0und\r\nContent-Disposition: form-data; name=\"password_confirmation\"\r\n\r\nabcdefghij\r\n--b0und--\r\n",
+            "status": 422,
+            "response": "{\"message\":\"The password field confirmation does not match.\",\"errors\":{\"password\":[\"The password field confirmation does not match.\"]}}"
+        },
+        {
+            "name": "trimform current_password padded, urlencoded",
+            "path": "/api/never-trim",
+            "content_type": "application/x-www-form-urlencoded",
+            "body": "password=abcdefghijkl&password_confirmation=abcdefghijkl&current_password=%20abcdefghijkl%20",
+            "status": 200,
+            "response": "{\"valid\":{\"password\":\"abcdefghijkl\",\"current_password\":\" abcdefghijkl \"}}"
+        },
+        {
+            "name": "trimform current_password padded, multipart",
+            "path": "/api/never-trim",
+            "content_type": "multipart/form-data; boundary=b0und",
+            "body": "--b0und\r\nContent-Disposition: form-data; name=\"password\"\r\n\r\nabcdefghijkl\r\n--b0und\r\nContent-Disposition: form-data; name=\"password_confirmation\"\r\n\r\nabcdefghijkl\r\n--b0und\r\nContent-Disposition: form-data; name=\"current_password\"\r\n\r\n abcdefghijkl \r\n--b0und--\r\n",
+            "status": 200,
+            "response": "{\"valid\":{\"password\":\"abcdefghijkl\",\"current_password\":\" abcdefghijkl \"}}"
+        },
+        {
+            "name": "trimform label trimmed, urlencoded",
+            "path": "/api/never-trim",
+            "content_type": "application/x-www-form-urlencoded",
+            "body": "password=abcdefghijkl&password_confirmation=abcdefghijkl&label=%20%20x%20%20",
+            "status": 200,
+            "response": "{\"valid\":{\"password\":\"abcdefghijkl\",\"label\":\"x\"}}"
+        },
+        {
+            "name": "trimform label trimmed, multipart",
+            "path": "/api/never-trim",
+            "content_type": "multipart/form-data; boundary=b0und",
+            "body": "--b0und\r\nContent-Disposition: form-data; name=\"password\"\r\n\r\nabcdefghijkl\r\n--b0und\r\nContent-Disposition: form-data; name=\"password_confirmation\"\r\n\r\nabcdefghijkl\r\n--b0und\r\nContent-Disposition: form-data; name=\"label\"\r\n\r\n  x  \r\n--b0und--\r\n",
+            "status": 200,
+            "response": "{\"valid\":{\"password\":\"abcdefghijkl\",\"label\":\"x\"}}"
+        },
+        {
+            "name": "trimform nested password trimmed, urlencoded",
+            "path": "/api/never-trim",
+            "content_type": "application/x-www-form-urlencoded",
+            "body": "password=abcdefghijkl&password_confirmation=abcdefghijkl&items[0][password]=%20x%20",
+            "status": 200,
+            "response": "{\"valid\":{\"password\":\"abcdefghijkl\",\"items\":[{\"password\":\"x\"}]}}"
+        },
+        {
+            "name": "trimform nested password trimmed, multipart",
+            "path": "/api/never-trim",
+            "content_type": "multipart/form-data; boundary=b0und",
+            "body": "--b0und\r\nContent-Disposition: form-data; name=\"password\"\r\n\r\nabcdefghijkl\r\n--b0und\r\nContent-Disposition: form-data; name=\"password_confirmation\"\r\n\r\nabcdefghijkl\r\n--b0und\r\nContent-Disposition: form-data; name=\"items[0][password]\"\r\n\r\n x \r\n--b0und--\r\n",
+            "status": 200,
+            "response": "{\"valid\":{\"password\":\"abcdefghijkl\",\"items\":[{\"password\":\"x\"}]}}"
+        },
+        {
+            "name": "trimform star pattern keeps a UTF-8 key padded, urlencoded",
+            "path": "/api/trimform/hex",
+            "content_type": "application/x-www-form-urlencoded",
+            "body": "trimform[a][text]=%20%20x%20%20",
+            "status": 200,
+            "response": "{\"valid\":{\"7472696d666f726d\":{\"61\":{\"74657874\":\"2020782020\"}}}}"
+        },
+        {
+            "name": "trimform star pattern keeps a UTF-8 key padded, multipart",
+            "path": "/api/trimform/hex",
+            "content_type": "multipart/form-data; boundary=b0und",
+            "body": "--b0und\r\nContent-Disposition: form-data; name=\"trimform[a][text]\"\r\n\r\n  x  \r\n--b0und--\r\n",
+            "status": 200,
+            "response": "{\"valid\":{\"7472696d666f726d\":{\"61\":{\"74657874\":\"2020782020\"}}}}"
+        },
+        {
+            "name": "trimform star pattern trims a key that isn't UTF-8, urlencoded",
+            "path": "/api/trimform/hex",
+            "content_type": "application/x-www-form-urlencoded",
+            "body": "trimform[%FF][text]=%20%20x%20%20",
+            "status": 200,
+            "response": "{\"valid\":{\"7472696d666f726d\":{\"ff\":{\"74657874\":\"78\"}}}}"
+        },
+        {
+            "name": "trimform star pattern trims a key that isn't UTF-8, multipart",
+            "path": "/api/trimform/hex",
+            "content_type": "multipart/form-data; boundary=b0und",
+            "body_base64": "LS1iMHVuZA0KQ29udGVudC1EaXNwb3NpdGlvbjogZm9ybS1kYXRhOyBuYW1lPSJ0cmltZm9ybVv/XVt0ZXh0XSINCg0KICB4ICANCi0tYjB1bmQtLQ0K",
+            "status": 200,
+            "response": "{\"valid\":{\"7472696d666f726d\":{\"ff\":{\"74657874\":\"78\"}}}}"
+        },
+        {
+            "name": "trimform star pattern beside a key that isn't UTF-8, urlencoded",
+            "path": "/api/trimform/hex",
+            "content_type": "application/x-www-form-urlencoded",
+            "body": "trimform[a][text]=%20%20x%20%20&trimform[%FF][text]=%20%20y%20%20",
+            "status": 200,
+            "response": "{\"valid\":{\"7472696d666f726d\":{\"61\":{\"74657874\":\"2020782020\"},\"ff\":{\"74657874\":\"79\"}}}}"
+        },
+        {
+            "name": "trimform star pattern beside a key that isn't UTF-8, multipart",
+            "path": "/api/trimform/hex",
+            "content_type": "multipart/form-data; boundary=b0und",
+            "body_base64": "LS1iMHVuZA0KQ29udGVudC1EaXNwb3NpdGlvbjogZm9ybS1kYXRhOyBuYW1lPSJ0cmltZm9ybVthXVt0ZXh0XSINCg0KICB4ICANCi0tYjB1bmQNCkNvbnRlbnQtRGlzcG9zaXRpb246IGZvcm0tZGF0YTsgbmFtZT0idHJpbWZvcm1b/11bdGV4dF0iDQoNCiAgeSAgDQotLWIwdW5kLS0NCg==",
+            "status": 200,
+            "response": "{\"valid\":{\"7472696d666f726d\":{\"61\":{\"74657874\":\"2020782020\"},\"ff\":{\"74657874\":\"79\"}}}}"
+        }
+    ],
+    "recorded_with": {
+        "laravel/framework": "v13.44.1",
+        "nesbot/carbon": "3.15.1",
+        "brick/math": "1.0.0",
+        "symfony/http-foundation": "v8.2.0",
+        "egulias/email-validator": "4.0.5",
+        "doctrine/lexer": "3.0.3",
+        "icu": "74.2",
+        "php": "8.5.12",
+        "pcre2": "10.42",
+        "post_max_size": "0",
+        "max_input_vars": "1000",
+        "max_input_nesting_level": "64",
+        "upload_max_filesize": "2M",
+        "max_file_uploads": "20",
+        "max_multipart_body_parts": "-1",
+        "display_errors": "",
+        "arg_separator.input": "&"
+    }
+}

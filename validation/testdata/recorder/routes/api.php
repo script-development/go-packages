@@ -60,3 +60,16 @@ Route::match(['get', 'post', 'put'], '/input/{name}', function (Request $request
 
     return response()->json(['type' => get_debug_type($input), 'hex' => is_array($input) ? null : bin2hex((string) $input)]);
 });
+
+Route::post('/trimform/hex', function (Requests\TrimFormRequest $request) {
+    $hex = function (array $a) use (&$hex): array {
+        $out = [];
+        foreach ($a as $key => $value) {
+            $out[bin2hex((string) $key)] = is_array($value) ? $hex($value) : (is_string($value) ? bin2hex($value) : $value);
+        }
+
+        return $out;
+    };
+
+    return response()->json(['valid' => $hex($request->validated())]);
+});
