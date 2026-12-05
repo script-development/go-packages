@@ -138,7 +138,8 @@ type Options struct {
 	// Catalog's.
 	Messages []Line
 	// Forms also reads an application/x-www-form-urlencoded or multipart/form-data body, as PHP
-	// parses it into $_POST and $_FILES and Laravel merges the files into the input.
+	// parses it into $_POST and $_FILES and Laravel merges the files into the input. It needs a
+	// Policy.MaxBytes above 0.
 	Forms bool
 	// NeverTrim holds TrimStrings' except list: Str::is patterns on the dotted key
 	// (items.0.password), whose "*" matches any text, dots included. Laravel's skeleton holds
@@ -171,10 +172,13 @@ type Decoder[T any] struct {
 func MustNew[T any](p Policy) *Decoder[T] { return MustNewWith[T](p, Options{}) }
 
 // MustNewWith is MustNew with Options, and panics also on a Catalog, Messages, NeverTrim or
-// Rules it can't hold.
+// Rules it can't hold, and on Forms without a MaxBytes above 0.
 func MustNewWith[T any](p Policy, o Options) *Decoder[T] {
 	if p.AllowDateOnly && !p.ISODates {
 		panic(errors.New("validation: AllowDateOnly needs ISODates"))
+	}
+	if o.Forms && p.MaxBytes <= 0 {
+		panic(errors.New("validation: Forms needs MaxBytes above 0"))
 	}
 	c, err := compileCatalog(o.Catalog)
 	if err != nil {
