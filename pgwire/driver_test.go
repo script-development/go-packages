@@ -196,6 +196,9 @@ var timestampsBeyondTime = []string{
 	"12000-02-29 00:00:00",
 	"0001-01-01 00:00:00 BC",
 	"0001-01-01 00:00:00.5 BC",
+	"0001-02-29 00:00:00 BC",
+	"0005-02-29 00:00:00 BC",
+	"0401-02-29 00:00:00 BC",
 	"4714-11-24 00:00:00 BC",
 }
 
@@ -286,11 +289,86 @@ func TestDecodeRefusesOtherTimestampText(t *testing.T) {
 		"0001-01-01 00:00:00BC",
 		"10000-01-01 00:00:00 BC",
 		"0001-02-30 00:00:00 BC",
+		"0002-02-29 00:00:00 BC",
+		"0101-02-29 00:00:00 BC",
+		"0000-01-01 00:00:00 BC",
+		"4715-01-01 00:00:00 BC",
+		"4714-11-23 23:59:59 BC",
+		"04714-12-31 00:00:00 BC",
+		"1-01-01 00:00:00 BC",
+		"09999-01-01 00:00:00",
+		"+10000-01-01 00:00:00",
+		"+001-01-01 00:00:00 BC",
 	} {
 		if v, err := decode(oidTimestamp, []byte(garbage)); err == nil {
 			t.Errorf("%q: decoded %#v", garbage, v)
 		}
 	}
+}
+
+func TestBeyondTimeAgreesWithPostgres(t *testing.T) {
+	db := openDB(t)
+	days := []string{"02-28", "02-29", "02-30", "04-31", "12-31"}
+	var candidates []string
+	for y := 1; y <= 4714; y++ {
+		for _, d := range days {
+			candidates = append(candidates, fmt.Sprintf("%04d-%s 00:00:00 BC", y, d))
+		}
+	}
+	years := []int{10800, 12000, 99999, 100000, 294276, 294277}
+	for y := 10000; y <= 10400; y++ {
+		years = append(years, y)
+	}
+	for _, y := range years {
+		for _, d := range days {
+			candidates = append(candidates, fmt.Sprintf("%d-%s 00:00:00", y, d))
+		}
+	}
+	candidates = append(candidates, "0000-12-31 00:00:00 BC", "4715-12-31 00:00:00 BC", "04714-12-31 00:00:00 BC", "100-12-31 00:00:00 BC")
+
+	rows, err := db.QueryContext(context.Background(),
+		"SELECT c, CASE WHEN pg_input_is_valid(c, 'timestamp') THEN c::timestamp::text END FROM unnest(string_to_array($1, ',')) c",
+		strings.Join(candidates, ","))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	reprinted := map[string]string{
+		"04714-12-31 00:00:00 BC": "4714-12-31 00:00:00 BC",
+		"100-12-31 00:00:00 BC":   "0100-12-31 00:00:00 BC",
+	}
+	n, valid := 0, 0
+	for rows.Next() {
+		var c string
+		var printed sql.NullString
+		if err := rows.Scan(&c, &printed); err != nil {
+			t.Fatal(err)
+		}
+		n++
+		switch {
+		case printed.Valid:
+			valid++
+			want := c
+			if r, ok := reprinted[c]; ok {
+				want = r
+			}
+			if printed.String != want {
+				t.Errorf("Postgres takes %q and prints %q, want %q", c, printed.String, want)
+			}
+			if !beyondTime(printed.String) {
+				t.Errorf("Postgres takes %q and prints %q, which beyondTime refuses", c, printed.String)
+			}
+		case beyondTime(c):
+			t.Errorf("Postgres refuses %q, which beyondTime takes", c)
+		}
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatal(err)
+	}
+	if n != len(candidates) {
+		t.Fatalf("Postgres answered %d of %d candidates", n, len(candidates))
+	}
+	t.Logf("%d candidates, %d valid in Postgres", n, valid)
 }
 
 func TestPoolHoldsUnder50ConcurrentQueries(t *testing.T) {
