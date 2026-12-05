@@ -360,9 +360,18 @@ func beyondTime(s string) bool {
 		return err == nil
 	}
 	year, rest, ok := strings.Cut(s, "-")
-	if ok && len(year) > 4 && strings.Trim(year, "0123456789") == "" {
-		// 2000 is a leap year, so every day Postgres can send parses.
-		_, err := time.Parse(timestampLayout, "2000-"+rest)
+	if ok && len(year) > 4 && len(year) <= 6 && strings.Trim(year, "0123456789") == "" {
+		// Postgres's years end at 294276, and six digits can't overflow an int. The stand-in year shares
+		// this year's leap rule, so February 29 parses only in a leap year.
+		n, _ := strconv.Atoi(year)
+		if n > 294276 {
+			return false
+		}
+		standIn := "2001-"
+		if n%4 == 0 && (n%100 != 0 || n%400 == 0) {
+			standIn = "2000-"
+		}
+		_, err := time.Parse(timestampLayout, standIn+rest)
 
 		return err == nil
 	}
