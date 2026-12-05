@@ -348,8 +348,8 @@ func decode(oid uint32, v []byte) (driver.Value, error) {
 	return bytes.Clone(v), nil
 }
 
-// beyondTime reports whether s is a timestamp Postgres writes that a time.Time can't hold. decode
-// returns it as its text, so the row still reads and only a Scan into a time.Time fails.
+// beyondTime reports whether s is infinity, -infinity, a year past 9999 or a BC date, which Postgres
+// writes and timestampLayout can't read. decode returns its text, so the row reads and only a time.Time Scan fails.
 func beyondTime(s string) bool {
 	if s == "infinity" || s == "-infinity" {
 		return true
