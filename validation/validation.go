@@ -139,7 +139,7 @@ type Options struct {
 	Messages []Line
 	// Forms also reads an application/x-www-form-urlencoded or multipart/form-data body, as PHP
 	// parses it into $_POST and $_FILES and Laravel merges the files into the input. It needs a
-	// Policy.MaxBytes above 0; math.MaxInt64 reads a body of any length.
+	// Policy.MaxBytes above 0.
 	Forms bool
 	// NeverTrim holds TrimStrings' except list: Str::is patterns on the dotted key
 	// (items.0.password), whose "*" matches any text, dots included. Laravel's skeleton holds
