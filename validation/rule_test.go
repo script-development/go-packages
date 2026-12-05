@@ -120,7 +120,7 @@ func answerRule(t *testing.T, r fixtureRow) (int, string) {
 	first.StopOnFirstFailure = true
 	mux := http.NewServeMux()
 	for pattern, opts := range map[string]Options{"POST /api/rules": o, "POST /api/fr/rules": fr, "POST /api/first/rules": first} {
-		validate := MustNewWith[Ruled](Policy{}, opts).validate
+		validate := MustNewWith[Ruled](Policy{MaxBytes: noBound}, opts).validate
 		mux.HandleFunc(pattern, func(w http.ResponseWriter, req *http.Request) {
 			valid, refusal := validate(req)
 			if refusal != nil {
@@ -167,7 +167,7 @@ func TestRuleSees(t *testing.T) {
 	}
 	var got []string
 	var values []any
-	d := MustNewWith[Input](Policy{}, Options{Forms: true, Rules: []Rule{{Name: "seen", Params: []string{"x", "y"}, Check: func(a string, v any, p []string) bool {
+	d := MustNewWith[Input](Policy{MaxBytes: noBound}, Options{Forms: true, Rules: []Rule{{Name: "seen", Params: []string{"x", "y"}, Check: func(a string, v any, p []string) bool {
 		got = append(got, a+" "+strings.Join(p, ","))
 		values = append(values, v)
 
