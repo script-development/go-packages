@@ -335,6 +335,10 @@ func decode(oid uint32, v []byte) (driver.Value, error) {
 	case oidTimestamp:
 		t, err := time.ParseInLocation(timestampLayout, string(v), time.UTC)
 		if err != nil {
+			if beyondTime(string(v)) {
+				return bytes.Clone(v), nil
+			}
+
 			return nil, fmt.Errorf("pgwire: a timestamp this driver can't read: %w", err)
 		}
 
@@ -342,6 +346,37 @@ func decode(oid uint32, v []byte) (driver.Value, error) {
 	}
 
 	return bytes.Clone(v), nil
+}
+
+// beyondTime reports whether s is infinity, -infinity, a year past 9999 or a BC date, which Postgres
+// writes and timestampLayout can't read. decode returns its text, so the row reads and only a time.Time Scan fails.
+func beyondTime(s string) bool {
+	if s == "infinity" || s == "-infinity" {
+		return true
+	}
+	date, bc := strings.CutSuffix(s, " BC")
+	year, rest, ok := strings.Cut(date, "-")
+	// Six digits can't overflow an int.
+	if !ok || len(year) > 6 || strings.Trim(year, "0123456789") != "" {
+		return false
+	}
+	// Postgres's years run from 4714-11-24 BC to 294276. N BC is the astronomical year 1-N, and the
+	// stand-in year shares its leap rule, so February 29 parses only in a leap year.
+	n, _ := strconv.Atoi(year)
+	switch {
+	case bc && len(year) == 4 && n >= 1 && (n < 4714 || n == 4714 && rest >= "11-24"):
+		n = 1 - n
+	case !bc && n > 9999 && n <= 294276:
+	default:
+		return false
+	}
+	standIn := "2001-"
+	if n%4 == 0 && (n%100 != 0 || n%400 == 0) {
+		standIn = "2000-"
+	}
+	_, err := time.Parse(timestampLayout, standIn+rest)
+
+	return err == nil
 }
 
 func rowsAffected(tag string) int64 {
