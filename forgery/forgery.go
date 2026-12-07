@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/script-development/go-packages/internal/phpstr"
@@ -230,4 +231,24 @@ func (w *withCookie) Write(b []byte) (int, error) {
 	w.add()
 
 	return w.ResponseWriter.Write(b)
+}
+
+func (w *withCookie) Flush() {
+	_ = w.FlushError()
+}
+
+// FlushError sets XSRF-TOKEN first. withCookie has no Unwrap: a ResponseController would flush
+// through it before the cookie is set, and Hijack past it.
+func (w *withCookie) FlushError() error {
+	w.add()
+
+	return http.NewResponseController(w.ResponseWriter).Flush()
+}
+
+func (w *withCookie) SetWriteDeadline(deadline time.Time) error {
+	return http.NewResponseController(w.ResponseWriter).SetWriteDeadline(deadline)
+}
+
+func (w *withCookie) SetReadDeadline(deadline time.Time) error {
+	return http.NewResponseController(w.ResponseWriter).SetReadDeadline(deadline)
 }
