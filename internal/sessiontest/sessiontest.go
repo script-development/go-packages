@@ -682,6 +682,63 @@ func Run(t *testing.T, d sqldialect.Dialect, open func(*testing.T) *sql.DB) {
 		}
 	})
 
+	t.Run("should not save a change made to the session after a flush", func(t *testing.T) {
+		h := newHarness(t)
+		server := h.serve(func(w http.ResponseWriter, r *http.Request) {
+			_ = http.NewResponseController(w).Flush()
+			session.From(r).SetTokens("after-flush", "after-flush")
+		})
+		a := <-get(server.URL)
+		if a.err != nil {
+			t.Fatal(a.err)
+		}
+		// The body ends only when the handler has returned, so read it all before looking.
+		_, _ = io.ReadAll(a.res.Body)
+		_ = a.res.Body.Close()
+		b := h.browser()
+		b.keep(a.res)
+		if token, _ := io.ReadAll(b.get("/token").Body); len(token) != 0 {
+			t.Fatalf("the change after the flush was saved: the session holds the access token %q", token)
+		}
+	})
+
+	for name, after := range map[string]func(*session.Manager, http.ResponseWriter, *http.Request) error{
+		"signs in": func(_ *session.Manager, _ http.ResponseWriter, r *http.Request) error {
+			return session.From(r).SignIn(r.Context(), 7)
+		},
+		"ends the session": func(m *session.Manager, w http.ResponseWriter, r *http.Request) error {
+			m.End(w, r)
+
+			return nil
+		},
+	} {
+		t.Run("should leave no session when a handler "+name+" after a flush", func(t *testing.T) {
+			h := newHarness(t)
+			server := h.serve(func(w http.ResponseWriter, r *http.Request) {
+				_ = http.NewResponseController(w).Flush()
+				if err := after(h.m, w, r); err != nil {
+					t.Error(err)
+				}
+			})
+			a := <-get(server.URL)
+			if a.err != nil {
+				t.Fatal(a.err)
+			}
+			// The body ends only when the handler has returned, so read it all before looking.
+			_, _ = io.ReadAll(a.res.Body)
+			_ = a.res.Body.Close()
+			if rows := h.rows(); len(rows) != 0 {
+				t.Fatalf("rows after the handler %s after a flush: %v", name, rows)
+			}
+			b := h.browser()
+			b.keep(a.res)
+			flushed := b.cookie()
+			if v := b.visit(); v.SignedIn || b.cookie() == flushed {
+				t.Fatalf("the flushed cookie read as %+v, kept %v", v, b.cookie() == flushed)
+			}
+		})
+	}
+
 	t.Run("should keep a session whose save changes nothing in its row", func(t *testing.T) {
 		h := newHarness(t)
 		b := h.browser()

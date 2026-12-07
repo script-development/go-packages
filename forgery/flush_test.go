@@ -64,6 +64,30 @@ func TestFlush(t *testing.T) {
 		}
 	})
 
+	t.Run("should send the XSRF-TOKEN of the flush, not of a sign-in after it", func(t *testing.T) {
+		a := newApp(t)
+		flushedXSRF := make(chan string, 1)
+		server := a.checked(func(w http.ResponseWriter, r *http.Request) {
+			before := a.m.XSRFToken(r).Value
+			flushedXSRF <- before
+			_ = http.NewResponseController(w).Flush()
+			if err := session.From(r).SignIn(r.Context(), 7); err != nil {
+				t.Error(err)
+			}
+			if a.m.XSRFToken(r).Value == before {
+				t.Error("the sign-in kept the XSRF value, so this case can't tell the two apart")
+			}
+		})
+		res := a.do(newRequest(t, http.MethodGet, server.URL, nil))
+		before := <-flushedXSRF
+		if sent := res.Header.Values("Set-Cookie"); len(sent) != 2 {
+			t.Errorf("Set-Cookie %q, want the session cookie and one XSRF-TOKEN", sent)
+		}
+		if c := xsrfCookie(res.Response); c == nil || c.Value != before {
+			t.Fatalf("XSRF-TOKEN %v, want the value at the flush", c)
+		}
+	})
+
 	t.Run("should take deadlines without setting XSRF-TOKEN or sending, and refuse a hijack", func(t *testing.T) {
 		a := newApp(t)
 		got := make(chan [3]error, 1)
