@@ -2,6 +2,7 @@
 package sessiontest
 
 import (
+	"bufio"
 	"bytes"
 	"context"
 	"crypto/rand"
@@ -570,6 +571,117 @@ func Run(t *testing.T, d sqldialect.Dialect, open func(*testing.T) *sql.DB) {
 		}
 	})
 
+	t.Run("should save the session and send its cookie when a handler flushes before writing", func(t *testing.T) {
+		h := newHarness(t)
+		flushed, release := make(chan error, 1), make(chan struct{})
+		defer close(release)
+		server := h.serve(func(w http.ResponseWriter, r *http.Request) {
+			flushed <- http.NewResponseController(w).Flush()
+			<-release
+		})
+		answered := get(server.URL)
+		if err := <-flushed; err != nil {
+			t.Fatalf("the flush failed: %v", err)
+		}
+		a := headersBeforeReturn(t, answered)
+		var cookie string
+		for _, c := range a.res.Cookies() {
+			if c.Name == testCookieName {
+				cookie = c.Value
+			}
+		}
+		if a.res.StatusCode != http.StatusOK || cookie == "" {
+			t.Fatalf("the flush sent %d with Set-Cookie %q", a.res.StatusCode, a.res.Header.Get("Set-Cookie"))
+		}
+		if _, _, _, _, _, found := h.row(rowID(cookie)); !found {
+			t.Fatalf("the flush sent the cookie before the row was saved: %v", h.rows())
+		}
+	})
+
+	t.Run("should answer 500 without a cookie and fail the flush when the session can't be saved", func(t *testing.T) {
+		h := newHarness(t)
+		broken := sql.OpenDB(unreachable{})
+		defer broken.Close()
+		opts := h.opts
+		opts.DB = broken
+		m, err := session.New(opts)
+		if err != nil {
+			t.Fatal(err)
+		}
+		flushed := make(chan error, 1)
+		server := httptest.NewServer(m.Around(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			flushed <- http.NewResponseController(w).Flush()
+			fmt.Fprint(w, "data: never\n\n")
+		})))
+		defer server.Close()
+		a := <-get(server.URL)
+		if a.err != nil {
+			t.Fatal(a.err)
+		}
+		defer a.res.Body.Close()
+		if err := <-flushed; !errors.Is(err, errUnreachable) {
+			t.Errorf("the flush answered %v, not the save's error", err)
+		}
+		body, _ := io.ReadAll(a.res.Body)
+		if a.res.StatusCode != http.StatusInternalServerError || a.res.Header.Get("Set-Cookie") != "" || strings.Contains(string(body), "never") {
+			t.Fatalf("answered %d with Set-Cookie %q and body %q", a.res.StatusCode, a.res.Header.Get("Set-Cookie"), body)
+		}
+	})
+
+	t.Run("should deliver a flushed event before the handler returns", func(t *testing.T) {
+		h := newHarness(t)
+		release := make(chan struct{})
+		defer close(release)
+		server := h.serve(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "text/event-stream")
+			fmt.Fprint(w, "data: first\n\n")
+			_ = http.NewResponseController(w).Flush()
+			<-release
+		})
+		a := headersBeforeReturn(t, get(server.URL))
+		line := make(chan string, 1)
+		go func() {
+			s, _ := bufio.NewReader(a.res.Body).ReadString('\n')
+			line <- s
+		}()
+		select {
+		case s := <-line:
+			if s != "data: first\n" {
+				t.Fatalf("the stream's first line is %q", s)
+			}
+		case <-time.After(2 * time.Second):
+			t.Fatal("the flushed event didn't arrive while the handler was still running")
+		}
+	})
+
+	t.Run("should take write and read deadlines without saving, and refuse a hijack", func(t *testing.T) {
+		h := newHarness(t)
+		errs := make(chan [3]error, 1)
+		server := h.serve(func(w http.ResponseWriter, r *http.Request) {
+			rc := http.NewResponseController(w)
+			write := rc.SetWriteDeadline(time.Now().Add(time.Minute))
+			read := rc.SetReadDeadline(time.Now().Add(time.Minute))
+			w.Header().Set("X-After-Deadlines", "set")
+			_, _, hijack := rc.Hijack()
+			errs <- [3]error{write, read, hijack}
+		})
+		a := <-get(server.URL)
+		if a.err != nil {
+			t.Fatal(a.err)
+		}
+		defer a.res.Body.Close()
+		got := <-errs
+		if got[0] != nil || got[1] != nil {
+			t.Errorf("SetWriteDeadline %v, SetReadDeadline %v", got[0], got[1])
+		}
+		if !errors.Is(got[2], http.ErrNotSupported) {
+			t.Errorf("Hijack answered %v, not ErrNotSupported", got[2])
+		}
+		if a.res.Header.Get("X-After-Deadlines") != "set" || a.res.Header.Get("Set-Cookie") == "" {
+			t.Errorf("a deadline sent the headers early: X-After-Deadlines %q, Set-Cookie %q", a.res.Header.Get("X-After-Deadlines"), a.res.Header.Get("Set-Cookie"))
+		}
+	})
+
 	t.Run("should keep a session whose save changes nothing in its row", func(t *testing.T) {
 		h := newHarness(t)
 		b := h.browser()
@@ -648,9 +760,52 @@ func newCookie() string {
 	return base64.RawURLEncoding.EncodeToString(b)
 }
 
+var errUnreachable = errors.New("sessiontest: the store can't be reached")
+
 type unreachable struct{}
 
 func (unreachable) Connect(context.Context) (driver.Conn, error) {
-	return nil, errors.New("sessiontest: the store can't be reached")
+	return nil, errUnreachable
 }
 func (unreachable) Driver() driver.Driver { return nil }
+
+func (h *harness) serve(handler http.HandlerFunc) *httptest.Server {
+	server := httptest.NewServer(h.m.Around(handler))
+	h.t.Cleanup(server.Close)
+
+	return server
+}
+
+type answer struct {
+	res *http.Response
+	err error
+}
+
+func get(url string) <-chan answer {
+	answered := make(chan answer, 1)
+	go func() {
+		res, err := (&http.Client{Timeout: 10 * time.Second}).Get(url)
+		answered <- answer{res, err}
+	}()
+
+	return answered
+}
+
+// headersBeforeReturn waits for an answer whose handler is still held, and fails the test if its
+// headers don't arrive.
+func headersBeforeReturn(t *testing.T, answered <-chan answer) answer {
+	t.Helper()
+	select {
+	case a := <-answered:
+		if a.err != nil {
+			t.Fatal(a.err)
+		}
+		t.Cleanup(func() { _ = a.res.Body.Close() })
+
+		return a
+	case <-time.After(2 * time.Second):
+		t.Fatal("no headers arrived while the handler was still running")
+
+		return answer{}
+	}
+}

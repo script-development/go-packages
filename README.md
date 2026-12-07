@@ -79,6 +79,8 @@ linters:
 
 `session` keeps an app's sessions in the `sessions` table Laravel's migration makes. `Options.Dialect` names the database, `sqldialect.Postgres` or `sqldialect.MySQL`; unset, it is Postgres. The app opens the `*sql.DB` with its own driver, so this module requires none.
 
+`Around` saves the session once, at the handler's first `Write`, `WriteHeader` or `Flush`, so the cookie goes out with the headers. A change made to the session after that, later in a stream, is not saved. If the save fails, the answer is a 500 and `http.NewResponseController(w).Flush()` returns the save's error.
+
 On MySQL, an UPDATE's `RowsAffected` counts the rows it changed, not the rows it matched, unless the DSN sets `clientFoundRows=true`. `session` never reads it when it saves a session it loaded, so a save that changes nothing is never taken for a session that is gone.
 
 `Options.SameSiteLowerCase` writes the SameSite attribute as Laravel does, `samesite=lax` where Go writes `SameSite=Lax`, on the session cookie and on the `XSRF-TOKEN` cookie `m.SetXSRFToken(w, r)` sets, through which `forgery` sets it. The rest of each header stays Go's: Laravel also writes the other attribute names in lower case, in another order, and keeps the domain's leading dot. Unset, nothing changes.

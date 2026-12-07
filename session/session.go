@@ -291,6 +291,29 @@ func (w *saving) Write(b []byte) (int, error) {
 	return w.ResponseWriter.Write(b)
 }
 
+func (w *saving) Flush() {
+	_ = w.FlushError()
+}
+
+// FlushError saves the session first. saving has no Unwrap: a ResponseController would reach the
+// server's writer through it, flush before the save, and Hijack past it.
+func (w *saving) FlushError() error {
+	w.commit(http.StatusOK)
+	if w.s.failed != nil {
+		return w.s.failed
+	}
+
+	return http.NewResponseController(w.ResponseWriter).Flush()
+}
+
+func (w *saving) SetWriteDeadline(deadline time.Time) error {
+	return http.NewResponseController(w.ResponseWriter).SetWriteDeadline(deadline)
+}
+
+func (w *saving) SetReadDeadline(deadline time.Time) error {
+	return http.NewResponseController(w.ResponseWriter).SetReadDeadline(deadline)
+}
+
 func (m *Manager) CookieName() string {
 	return m.cookieName
 }
