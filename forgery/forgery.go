@@ -11,8 +11,10 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"time"
 	"unicode/utf8"
 
+	"github.com/script-development/go-packages/internal/flushing"
 	"github.com/script-development/go-packages/internal/phpstr"
 	"github.com/script-development/go-packages/phpjson"
 	"github.com/script-development/go-packages/session"
@@ -230,4 +232,32 @@ func (w *withCookie) Write(b []byte) (int, error) {
 	w.add()
 
 	return w.ResponseWriter.Write(b)
+}
+
+func (w *withCookie) Flush() {
+	_ = w.FlushError()
+}
+
+// FlushError sets XSRF-TOKEN first, and only when the writers beneath can flush, so a refused flush
+// leaves the cookie to a later sign-in. withCookie has no Unwrap: a ResponseController would flush
+// through it before the cookie is set, and Hijack past it.
+func (w *withCookie) FlushError() error {
+	if !w.CanFlush() {
+		return http.ErrNotSupported
+	}
+	w.add()
+
+	return http.NewResponseController(w.ResponseWriter).Flush()
+}
+
+func (w *withCookie) CanFlush() bool {
+	return flushing.Supported(w.ResponseWriter)
+}
+
+func (w *withCookie) SetWriteDeadline(deadline time.Time) error {
+	return http.NewResponseController(w.ResponseWriter).SetWriteDeadline(deadline)
+}
+
+func (w *withCookie) SetReadDeadline(deadline time.Time) error {
+	return http.NewResponseController(w.ResponseWriter).SetReadDeadline(deadline)
 }

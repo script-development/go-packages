@@ -24,6 +24,8 @@ import (
 	"runtime/debug"
 	"strconv"
 	"strings"
+
+	"github.com/script-development/go-packages/internal/flushing"
 )
 
 type Options struct {
@@ -574,6 +576,10 @@ func (w *recording) FlushError() error {
 	w.started = true
 
 	return http.NewResponseController(w.ResponseWriter).Flush()
+}
+
+func (w *recording) CanFlush() bool {
+	return flushing.Supported(w.ResponseWriter)
 }
 
 func (w *recording) Hijack() (net.Conn, *bufio.ReadWriter, error) {
