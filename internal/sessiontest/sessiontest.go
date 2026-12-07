@@ -14,6 +14,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"html/template"
 	"io"
 	"net/http"
 	"net/http/cookiejar"
@@ -23,9 +24,12 @@ import (
 	"sync/atomic"
 	"testing"
 	"testing/cryptotest"
+	"testing/fstest"
 	"time"
 
+	"github.com/script-development/go-packages/compress"
 	"github.com/script-development/go-packages/session"
+	"github.com/script-development/go-packages/spa"
 	"github.com/script-development/go-packages/sqldialect"
 )
 
@@ -713,6 +717,44 @@ func Run(t *testing.T, d sqldialect.Dialect, open func(*testing.T) *sql.DB) {
 		}
 	})
 
+	for name, outside := range map[string]func(http.Handler) http.Handler{
+		"compress": compress.Handler,
+		"spa's Recover": func(next http.Handler) http.Handler {
+			return recoverer(t).Recover(next)
+		},
+	} {
+		t.Run("should refuse a flush "+name+" can't pass on, and leave the answer and the session to the handler", func(t *testing.T) {
+			h := newHarness(t)
+			flushed := make(chan error, 1)
+			chain := outside(h.m.Around(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				flushed <- http.NewResponseController(w).Flush()
+				session.From(r).SetTokens("after-refusal", "after-refusal")
+				w.WriteHeader(http.StatusServiceUnavailable)
+			})))
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				chain.ServeHTTP(noFlush{w}, r)
+			}))
+			defer server.Close()
+			a := <-get(server.URL)
+			if a.err != nil {
+				t.Fatal(a.err)
+			}
+			_, _ = io.ReadAll(a.res.Body)
+			_ = a.res.Body.Close()
+			if err := <-flushed; !errors.Is(err, http.ErrNotSupported) {
+				t.Errorf("the flush answered %v, not ErrNotSupported", err)
+			}
+			if a.res.StatusCode != http.StatusServiceUnavailable {
+				t.Errorf("answered %d, not the handler's 503", a.res.StatusCode)
+			}
+			b := h.browser()
+			b.keep(a.res)
+			if token, _ := io.ReadAll(b.get("/token").Body); string(token) != "after-refusal" {
+				t.Errorf("the change after the refused flush wasn't saved: the session holds %q", token)
+			}
+		})
+	}
+
 	t.Run("should not save a change made to the session after a flush", func(t *testing.T) {
 		h := newHarness(t)
 		server := h.serve(func(w http.ResponseWriter, r *http.Request) {
@@ -900,3 +942,22 @@ func headersBeforeReturn(t *testing.T, answered <-chan answer) answer {
 
 // noFlush is a writer a flush can't reach through: no Flush, no FlushError, no Unwrap.
 type noFlush struct{ http.ResponseWriter }
+
+// recoverer is the smallest spa.Server whose Recover wraps an app: a manifest with one entry.
+func recoverer(t *testing.T) *spa.Server {
+	t.Helper()
+	s, err := spa.New(spa.Options{
+		Dist: fstest.MapFS{
+			".vite/manifest.json": {Data: []byte(`{"src/main.ts": {"file": "assets/main.js", "isEntry": true}}`)},
+			"assets/main.js":      {Data: []byte("export {}")},
+		},
+		Entries: []string{"src/main.ts"},
+		Shell:   template.Must(template.New("shell").Parse(`{{.Tags}}`)),
+		Pages:   template.Must(template.New("403").Parse("403{{define \"404\"}}404{{end}}{{define \"500\"}}500{{end}}")),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return s
+}

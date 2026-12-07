@@ -13,6 +13,8 @@ import (
 	"net"
 	"net/http"
 	"strings"
+
+	"github.com/script-development/go-packages/internal/flushing"
 )
 
 const MinLength = 512
@@ -169,6 +171,9 @@ func (w *writer) finish() {
 
 func (w *writer) Flush() {
 	if !w.decided {
+		if w.status == 0 {
+			w.status = http.StatusOK
+		}
 		held := w.buf
 		w.buf = nil
 		w.decide(len(held) >= MinLength)
@@ -177,9 +182,11 @@ func (w *writer) Flush() {
 	if w.gz != nil {
 		_ = w.gz.Flush()
 	}
-	if f, ok := w.ResponseWriter.(http.Flusher); ok {
-		f.Flush()
-	}
+	_ = http.NewResponseController(w.ResponseWriter).Flush()
+}
+
+func (w *writer) CanFlush() bool {
+	return flushing.Supported(w.ResponseWriter)
 }
 
 func (w *writer) Hijack() (net.Conn, *bufio.ReadWriter, error) {
