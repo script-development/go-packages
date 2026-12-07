@@ -170,6 +170,15 @@ func (w *writer) finish() {
 }
 
 func (w *writer) Flush() {
+	_ = w.FlushError()
+}
+
+// FlushError refuses before deciding the encoding when the writers beneath can't flush, so the
+// handler can still choose the answer.
+func (w *writer) FlushError() error {
+	if !w.CanFlush() {
+		return http.ErrNotSupported
+	}
 	if !w.decided {
 		if w.status == 0 {
 			w.status = http.StatusOK
@@ -182,7 +191,8 @@ func (w *writer) Flush() {
 	if w.gz != nil {
 		_ = w.gz.Flush()
 	}
-	_ = http.NewResponseController(w.ResponseWriter).Flush()
+
+	return http.NewResponseController(w.ResponseWriter).Flush()
 }
 
 func (w *writer) CanFlush() bool {

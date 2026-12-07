@@ -755,6 +755,35 @@ func Run(t *testing.T, d sqldialect.Dialect, open func(*testing.T) *sql.DB) {
 		})
 	}
 
+	t.Run("should give the save's error to a flush through compress when the session can't be saved", func(t *testing.T) {
+		h := newHarness(t)
+		broken := sql.OpenDB(unreachable{})
+		defer broken.Close()
+		opts := h.opts
+		opts.DB = broken
+		m, err := session.New(opts)
+		if err != nil {
+			t.Fatal(err)
+		}
+		flushed := make(chan error, 1)
+		server := httptest.NewServer(m.Around(compress.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			flushed <- http.NewResponseController(w).Flush()
+		}))))
+		defer server.Close()
+		a := <-get(server.URL)
+		if a.err != nil {
+			t.Fatal(a.err)
+		}
+		_, _ = io.ReadAll(a.res.Body)
+		_ = a.res.Body.Close()
+		if err := <-flushed; !errors.Is(err, errUnreachable) {
+			t.Errorf("the flush answered %v, not the save's error", err)
+		}
+		if a.res.StatusCode != http.StatusInternalServerError || a.res.Header.Get("Set-Cookie") != "" {
+			t.Errorf("answered %d with Set-Cookie %q", a.res.StatusCode, a.res.Header.Get("Set-Cookie"))
+		}
+	})
+
 	t.Run("should not save a change made to the session after a flush", func(t *testing.T) {
 		h := newHarness(t)
 		server := h.serve(func(w http.ResponseWriter, r *http.Request) {
