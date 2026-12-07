@@ -682,6 +682,37 @@ func Run(t *testing.T, d sqldialect.Dialect, open func(*testing.T) *sql.DB) {
 		}
 	})
 
+	t.Run("should refuse a flush the writer beneath can't do, and leave the answer and the session to the handler", func(t *testing.T) {
+		h := newHarness(t)
+		flushed := make(chan error, 1)
+		around := h.m.Around(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			flushed <- http.NewResponseController(w).Flush()
+			session.From(r).SetTokens("after-refusal", "after-refusal")
+			w.WriteHeader(http.StatusServiceUnavailable)
+		}))
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			around.ServeHTTP(noFlush{w}, r)
+		}))
+		defer server.Close()
+		a := <-get(server.URL)
+		if a.err != nil {
+			t.Fatal(a.err)
+		}
+		_, _ = io.ReadAll(a.res.Body)
+		_ = a.res.Body.Close()
+		if err := <-flushed; !errors.Is(err, http.ErrNotSupported) {
+			t.Errorf("the flush answered %v, not ErrNotSupported", err)
+		}
+		if a.res.StatusCode != http.StatusServiceUnavailable {
+			t.Errorf("answered %d, not the handler's 503", a.res.StatusCode)
+		}
+		b := h.browser()
+		b.keep(a.res)
+		if token, _ := io.ReadAll(b.get("/token").Body); string(token) != "after-refusal" {
+			t.Errorf("the change after the refused flush wasn't saved: the session holds %q", token)
+		}
+	})
+
 	t.Run("should not save a change made to the session after a flush", func(t *testing.T) {
 		h := newHarness(t)
 		server := h.serve(func(w http.ResponseWriter, r *http.Request) {
@@ -866,3 +897,6 @@ func headersBeforeReturn(t *testing.T, answered <-chan answer) answer {
 		return answer{}
 	}
 }
+
+// noFlush is a writer a flush can't reach through: no Flush, no FlushError, no Unwrap.
+type noFlush struct{ http.ResponseWriter }

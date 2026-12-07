@@ -88,6 +88,37 @@ func TestFlush(t *testing.T) {
 		}
 	})
 
+	t.Run("should refuse a flush the writer beneath can't do, and set XSRF-TOKEN for a sign-in after it", func(t *testing.T) {
+		a := newApp(t)
+		got := make(chan [2]any, 1)
+		around := a.m.Around(forgery.Check(a.m, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			err := http.NewResponseController(w).Flush()
+			if err := session.From(r).SignIn(r.Context(), 7); err != nil {
+				t.Error(err)
+			}
+			got <- [2]any{err, a.m.XSRFToken(r).Value}
+			w.WriteHeader(http.StatusServiceUnavailable)
+		})))
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			around.ServeHTTP(noFlush{w}, r)
+		}))
+		defer server.Close()
+		res := a.do(newRequest(t, http.MethodGet, server.URL, nil))
+		g := <-got
+		if err, _ := g[0].(error); !errors.Is(err, http.ErrNotSupported) {
+			t.Errorf("the flush answered %v, not ErrNotSupported", g[0])
+		}
+		if res.StatusCode != http.StatusServiceUnavailable {
+			t.Errorf("answered %d, not the handler's 503", res.StatusCode)
+		}
+		if c := xsrfCookie(res.Response); c == nil || c.Value != g[1] {
+			t.Errorf("XSRF-TOKEN %v, want the value after the sign-in", c)
+		}
+		if sent := res.Header.Values("Set-Cookie"); len(sent) != 2 {
+			t.Errorf("Set-Cookie %q, want the session cookie and one XSRF-TOKEN", sent)
+		}
+	})
+
 	t.Run("should take deadlines without setting XSRF-TOKEN or sending, and refuse a hijack", func(t *testing.T) {
 		a := newApp(t)
 		got := make(chan [3]error, 1)
@@ -161,3 +192,6 @@ func headersWhileHeld(t *testing.T, answered <-chan fetched) *http.Response {
 		return nil
 	}
 }
+
+// noFlush is a writer a flush can't reach through: no Flush, no FlushError, no Unwrap.
+type noFlush struct{ http.ResponseWriter }

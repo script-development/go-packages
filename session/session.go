@@ -12,6 +12,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/script-development/go-packages/internal/flushing"
 	"github.com/script-development/go-packages/sqldialect"
 )
 
@@ -295,15 +296,23 @@ func (w *saving) Flush() {
 	_ = w.FlushError()
 }
 
-// FlushError saves the session first. saving has no Unwrap: a ResponseController would reach the
-// server's writer through it, flush before the save, and Hijack past it.
+// FlushError saves the session first, and only when the writers beneath can flush: a refused flush
+// leaves the status and the session to the handler. saving has no Unwrap: a ResponseController
+// would reach the server's writer through it, flush before the save, and Hijack past it.
 func (w *saving) FlushError() error {
+	if !w.CanFlush() {
+		return http.ErrNotSupported
+	}
 	w.commit(http.StatusOK)
 	if w.s.failed != nil {
 		return w.s.failed
 	}
 
 	return http.NewResponseController(w.ResponseWriter).Flush()
+}
+
+func (w *saving) CanFlush() bool {
+	return flushing.Supported(w.ResponseWriter)
 }
 
 func (w *saving) SetWriteDeadline(deadline time.Time) error {
