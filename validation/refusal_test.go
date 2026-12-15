@@ -41,6 +41,8 @@ func refusal(t *testing.T, r fixtureRow, p Policy) *Refusal {
 }
 
 func TestRefusalErrors(t *testing.T) {
+	t.Parallel()
+
 	for _, c := range []struct {
 		file, postMax string
 		policy        Policy
@@ -91,6 +93,8 @@ type failingReader struct{}
 func (failingReader) Read([]byte) (int, error) { return 0, errors.New("read failed") }
 
 func TestRefusalErrorsNil(t *testing.T) {
+	t.Parallel()
+
 	req := httptest.NewRequest(http.MethodPost, "/api/entries", failingReader{})
 	req.Header.Set("Content-Type", "application/json")
 	if _, f := MustNew[Entry](Policy{}).Decode(req); f != unreadable || f.Errors() != nil {
@@ -102,6 +106,8 @@ func TestRefusalErrorsNil(t *testing.T) {
 }
 
 func TestRefusalErrorsMutation(t *testing.T) {
+	t.Parallel()
+
 	req := httptest.NewRequest(http.MethodPost, "/api/entries", strings.NewReader(`{}`))
 	req.Header.Set("Content-Type", "application/json")
 	_, f := MustNew[Entry](Policy{}).Decode(req)

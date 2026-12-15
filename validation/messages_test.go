@@ -40,6 +40,8 @@ func loadMessages(t *testing.T) []Line {
 
 // TestMessagesGerman holds each row of messages-de.json, under the de catalog, to Laravel's answer.
 func TestMessagesGerman(t *testing.T) {
+	t.Parallel()
+
 	validate := MustNewWith[Remark](Policy{}, Options{Catalog: loadCatalog(t), Messages: loadMessages(t)}).validate
 	for _, r := range loadFixture(t, "messages-de.json").Rows {
 		t.Run(r.Name, func(t *testing.T) {
@@ -70,6 +72,8 @@ func TestMessagesPatternsOnALongKey(t *testing.T) {
 }
 
 func TestMessagesRefused(t *testing.T) {
+	t.Parallel()
+
 	for _, c := range []struct {
 		name     string
 		messages []Line

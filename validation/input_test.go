@@ -71,6 +71,8 @@ var skeletonNeverTrim = []string{"current_password", "password", "password_confi
 // TestInput holds Input to every recorded row: the string cast, get_debug_type's name, and
 // Laravel's 500 where data_get throws. A row is read under each build that reads its sources.
 func TestInput(t *testing.T) {
+	t.Parallel()
+
 	for _, b := range []struct {
 		name    string
 		options Options
@@ -117,6 +119,8 @@ func TestInput(t *testing.T) {
 // TestInputThenDecode holds Decode after Input to the answer Decode gives alone, on every recorded
 // request, and r.Body to the bytes it held before Input.
 func TestInputThenDecode(t *testing.T) {
+	t.Parallel()
+
 	type request struct {
 		name, method, path string
 		contentType        *string
@@ -159,6 +163,8 @@ func TestInputThenDecode(t *testing.T) {
 // TestInputFailsValidation reads a key from a body the rules refuse, and the Decode that follows
 // answers with Laravel's recorded 422.
 func TestInputFailsValidation(t *testing.T) {
+	t.Parallel()
+
 	var refused fixtureRow
 	for _, r := range loadFixture(t, "entries.json").Rows {
 		if r.Name == "sample weight 0" {
@@ -178,6 +184,8 @@ func TestInputFailsValidation(t *testing.T) {
 // TestInputRefusals holds Input to what Laravel answers before the throttle: the 400 for a path
 // that isn't UTF-8, the 413 for post_max_size and the 413 for keys, each as Decode answers it after.
 func TestInputRefusals(t *testing.T) {
+	t.Parallel()
+
 	for _, c := range []struct {
 		file, postMax string
 		policy        Policy
@@ -222,6 +230,8 @@ func (endless) Read(p []byte) (int, error) {
 // TestInputPutsBackPastMaxBytes reads a body of unknown length past MaxBytes: Input refuses it,
 // having read MaxBytes+1, and r.Body still holds every byte.
 func TestInputPutsBackPastMaxBytes(t *testing.T) {
+	t.Parallel()
+
 	const bound = 1024
 	r := httptest.NewRequest(http.MethodPost, "/api/entries", io.LimitReader(endless{}, 2*bound))
 	r.ContentLength = -1
@@ -248,6 +258,8 @@ func (c *counting) Read(p []byte) (int, error) {
 
 // TestInputReadsPastMaxBytesOnce holds Input and the Decode after it to MaxBytes+1 bytes of the source.
 func TestInputReadsPastMaxBytesOnce(t *testing.T) {
+	t.Parallel()
+
 	const bound = 1024
 	var tooLarge fixtureRow
 	for _, r := range loadRecorded(t, "max-bytes.json", "1K").Rows {
@@ -274,6 +286,8 @@ func TestInputReadsPastMaxBytesOnce(t *testing.T) {
 // TestInputRouteParameters holds Input to input(), which doesn't read route parameters, where
 // Decode merges them.
 func TestInputRouteParameters(t *testing.T) {
+	t.Parallel()
+
 	d := MustNew[Crate](Policy{})
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /x/{crate}", func(w http.ResponseWriter, r *http.Request) {

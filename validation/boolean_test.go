@@ -17,6 +17,8 @@ type Flags struct {
 
 // TestBooleanFill holds each field of every row Laravel passed to what its validated() holds there.
 func TestBooleanFill(t *testing.T) {
+	t.Parallel()
+
 	filled := 0
 	for _, r := range loadFixture(t, "flags.json").Rows {
 		if r.Status != http.StatusOK {
@@ -54,6 +56,8 @@ func TestBooleanFill(t *testing.T) {
 }
 
 func TestBooleanTags(t *testing.T) {
+	t.Parallel()
+
 	for _, c := range []struct {
 		typ   reflect.Type
 		rules string

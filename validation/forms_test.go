@@ -142,6 +142,8 @@ var formBuilds = []struct {
 // TestForms holds every recorded form row, urlencoded and multipart, to the bytes Laravel answers
 // it with, and each row's JSON twin to the answer it shares with the row.
 func TestForms(t *testing.T) {
+	t.Parallel()
+
 	for _, b := range formBuilds {
 		for _, r := range loadForms(t) {
 			t.Run(b.name+"/"+r.Name, func(t *testing.T) {
@@ -166,6 +168,8 @@ func TestForms(t *testing.T) {
 // TestFormsByQuery holds QUERY to PUT's answers: Symfony parses both bodies alike, and PHP's own
 // server answers QUERY with 501, so it can't be recorded.
 func TestFormsByQuery(t *testing.T) {
+	t.Parallel()
+
 	for _, r := range loadForms(t) {
 		if r.Method != http.MethodPut {
 			continue
@@ -181,6 +185,8 @@ func TestFormsByQuery(t *testing.T) {
 
 // TestFormsOff holds every form row, with Forms off, to the answer its body gets as text/plain.
 func TestFormsOff(t *testing.T) {
+	t.Parallel()
+
 	for _, b := range builds {
 		var o Options
 		if b.options != nil {
@@ -200,6 +206,8 @@ func TestFormsOff(t *testing.T) {
 
 // TestFixturesWithForms holds every JSON row to its recorded answer with Forms on too.
 func TestFixturesWithForms(t *testing.T) {
+	t.Parallel()
+
 	for _, c := range []struct {
 		file, postMax string
 		policy        Policy

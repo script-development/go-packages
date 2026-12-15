@@ -146,6 +146,8 @@ func answerRule(t *testing.T, r fixtureRow) (int, string) {
 // TestRuleRows holds each row of app-rules.json, recorded through PHP's own server, to
 // Laravel's answer.
 func TestRuleRows(t *testing.T) {
+	t.Parallel()
+
 	for _, r := range loadRecorded(t, "app-rules.json", "0").Rows {
 		t.Run(r.Name, func(t *testing.T) {
 			if status, body := answerRule(t, r); status != r.Status || body != r.Response {
@@ -158,6 +160,8 @@ func TestRuleRows(t *testing.T) {
 // TestRuleSees holds what a Check is given: the dotted attribute, the value as PHP holds it, and
 // the tag's parameters.
 func TestRuleSees(t *testing.T) {
+	t.Parallel()
+
 	type Item struct {
 		V Field[string] `json:"v" rules:"sometimes|string|seen:a,b"`
 	}
@@ -192,6 +196,8 @@ func TestRuleSees(t *testing.T) {
 // TestRuleCopied holds a Decoder to the rules it was built with, whatever the app's slices hold
 // afterwards.
 func TestRuleCopied(t *testing.T) {
+	t.Parallel()
+
 	type Input struct {
 		A Field[string] `json:"a" rules:"string|never:5"`
 	}
@@ -206,6 +212,8 @@ func TestRuleCopied(t *testing.T) {
 
 // TestRuleCheckPanic holds that a Check's panic reaches the caller of Decode.
 func TestRuleCheckPanic(t *testing.T) {
+	t.Parallel()
+
 	type Input struct {
 		A Field[string] `json:"a" rules:"string|boom"`
 	}
@@ -224,6 +232,8 @@ func TestRuleCheckPanic(t *testing.T) {
 // TestRuleStrtr holds the line's parameters to translate()'s strtr: the longest key at each
 // place, one pass, :Max and :MAX as Str::ucfirst and Str::upper make them.
 func TestRuleStrtr(t *testing.T) {
+	t.Parallel()
+
 	for _, c := range []struct {
 		names, params []string
 		line, want    string
@@ -241,6 +251,8 @@ func TestRuleStrtr(t *testing.T) {
 
 // TestRuleKey holds an app rule's line to its Key: the Catalog's, else Laravel's English one.
 func TestRuleKey(t *testing.T) {
+	t.Parallel()
+
 	type Input struct {
 		A Field[string] `json:"a" rules:"string|plain"`
 	}
@@ -260,6 +272,8 @@ func TestRuleKey(t *testing.T) {
 }
 
 func TestRuleMustNew(t *testing.T) {
+	t.Parallel()
+
 	check := func(string, any, []string) bool { return true }
 	type One struct {
 		A Field[string] `json:"a" rules:"string|max_bytes:8"`

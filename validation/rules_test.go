@@ -38,6 +38,8 @@ func answerOf[T any](t *testing.T, target, body string) string {
 // TestRulesBeyondTheShapes holds what the recorded shapes can't reach to Laravel 13.44.1's
 // answers for the same rules and data.
 func TestRulesBeyondTheShapes(t *testing.T) {
+	t.Parallel()
+
 	type inArray struct {
 		A Field[string] `json:"a" rules:"in:Array"`
 	}
@@ -94,6 +96,8 @@ func TestRulesBeyondTheShapes(t *testing.T) {
 
 // TestInputTopLevel holds the array cast Request::json() puts on what json_decode returns.
 func TestInputTopLevel(t *testing.T) {
+	t.Parallel()
+
 	for body, want := range map[string]string{`5`: `[5]`, `"x"`: `["x"]`, `null`: `[]`, `[1,{"a":2}]`: `[1,{"a":2}]`, `{"0":"a"}`: `["a"]`} {
 		var j phpjson.Writer
 		if err := encode(&j, value{k: kArray, a: input([]byte(body))}); err != nil || j.Text() != want {
