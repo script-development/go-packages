@@ -1,0 +1,40 @@
+name: Probe
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Runner
+        run: |
+          nproc
+          lscpu | grep -E 'Model name|^CPU\(s\)|Thread|Core|Socket'
+          free -g
+          go version
+      - name: Build the race test binary
+        run: go test -race -c -o "$RUNNER_TEMP/v.test" ./validation
+      - name: validation under -race at -parallel 1, 2, 4 and 8, one runner
+        working-directory: validation
+        run: |
+          for p in 1 2 4 8; do
+            echo "== parallel $p"
+            /usr/bin/time -f "parallel $p: %e s wall, %U s user, %S s sys, %M KB max" "$RUNNER_TEMP/v.test" -test.count=1 -test.parallel=$p -test.v > "$RUNNER_TEMP/p$p.out" 2> "$RUNNER_TEMP/p$p.err" || { cat "$RUNNER_TEMP/p$p.err"; tail -50 "$RUNNER_TEMP/p$p.out"; exit 1; }
+            cat "$RUNNER_TEMP/p$p.err"
+            grep -E '^--- (PASS|FAIL): ' "$RUNNER_TEMP/p$p.out" | sort -t'(' -k2 -rn | head -8
+          done
+      - name: validation without -race
+        run: |
+          /usr/bin/time -f "no race: %e s wall, %U s user, %M KB max" go test -count=1 ./validation
