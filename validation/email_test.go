@@ -11,6 +11,8 @@ import (
 // TestEmail holds every row of email.json, recorded with egulias/email-validator and ICU as
 // pinned, to Laravel's answer.
 func TestEmail(t *testing.T) {
+	t.Parallel()
+
 	f := loadFixture(t, "email.json")
 	for k, v := range map[string]string{"egulias/email-validator": "4.0.5", "doctrine/lexer": "3.0.3", "icu": "74.2"} {
 		if f.RecordedWith[k] != v {
@@ -32,6 +34,8 @@ func TestEmail(t *testing.T) {
 // TestEmailChars holds pcreSymbolOrOther to the characters email-chars.json records as PCRE2's
 // \p{S} and \p{C}, on every code point.
 func TestEmailChars(t *testing.T) {
+	t.Parallel()
+
 	var f struct {
 		PCRE2   string   `json:"pcre2"`
 		Invalid []string `json:"invalid"`

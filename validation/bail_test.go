@@ -48,6 +48,8 @@ func answerTally(t *testing.T, r fixtureRow) (int, string) {
 
 // TestTallyRows holds bail and StopOnFirstFailure to each row of bail.json.
 func TestTallyRows(t *testing.T) {
+	t.Parallel()
+
 	for _, r := range loadFixture(t, "bail.json").Rows {
 		t.Run(r.Name, func(t *testing.T) {
 			if status, body := answerTally(t, r); status != r.Status || body != r.Response {
@@ -60,6 +62,8 @@ func TestTallyRows(t *testing.T) {
 // TestBailScanBound holds what bail compares for item keys holding "*", none matching another, to
 // maxScan: just under it the answer is Laravel's 422, past it 500.
 func TestBailScanBound(t *testing.T) {
+	t.Parallel()
+
 	for _, c := range []struct {
 		items, status int
 	}{{6900, http.StatusUnprocessableEntity}, {7000, http.StatusInternalServerError}} {
@@ -85,6 +89,8 @@ func TestBailScanBound(t *testing.T) {
 
 // TestStrIs holds strIs to Str::is's own regular expression on short patterns and subjects.
 func TestStrIs(t *testing.T) {
+	t.Parallel()
+
 	alphabet := []string{"a", ".", "*", "é", "\n"}
 	r := rand.New(rand.NewPCG(34, 1))
 	word := func() string {

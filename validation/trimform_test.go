@@ -106,6 +106,8 @@ func trimFormAnswer(t *testing.T, r fixtureRow, o Options) (int, string) {
 // TestTrimForms holds every urlencoded and multipart row of trim-forms.json to the bytes Laravel
 // answers it with under the recorder's except list.
 func TestTrimForms(t *testing.T) {
+	t.Parallel()
+
 	for _, r := range loadTrimForms(t) {
 		t.Run(r.Name, func(t *testing.T) {
 			status, body := trimFormAnswer(t, r, Options{Forms: true, NeverTrim: trimFormNeverTrim})

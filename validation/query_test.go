@@ -47,6 +47,8 @@ var queryBuilds = []struct {
 // TestQuery holds every recorded query row to the bytes Laravel answers it with; a form body is
 // read only with Forms, and the never-trim rows were recorded under the skeleton's NeverTrim.
 func TestQuery(t *testing.T) {
+	t.Parallel()
+
 	for _, b := range queryBuilds {
 		for _, r := range loadQuery(t) {
 			if !b.options.Forms && !strings.Contains(*r.ContentType, "/json") {
@@ -67,6 +69,8 @@ func TestQuery(t *testing.T) {
 
 // TestQueryOff holds every query row, with Query off, to the answer it gets without its query.
 func TestQueryOff(t *testing.T) {
+	t.Parallel()
+
 	for _, b := range []struct {
 		name    string
 		options Options
@@ -88,6 +92,8 @@ func TestQueryOff(t *testing.T) {
 // TestFixturesWithQuery holds every row recorded without a query string to its answer with Query
 // on too.
 func TestFixturesWithQuery(t *testing.T) {
+	t.Parallel()
+
 	for _, c := range []struct {
 		file, postMax string
 		policy        Policy

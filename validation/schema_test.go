@@ -12,6 +12,8 @@ import (
 )
 
 func TestMustNewRefuses(t *testing.T) {
+	t.Parallel()
+
 	for _, c := range []struct {
 		name string
 		new  func()
@@ -243,6 +245,8 @@ func TestMustNewRefuses(t *testing.T) {
 // TestFormsMaxBytesBuilds holds the builds beside the Forms panic: Forms with MaxBytes 1, and
 // MaxBytes 0 without Forms.
 func TestFormsMaxBytesBuilds(t *testing.T) {
+	t.Parallel()
+
 	MustNewWith[Round](Policy{MaxBytes: 1}, Options{Forms: true})
 	MustNewWith[Round](Policy{}, Options{})
 }
@@ -250,6 +254,8 @@ func TestFormsMaxBytesBuilds(t *testing.T) {
 // TestTypedControls holds the tags the type rules leave open: a field whose every set fixes its
 // type, in whose values only a string matches, and in beside the rule that fixes the type.
 func TestTypedControls(t *testing.T) {
+	t.Parallel()
+
 	sample := decode[Entry](t, "/x/1", `{"kind":"sample","group":"g","weight":"7","readings":[{"label":"a","value":1}]}`)
 	probe := decode[Entry](t, "/x/1", `{"kind":"probe","group":"g","weight":0,"mark":{"code":"c","level":1}}`)
 	if w, ok := sample.Weight.Get(); !ok || w != 7 {
@@ -305,6 +311,8 @@ func decode[T any](t *testing.T, path, body string) T {
 }
 
 func TestFill(t *testing.T) {
+	t.Parallel()
+
 	e := decode[Entry](t, "/x/1", `{"kind":" sample ","group":"g","bay":"","weight":"+7","mark":{"code":"c"},
 		"readings":[{"label":"a","value":"1e3"},{"label":"b","value":-0.50}]}`)
 	if k, _ := e.Kind.Get(); k != "sample" {
@@ -366,6 +374,8 @@ func TestFill(t *testing.T) {
 }
 
 func TestUnreadableBody(t *testing.T) {
+	t.Parallel()
+
 	req := httptest.NewRequest(http.MethodPost, "/", iotest.ErrReader(errors.New("gone")))
 	req.Header.Set("Content-Type", "application/json")
 	_, refusal := MustNew[Entry](Policy{}).Decode(req)
@@ -380,6 +390,8 @@ func TestUnreadableBody(t *testing.T) {
 }
 
 func TestNoBody(t *testing.T) {
+	t.Parallel()
+
 	req := httptest.NewRequest(http.MethodPost, "/", nil)
 	req.Body = nil
 	req.Header.Set("Content-Type", "application/json")
@@ -392,6 +404,8 @@ func TestNoBody(t *testing.T) {
 // TestFieldHoldsNoInterface keeps Field, Number and Date plain data, so an Input of them holds no
 // interface at any depth.
 func TestFieldHoldsNoInterface(t *testing.T) {
+	t.Parallel()
+
 	var walk func(reflect.Type, map[reflect.Type]bool)
 	walk = func(t2 reflect.Type, seen map[reflect.Type]bool) {
 		if seen[t2] {
@@ -421,6 +435,8 @@ func TestFieldHoldsNoInterface(t *testing.T) {
 // holds ":ATTRIBUTE" n times makes a message of about n times the key, and past the bound the
 // answer is the 500 PHP gives once memory_limit stops it.
 func TestPlaceholderGrowth(t *testing.T) {
+	t.Parallel()
+
 	for _, c := range []struct {
 		repeat int
 		status int
@@ -440,6 +456,8 @@ func TestPlaceholderGrowth(t *testing.T) {
 
 // TestRuleTwiceOneMessage holds MessageBag's rule that a key never carries the same message twice.
 func TestRuleTwiceOneMessage(t *testing.T) {
+	t.Parallel()
+
 	req := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(`{"a":5}`))
 	req.Header.Set("Content-Type", "application/json")
 	_, refusal := MustNew[struct {

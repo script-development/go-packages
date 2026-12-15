@@ -111,6 +111,8 @@ func serveBody(t *testing.T, validate func(*http.Request) (*array, *Refusal), bo
 
 // TestCatalogRows holds each row of catalog.json, under the de catalog, to Laravel's answer.
 func TestCatalogRows(t *testing.T) {
+	t.Parallel()
+
 	c := loadCatalog(t)
 	for _, r := range loadFixture(t, "catalog.json").Rows {
 		t.Run(r.Name, func(t *testing.T) {
@@ -132,6 +134,8 @@ func parcelMessages(t *testing.T, c Catalog, body string) string {
 // segment, a typed custom line comes before the plain one, and a summary line takes :count in any
 // case.
 func TestCatalogLookups(t *testing.T) {
+	t.Parallel()
+
 	for _, c := range []struct {
 		name    string
 		catalog Catalog
@@ -170,6 +174,8 @@ func TestCatalogLookups(t *testing.T) {
 // TestCatalogGrowth holds a catalog line's own placeholders out of maxGrowth: a 9 MiB key shown by
 // :Attribute and :ATTRIBUTE answers 422, as Laravel does, though the two add 18 MiB.
 func TestCatalogGrowth(t *testing.T) {
+	t.Parallel()
+
 	key := strings.Repeat("a", 9<<20)
 	c := Catalog{Lines: map[string]string{"required": ":Attribute, :ATTRIBUTE"}}
 	status, body := serveBody(t, MustNewWith[Parcel](Policy{}, Options{Catalog: c}).validate,
@@ -199,6 +205,8 @@ func TestCatalogPatternsOnALongKey(t *testing.T) {
 }
 
 func TestMustNewWithRefuses(t *testing.T) {
+	t.Parallel()
+
 	for _, c := range []struct {
 		name    string
 		catalog Catalog
