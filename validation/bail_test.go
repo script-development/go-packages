@@ -41,7 +41,7 @@ func answerTally(t *testing.T, r fixtureRow) (int, string) {
 			return serveBody(t, d.validate, r.body(t))
 		}
 	}
-	t.Fatalf("no route %s", r.Path)
+	t.Fatalf("no route for %s", r.Path)
 
 	return 0, ""
 }
