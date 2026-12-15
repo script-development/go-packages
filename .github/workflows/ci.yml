@@ -104,7 +104,7 @@ jobs:
       - name: Run the gate
         env:
           PART: ${{ matrix.part }}
-        run: scripts/gate.sh "$PART"
+        run: scripts/gate.sh "$PART" && [ "$PART" != analyzers ]
 
       - name: Stop Postgres
         if: always() && steps.postgres.outcome != 'skipped'
