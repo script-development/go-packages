@@ -29,8 +29,21 @@ root() {
 
 	# Every go test runs with -count=1: CI restores the build cache, and a result replayed from it
 	# is not a run.
-	step "go test -race"
-	go test -race -count=1 ./...
+	if [ "${1-}" = whole ]; then
+		step "go test -race"
+		go test -race -count=1 ./...
+	else
+		step "go test -race, all but validation"
+		packages=$(go list ./...)
+		others=$(grep -vx 'github\.com/script-development/go-packages/validation' <<<"$packages" || true)
+		if [ "$(wc -l <<<"$others")" -ne "$(($(wc -l <<<"$packages") - 1))" ]; then
+			echo "go list must name github.com/script-development/go-packages/validation once among other packages. It names:"
+			echo "$packages"
+			exit 1
+		fi
+		mapfile -t tested <<<"$others"
+		go test -race -count=1 "${tested[@]}"
+	fi
 
 	# With nothing required, nothing outside the standard library can be imported.
 	step "go.mod requires and replaces nothing"
@@ -40,6 +53,30 @@ root() {
 		echo "$mod"
 		exit 1
 	fi
+}
+
+validation() {
+	cd "$repo"
+
+	step "validation $1/$2: go test -race"
+	listed=$(go test -race -count=1 -list '.*' ./validation)
+	names=$(grep -E '^(Test|Example|Fuzz)' <<<"$listed" || true)
+	share=$(awk -v k="$1" -v n="$2" '(NR - 1) % n == k - 1' <<<"$names")
+	if [ -z "$share" ]; then
+		echo "shard $1/$2 holds no test, so it would judge nothing. go test -list names:"
+		echo "$listed"
+		exit 1
+	fi
+	pattern="^($(paste -sd '|' <<<"$share"))\$"
+	selected=$(go test -race -count=1 -list "$pattern" ./validation)
+	if [ "$(grep -E '^(Test|Example|Fuzz)' <<<"$selected" || true)" != "$share" ]; then
+		echo "the shard's pattern selects other tests than its share. It selects:"
+		echo "$selected"
+		echo "and its share is:"
+		echo "$share"
+		exit 1
+	fi
+	go test -race -count=1 -run "$pattern" ./validation
 }
 
 mysqltest() {
@@ -144,13 +181,15 @@ plugins() {
 }
 
 if [ $# -eq 0 ]; then
-	root
+	root whole
 	mysqltest
 	analyzers
 	plugins
 elif [ $# -eq 1 ] && [[ $1 =~ ^(root|mysqltest|analyzers|plugins)$ ]]; then
 	"$1"
+elif [ $# -eq 2 ] && [ "$1" = validation ] && [[ $2 =~ ^([1-9][0-9]*)/([1-9][0-9]*)$ ]] && [ "${BASH_REMATCH[1]}" -le "${BASH_REMATCH[2]}" ]; then
+	validation "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}"
 else
-	echo "usage: scripts/gate.sh [root|mysqltest|analyzers|plugins]" >&2
+	echo "usage: scripts/gate.sh [root|validation K/N|mysqltest|analyzers|plugins]" >&2
 	exit 2
 fi
