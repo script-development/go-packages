@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [root, mysqltest, analyzers, plugins]
+        part: [root, validation 1/2, validation 2/2, mysqltest, analyzers, plugins]
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -123,7 +123,9 @@ jobs:
       - name: Run the gate
         env:
           PART: ${{ matrix.part }}
-        run: scripts/gate.sh "$PART"
+        run: |
+          read -ra args <<<"$PART"
+          scripts/gate.sh "${args[@]}"
 
       - name: Save Go's caches
         if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.go-cache.outputs.cache-hit != 'true'
