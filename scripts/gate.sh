@@ -27,8 +27,10 @@ root() {
 	step "staticcheck"
 	go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...
 
+	# Every go test runs with -count=1: CI restores the build cache, and a result replayed from it
+	# is not a run.
 	step "go test -race"
-	go test -race ./...
+	go test -race -count=1 ./...
 
 	# With nothing required, nothing outside the standard library can be imported.
 	step "go.mod requires and replaces nothing"
@@ -50,7 +52,7 @@ mysqltest() {
 	go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...
 
 	step "mysqltest: go test -race"
-	go test -race ./...
+	go test -race -count=1 ./...
 
 	step "mysqltest: go.mod requires the root module and github.com/go-sql-driver/mysql alone, and replaces only the root module, with ../.."
 	direct=$(go list -m -f '{{if and (not .Main) (not .Indirect)}}{{.Path}}{{end}}' all)
@@ -87,7 +89,7 @@ analyzers() {
 	go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 -tags parity ./...
 
 	step "analyzers: go test -race"
-	go test -race ./...
+	go test -race -count=1 ./...
 
 	step "analyzers: go.mod requires golang.org/x/tools and github.com/golangci/plugin-module-register alone, and replaces nothing"
 	direct=$(go list -m -f '{{if and (not .Main) (not .Indirect)}}{{.Path}}{{end}}' all)
