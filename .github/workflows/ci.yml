@@ -14,9 +14,13 @@ concurrency:
 
 jobs:
   gate:
-    name: Gate
+    name: Gate (${{ matrix.part }})
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [root, mysqltest, analyzers, plugins]
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -35,6 +39,7 @@ jobs:
       # and pgwire's SCRAM tests fail.
       - name: Start Postgres 17
         id: postgres
+        if: matrix.part == 'root'
         run: |
           set -euo pipefail
           pg="$RUNNER_TEMP/pg"
@@ -70,6 +75,7 @@ jobs:
       # The image's first start initializes behind a socket-only server, so the wait is on TCP.
       - name: Start MySQL 8.4
         id: mysql
+        if: matrix.part == 'mysqltest'
         env:
           IMAGE: mysql:8.4.13@sha256:dda33f32f0a2dce4cdbf3ffc3ea4db2a99d8f3fa4f22ad41986995f5b9fa46e5
         run: |
@@ -96,7 +102,9 @@ jobs:
           echo "MYSQL_TEST_DSN=root:$MYSQL_ROOT_PASSWORD@tcp(127.0.0.1:$port)/" >> "$GITHUB_ENV"
 
       - name: Run the gate
-        run: scripts/gate.sh
+        env:
+          PART: ${{ matrix.part }}
+        run: scripts/gate.sh "$PART"
 
       - name: Stop Postgres
         if: always() && steps.postgres.outcome != 'skipped'
