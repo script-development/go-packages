@@ -19,6 +19,8 @@ import (
 // with ISODates: no row Laravel refused passes, and the rows whose answer changes are the ones the
 // README names for it. For ISODates the README names the rows it leaves as they are.
 func TestPoliciesOnlyAddRefusals(t *testing.T) {
+	t.Parallel()
+
 	readme, err := os.ReadFile("../README.md")
 	if err != nil {
 		t.Fatal(err)
@@ -81,6 +83,8 @@ func readmeNames(readme, policy string) []string {
 // TestISODates holds ISODates to its form: what it changes has no Laravel equivalent to record.
 // after keeps Laravel's timestamps, whole seconds as Carbon reads them.
 func TestISODates(t *testing.T) {
+	t.Parallel()
+
 	ok := func(opened, closed string) string {
 		return `{"valid":{"owner_id":1,"round":1,"round_label":"r","opened_at":"` + opened + `","closed_at":"` + closed + `"}}`
 	}
@@ -137,6 +141,8 @@ func TestISODates(t *testing.T) {
 // TestAllowDateOnly holds AllowDateOnly to Laravel's answer where it takes a date-only value, and
 // to ISODates' answer where it refuses one.
 func TestAllowDateOnly(t *testing.T) {
+	t.Parallel()
+
 	laravel, iso, on := Policy{}, Policy{ISODates: true}, Policy{ISODates: true, AllowDateOnly: true}
 	for _, c := range []struct {
 		opened, closed string
@@ -191,6 +197,8 @@ func TestAllowDateOnly(t *testing.T) {
 // TestMaxBytesLength holds the cap where the Content-Length doesn't say the size: without one
 // the bytes read decide, and one past the cap is refused before reading, as Laravel refuses it.
 func TestMaxBytesLength(t *testing.T) {
+	t.Parallel()
+
 	overstated := httptest.NewRequest(http.MethodPost, "/", strings.NewReader("{}"))
 	overstated.ContentLength = 1025
 	overstated.Header.Set("Content-Type", "application/json")
@@ -212,6 +220,8 @@ func TestMaxBytesLength(t *testing.T) {
 // TestMaxBytesAtTheTop holds the largest caps to the rule that a policy only adds refusals: a
 // small body is read whole, its value kept, and a value Laravel refuses still refused.
 func TestMaxBytesAtTheTop(t *testing.T) {
+	t.Parallel()
+
 	type in struct {
 		Group Field[string] `json:"group" rules:"sometimes|string"`
 	}
@@ -238,6 +248,8 @@ func post(body string) *http.Request {
 // preg_match fails on it and not_regex with it, and Unicode is Go's 17.0.0, where PHP's PCRE2
 // 10.42 has 14.0.0 and calls a character assigned since, such as U+1F6DC, unassigned.
 func TestPlainText(t *testing.T) {
+	t.Parallel()
+
 	if unicode.Version != "17.0.0" {
 		t.Errorf("Unicode %s: the README names 17.0.0", unicode.Version)
 	}

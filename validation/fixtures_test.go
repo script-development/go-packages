@@ -225,6 +225,8 @@ var builds = []struct {
 
 // TestFixtures holds every recorded row: the same status and the same bytes as Laravel's.
 func TestFixtures(t *testing.T) {
+	t.Parallel()
+
 	for _, b := range builds {
 		for _, name := range []string{"entries.json", "crates.json", "rounds.json", "flags.json", "confirmed.json", "messages.json"} {
 			for _, r := range loadFixture(t, name).Rows {
@@ -242,6 +244,8 @@ func TestFixtures(t *testing.T) {
 // TestNeverTrim holds every row TestFixtures holds, the rows TrimStrings' except list decides and
 // the two it makes divergent, with NeverTrim set to the skeleton's list they were recorded under.
 func TestNeverTrim(t *testing.T) {
+	t.Parallel()
+
 	for _, b := range builds {
 		var o Options
 		if b.options != nil {
@@ -268,6 +272,8 @@ func TestNeverTrim(t *testing.T) {
 // and Carbon do, and where it trims a key TrimStrings leaves: each answers differently, and the
 // README names each.
 func TestDivergent(t *testing.T) {
+	t.Parallel()
+
 	readme, err := os.ReadFile("../README.md")
 	if err != nil {
 		t.Fatal(err)
@@ -300,6 +306,8 @@ func clip(s string) string {
 // each string field's rules, KnownFields to missing on each undeclared key, and MaxBytes to
 // post_max_size, recorded at 1K.
 func TestPolicyFixtures(t *testing.T) {
+	t.Parallel()
+
 	for _, c := range []struct {
 		file, postMax string
 		policy        Policy

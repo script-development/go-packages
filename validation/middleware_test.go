@@ -12,6 +12,8 @@ import (
 // TestCharacterSetsArePHPs holds trimmed and pcreSpace to the sets recorder/tables.php computes
 // over every code point.
 func TestCharacterSetsArePHPs(t *testing.T) {
+	t.Parallel()
+
 	var sets struct {
 		PHP     string   `json:"php"`
 		PCRE2   string   `json:"pcre2"`
@@ -51,6 +53,8 @@ func TestCharacterSetsArePHPs(t *testing.T) {
 // TestNeverTrimMatchesStrIs holds each pattern to Str::is's answer for the key, as Laravel 13.44.1
 // gives it.
 func TestNeverTrimMatchesStrIs(t *testing.T) {
+	t.Parallel()
+
 	for _, c := range []struct {
 		pattern, key string
 		want         bool
@@ -96,6 +100,8 @@ func TestNeverTrimMatchesStrIs(t *testing.T) {
 }
 
 func TestNeverTrimRefused(t *testing.T) {
+	t.Parallel()
+
 	defer func() {
 		r := recover()
 		if err, _ := r.(error); err == nil || !strings.Contains(err.Error(), "isn't UTF-8") {

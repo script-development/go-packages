@@ -10,6 +10,8 @@ import (
 // TestDatesAgainstPHP holds the date grammar to PHP's verdicts in testdata/dates.json, recorded by
 // recorder/tables.php: every value the grammar reads, PHP reads as the same date and timestamp.
 func TestDatesAgainstPHP(t *testing.T) {
+	t.Parallel()
+
 	var table struct {
 		Rows []struct {
 			Value     json.RawMessage `json:"value"`
