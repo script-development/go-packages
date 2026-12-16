@@ -238,10 +238,6 @@ func (c *Conn) ParameterStatus(name string) string {
 	return c.params[name]
 }
 
-func (c *Conn) BackendPID() uint32 {
-	return c.pid
-}
-
 func (c *Conn) Close() error {
 	if c.state == StateBroken {
 		return nil
