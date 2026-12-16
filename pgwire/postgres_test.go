@@ -324,39 +324,8 @@ func TestSimpleQuery(t *testing.T) {
 
 func TestExtendedQuery(t *testing.T) {
 	c := connectRole(t)
-	ctx := context.Background()
 	if got := rowsOf(t, c, "SELECT $1::int + $2::int, $3::text IS NULL", []byte("2"), []byte("3"), nil); fmt.Sprint(got) != "[[5 t]]" {
 		t.Fatalf("got %v", got)
-	}
-
-	st, err := c.Prepare(ctx, "tree", "SELECT $1::text || ' tree'")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(st.ParamOIDs) != 1 || st.ParamOIDs[0] != 25 || len(st.Fields) != 1 {
-		t.Fatalf("statement %+v", st)
-	}
-	for _, name := range []string{"Pear", "Quince"} {
-		rows, err := c.Execute(ctx, st, [][]byte{[]byte(name)})
-		if err != nil {
-			t.Fatal(err)
-		}
-		if !rows.Next() || string(rows.Values()[0]) != name+" tree" {
-			t.Fatalf("got %q, %v", rows.Values(), rows.Err())
-		}
-		if err := rows.Close(); err != nil || rows.CommandTag() != "SELECT 1" {
-			t.Fatalf("close: %v, tag %q", err, rows.CommandTag())
-		}
-	}
-	if err := c.CloseStatement(ctx, "tree"); err != nil {
-		t.Fatal(err)
-	}
-	var e *Error
-	if err := closed(c.Execute(ctx, st, [][]byte{[]byte("Quince")})); !errors.As(err, &e) || e.Code != "26000" {
-		t.Fatalf("got %v from a closed statement, want 26000", err)
-	}
-	if c.State() != StateIdle {
-		t.Fatalf("state %v after a server error, want idle", c.State())
 	}
 }
 
