@@ -6,19 +6,14 @@ import (
 )
 
 type Spec struct {
-	weekly bool
 	day    time.Weekday
 	hour   int
 	minute int
 	loc    *time.Location
 }
 
-func Daily(hour, minute int, loc *time.Location) Spec {
-	return Spec{hour: hour, minute: minute, loc: loc}
-}
-
 func Weekly(day time.Weekday, hour, minute int, loc *time.Location) Spec {
-	return Spec{weekly: true, day: day, hour: hour, minute: minute, loc: loc}
+	return Spec{day: day, hour: hour, minute: minute, loc: loc}
 }
 
 func (s Spec) check() error {
@@ -29,7 +24,7 @@ func (s Spec) check() error {
 		return errors.New("hour outside 0 to 23")
 	case s.minute < 0 || s.minute > 59:
 		return errors.New("minute outside 0 to 59")
-	case s.weekly && (s.day < time.Sunday || s.day > time.Saturday):
+	case s.day < time.Sunday || s.day > time.Saturday:
 		return errors.New("weekday outside Sunday to Saturday")
 	}
 
@@ -61,14 +56,14 @@ func (s Spec) next(t time.Time) time.Time {
 }
 
 // around resolves the slots of the local dates from eight days before t to the day after it, which
-// holds both a weekly job's previous slot and its next, wherever a transition moves them.
+// holds both a job's previous slot and its next, wherever a transition moves them.
 func (s Spec) around(t time.Time) []time.Time {
 	local := t.In(s.loc)
 	date := time.Date(local.Year(), local.Month(), local.Day(), 0, 0, 0, 0, time.UTC)
 	var occs []time.Time
 	for i := -8; i <= 8; i++ {
 		d := date.AddDate(0, 0, i)
-		if s.weekly && d.Weekday() != s.day {
+		if d.Weekday() != s.day {
 			continue
 		}
 		occs = append(occs, resolve(d.Year(), d.Month(), d.Day(), s.hour, s.minute, s.loc))

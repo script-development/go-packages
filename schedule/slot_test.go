@@ -48,9 +48,9 @@ func TestSlots(t *testing.T) {
 			{weekly, jan11.Add(time.Minute), jan11, jan11.AddDate(0, 0, 7)},
 			{weekly, jan11, jan11, jan11.AddDate(0, 0, 7)},
 			{weekly, jan11.Add(-time.Minute), jan4, jan11},
-			{Daily(6, 15, ams), time.Date(2026, time.March, 29, 6, 14, 0, 0, ams), time.Date(2026, time.March, 28, 6, 15, 0, 0, ams), time.Date(2026, time.March, 29, 6, 15, 0, 0, ams)},
-			{Daily(2, 30, ams), time.Date(2026, time.March, 29, 2, 59, 0, 0, time.UTC), time.Date(2026, time.March, 29, 1, 0, 0, 0, time.UTC), time.Date(2026, time.March, 30, 0, 30, 0, 0, time.UTC)},
-			{Daily(2, 30, ams), time.Date(2026, time.October, 25, 1, 30, 0, 0, time.UTC), time.Date(2026, time.October, 25, 0, 30, 0, 0, time.UTC), time.Date(2026, time.October, 26, 1, 30, 0, 0, time.UTC)},
+			{Weekly(time.Sunday, 6, 15, ams), time.Date(2026, time.March, 29, 6, 14, 0, 0, ams), time.Date(2026, time.March, 22, 6, 15, 0, 0, ams), time.Date(2026, time.March, 29, 6, 15, 0, 0, ams)},
+			{Weekly(time.Sunday, 2, 30, ams), time.Date(2026, time.March, 29, 2, 59, 0, 0, time.UTC), time.Date(2026, time.March, 29, 1, 0, 0, 0, time.UTC), time.Date(2026, time.April, 5, 0, 30, 0, 0, time.UTC)},
+			{Weekly(time.Sunday, 2, 30, ams), time.Date(2026, time.October, 25, 1, 30, 0, 0, time.UTC), time.Date(2026, time.October, 25, 0, 30, 0, 0, time.UTC), time.Date(2026, time.November, 1, 1, 30, 0, 0, time.UTC)},
 		} {
 			if got := c.spec.latest(c.at); !got.Equal(c.latest) {
 				t.Errorf("latest at %s: got %s, want %s", c.at, got, c.latest)
@@ -63,12 +63,12 @@ func TestSlots(t *testing.T) {
 
 	t.Run("should refuse a spec it can't place", func(t *testing.T) {
 		ams := zone(t, "Europe/Amsterdam")
-		for _, s := range []Spec{{}, Daily(0, 0, nil), Daily(24, 0, ams), Daily(-1, 0, ams), Daily(0, 60, ams), Daily(0, -1, ams), Weekly(7, 0, 0, ams), Weekly(-1, 0, 0, ams)} {
+		for _, s := range []Spec{{}, Weekly(time.Sunday, 0, 0, nil), Weekly(time.Sunday, 24, 0, ams), Weekly(time.Sunday, -1, 0, ams), Weekly(time.Sunday, 0, 60, ams), Weekly(time.Sunday, 0, -1, ams), Weekly(7, 0, 0, ams), Weekly(-1, 0, 0, ams)} {
 			if s.check() == nil {
 				t.Errorf("%+v passed", s)
 			}
 		}
-		for _, s := range []Spec{Daily(23, 59, ams), Weekly(time.Saturday, 0, 0, time.UTC)} {
+		for _, s := range []Spec{Weekly(time.Sunday, 23, 59, ams), Weekly(time.Saturday, 0, 0, time.UTC)} {
 			if err := s.check(); err != nil {
 				t.Errorf("%+v: %v", s, err)
 			}
