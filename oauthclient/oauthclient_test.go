@@ -3,6 +3,7 @@ package oauthclient
 import (
 	"bytes"
 	"context"
+	"errors"
 	"io"
 	"log/slog"
 	"net"
@@ -323,19 +324,25 @@ func TestSentOnce(t *testing.T) {
 		}, "true", "true")
 	})
 
-	t.Run("should send the guard's check once when a reused connection closes unanswered, and answer 503", func(t *testing.T) {
+	t.Run("should send the guard's check once when a reused connection closes unanswered, and be unavailable", func(t *testing.T) {
 		sentOnce(t, func(c *Client) func(context.Context, string) string {
-			g, err := c.Guard(GuardOptions{SessionCookie: "app_session"})
+			g, err := c.Guard(GuardOptions{})
 			if err != nil {
 				t.Fatal(err)
 			}
 
 			return func(ctx context.Context, bearer string) string {
-				w := through(g, bearerRequest(bearer).WithContext(ctx))
+				user, err := g.Check(ctx, bearer)
+				if errors.Is(err, ErrUnavailable) {
+					return "unavailable"
+				}
+				if err != nil {
+					return err.Error()
+				}
 
-				return strconv.Itoa(w.Code) + " " + w.Body.String()
+				return user.OAuthID
 			}
-		}, "200 bearer 42", `503 {"message":"Service Unavailable"}`)
+		}, "42", "unavailable")
 	})
 
 	t.Run("should fetch the user once when a reused connection closes unanswered, and fail", func(t *testing.T) {

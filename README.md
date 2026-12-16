@@ -180,13 +180,13 @@ Not ported: a route's domain in the key (routes on different hosts share a clien
 
 ## oauthclient
 
-A `Guard` authenticates an API request by its bearer token, for a client with no browser session. `Either(bearer, session)` sends a request that carries `Authorization: Bearer` and no cookie named `SessionCookie` to the guard, and every other request to `session` unchanged, a bearer beside a session cookie ignored. The bearer path never reaches `session`, so it neither reads nor sets a session cookie. `Check` is the same check as a function.
+A `Guard` authenticates an API request by its bearer token, for a client with no browser session: `Check` says who a token belongs to.
 
-The guard asks the server's `/api/user` with the token, follows no redirect, and gives up after `Timeout` (2 s when zero or less). A 200 carrying a user lets the request through, with the user in `BearerUser`. A 401 or 403 answers the client 401 `{"message":"Unauthenticated."}`, and any other answer, or none, answers 503 `{"message":"Service Unavailable"}`. A token that is empty, longer than 4096 bytes, holds a byte outside printable ASCII, or comes in more than one `Authorization` header is answered 401 without asking.
+The guard asks the server's `/api/user` with the token, follows no redirect, and gives up after `Timeout` (2 s when zero or less). A 200 carrying a user gives that user. A 401 or 403 gives `ErrRefused`, and any other answer, or none, `ErrUnavailable`. A token that is empty, longer than 4096 bytes, or holds a byte outside printable ASCII is refused without asking.
 
 A 200 is cached for `TTL`, at most 60 s, counted from when the question was sent. A hit never extends it, and no failure is cached. The cache is keyed by the token's full SHA-256 and holds at most `MaxEntries` (10 000 when zero or less) tokens; one it can't hold is asked about each time. A token revoked within the TTL can be served from the cache until its entry expires. The log names a token only by its `Fingerprint`.
 
-`StillGrants`, `FetchUser` and the guard send each GET to the authorization server once. A connection that closes before the answer, even an idle one the server shut just as it was reused, ends that call like any other failure: `StillGrants` lets the user through, the guard answers 503, and `FetchUser` fails.
+`StillGrants`, `FetchUser` and the guard send each GET to the authorization server once. A connection that closes before the answer, even an idle one the server shut just as it was reused, ends that call like any other failure: `StillGrants` lets the user through, the guard's `Check` gives `ErrUnavailable`, and `FetchUser` fails.
 
 ## spa
 
