@@ -12,10 +12,6 @@ import (
 // its dotted prefix, the request is answered 413.
 const maxKeyBytes = 20 * 1024 * 1024
 
-func trimmed(r rune) bool {
-	return phpstr.Trimmed(r)
-}
-
 // neverTrim is TrimStrings' except list: the patterns whose keys keep their strings untrimmed.
 type neverTrim struct {
 	all   bool
