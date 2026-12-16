@@ -23,13 +23,6 @@ type Field struct {
 	Format   uint16
 }
 
-// Fields is nil for a statement that returns no rows.
-type Statement struct {
-	Name      string
-	ParamOIDs []uint32
-	Fields    []Field
-}
-
 func (c *Conn) SimpleQuery(ctx context.Context, sql string) (*Rows, error) {
 	if err := checkText(sql); err != nil {
 		return nil, err
@@ -55,91 +48,18 @@ func (c *Conn) Query(ctx context.Context, sql string, params [][]byte) (*Rows, e
 	if err := c.begin(ctx); err != nil {
 		return nil, err
 	}
-	c.parse("", sql)
-	c.bind("", params)
-	c.describe('P', "")
+	c.parse(sql)
+	c.bind(params)
+	c.describe()
 	c.execute()
 	c.sync()
 
 	return c.openRows()
-}
-
-func (c *Conn) Prepare(ctx context.Context, name, sql string) (*Statement, error) {
-	if err := checkText(name); err != nil {
-		return nil, err
-	}
-	if err := checkText(sql); err != nil {
-		return nil, err
-	}
-	if err := c.begin(ctx); err != nil {
-		return nil, err
-	}
-	c.parse(name, sql)
-	c.describe('S', name)
-	c.sync()
-
-	st := &Statement{Name: name}
-	err := c.await(func(typ byte, body []byte) error {
-		var err error
-		switch typ {
-		case '1', 'n':
-		case 't':
-			st.ParamOIDs, err = parseParameterDescription(body)
-		case 'T':
-			st.Fields, err = parseRowDescription(body)
-		default:
-			err = unexpected(typ)
-		}
-
-		return err
-	})
-	if err != nil {
-		return nil, err
-	}
-
-	return st, nil
-}
-
-func (c *Conn) Execute(ctx context.Context, st *Statement, params [][]byte) (*Rows, error) {
-	if err := checkParams(params); err != nil {
-		return nil, err
-	}
-	if err := c.begin(ctx); err != nil {
-		return nil, err
-	}
-	c.bind(st.Name, params)
-	c.describe('P', "")
-	c.execute()
-	c.sync()
-
-	return c.openRows()
-}
-
-func (c *Conn) CloseStatement(ctx context.Context, name string) error {
-	if err := checkText(name); err != nil {
-		return err
-	}
-	if err := c.begin(ctx); err != nil {
-		return err
-	}
-	c.startMessage('C')
-	c.w = append(c.w, 'S')
-	c.putCString(name)
-	c.endMessage()
-	c.sync()
-
-	return c.await(func(typ byte, _ []byte) error {
-		if typ != '3' {
-			return unexpected(typ)
-		}
-
-		return nil
-	})
 }
 
 func checkText(s string) error {
 	if strings.IndexByte(s, 0) >= 0 {
-		return errors.New("pgwire: a statement or its name can't hold a NUL byte")
+		return errors.New("pgwire: a statement can't hold a NUL byte")
 	}
 	if len(s) > math.MaxInt32/2 {
 		return errors.New("pgwire: the statement is too long for one message")
@@ -163,18 +83,18 @@ func checkParams(params [][]byte) error {
 	return nil
 }
 
-func (c *Conn) parse(name, sql string) {
+func (c *Conn) parse(sql string) {
 	c.startMessage('P')
-	c.putCString(name)
+	c.putCString("")
 	c.putCString(sql)
 	c.putUint16(0)
 	c.endMessage()
 }
 
-func (c *Conn) bind(statement string, params [][]byte) {
+func (c *Conn) bind(params [][]byte) {
 	c.startMessage('B')
 	c.putCString("")
-	c.putCString(statement)
+	c.putCString("")
 	c.putUint16(0)
 	c.putUint16(uint16(len(params)))
 	for _, p := range params {
@@ -190,10 +110,10 @@ func (c *Conn) bind(statement string, params [][]byte) {
 	c.endMessage()
 }
 
-func (c *Conn) describe(kind byte, name string) {
+func (c *Conn) describe() {
 	c.startMessage('D')
-	c.w = append(c.w, kind)
-	c.putCString(name)
+	c.w = append(c.w, 'P')
+	c.putCString("")
 	c.endMessage()
 }
 
@@ -207,63 +127,6 @@ func (c *Conn) execute() {
 func (c *Conn) sync() {
 	c.startMessage('S')
 	c.endMessage()
-}
-
-func (c *Conn) await(handle func(typ byte, body []byte) error) error {
-	if err := c.flush(); err != nil {
-		return c.finish(err, true)
-	}
-	var serverErr error
-	for {
-		typ, body, err := c.receive()
-		if err != nil {
-			return c.finish(err, true)
-		}
-		switch typ {
-		case 'Z':
-			if err := c.ready(body); err != nil {
-				return c.finish(err, true)
-			}
-
-			return c.finish(serverErr, false)
-		case 'E':
-			e, err := c.serverError(body)
-			if err != nil {
-				return c.finish(err, true)
-			}
-			if e.fatal() {
-				return c.finish(e, true)
-			}
-			if serverErr == nil {
-				serverErr = e
-			}
-		case 'N', 'S', 'A':
-			if err := c.background(typ, body); err != nil {
-				return c.finish(err, true)
-			}
-		default:
-			if serverErr != nil {
-				continue
-			}
-			if err := handle(typ, body); err != nil {
-				return c.finish(err, true)
-			}
-		}
-	}
-}
-
-func parseParameterDescription(body []byte) ([]uint32, error) {
-	m := msgReader{b: body}
-	n := int(m.uint16())
-	if m.bad || len(m.b) != 4*n {
-		return nil, malformed("ParameterDescription")
-	}
-	oids := make([]uint32, n)
-	for i := range oids {
-		oids[i] = m.uint32()
-	}
-
-	return oids, nil
 }
 
 func parseRowDescription(body []byte) ([]Field, error) {
