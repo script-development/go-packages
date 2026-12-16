@@ -4,9 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"errors"
-	"io"
 	"net/http"
-	"strings"
 	"sync"
 	"time"
 )
@@ -18,8 +16,6 @@ const (
 )
 
 type GuardOptions struct {
-	// SessionCookie names the app's session cookie. Required.
-	SessionCookie string
 	// Timeout is 2 s unless set above zero.
 	Timeout time.Duration
 	// TTL is how long a granted token is cached, at most 60 s. Zero or less caches nothing.
@@ -36,12 +32,11 @@ var (
 // Guard authenticates a request by its bearer token at the server's /api/user. Unlike StillGrants it
 // fails closed: no answer but a 200 carrying a user lets a request through. It is safe for concurrent use.
 type Guard struct {
-	sessionCookie string
-	client        *Client
-	http          *http.Client
-	ttl           time.Duration
-	maxEntries    int
-	now           func() time.Time
+	client     *Client
+	http       *http.Client
+	ttl        time.Duration
+	maxEntries int
+	now        func() time.Time
 
 	mu       sync.Mutex
 	asks     uint64
@@ -58,9 +53,6 @@ type entry struct {
 }
 
 func (c *Client) Guard(o GuardOptions) (*Guard, error) {
-	if o.SessionCookie == "" {
-		return nil, errors.New("oauthclient: the guard needs the session cookie's name")
-	}
 	timeout := o.Timeout
 	if timeout <= 0 {
 		timeout = 2 * time.Second
@@ -72,8 +64,7 @@ func (c *Client) Guard(o GuardOptions) (*Guard, error) {
 	}
 
 	return &Guard{
-		sessionCookie: o.SessionCookie,
-		client:        c,
+		client: c,
 		http: &http.Client{Timeout: timeout, Transport: sendOnce{}, CheckRedirect: func(*http.Request, []*http.Request) error {
 			return http.ErrUseLastResponse
 		}},
@@ -82,62 +73,6 @@ func (c *Client) Guard(o GuardOptions) (*Guard, error) {
 		cache:      map[[sha256.Size]byte]entry{},
 		now:        time.Now,
 	}, nil
-}
-
-type bearerUserKey struct{}
-
-// BearerUser is the user Either's bearer handler serves.
-func BearerUser(r *http.Request) (User, bool) {
-	u, ok := r.Context().Value(bearerUserKey{}).(User)
-
-	return u, ok
-}
-
-// Either sends a request that carries a bearer and no session cookie to bearer once Check grants
-// it, and every other request to session unchanged, the bearer ignored. The bearer path never
-// reaches session, so it neither reads nor sets a session cookie.
-func (g *Guard) Either(bearer, session http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if !bearerOnly(r, g.sessionCookie) {
-			session.ServeHTTP(w, r)
-
-			return
-		}
-
-		var user User
-		err := ErrRefused
-		if values := r.Header.Values("Authorization"); len(values) == 1 {
-			_, token, _ := strings.Cut(values[0], " ")
-			user, err = g.Check(r.Context(), token)
-		} else {
-			g.log("malformed", "", 0)
-		}
-
-		switch {
-		case errors.Is(err, ErrRefused):
-			refuse(w, http.StatusUnauthorized, `{"message":"Unauthenticated."}`)
-		case err != nil:
-			refuse(w, http.StatusServiceUnavailable, `{"message":"Service Unavailable"}`)
-		default:
-			bearer.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), bearerUserKey{}, user)))
-		}
-	})
-}
-
-// bearerOnly is the same test forgery skips its check on; the two must stay equal.
-func bearerOnly(r *http.Request, sessionCookie string) bool {
-	if _, err := r.Cookie(sessionCookie); err == nil {
-		return false
-	}
-	scheme, _, _ := strings.Cut(r.Header.Get("Authorization"), " ")
-
-	return strings.EqualFold(scheme, "Bearer")
-}
-
-func refuse(w http.ResponseWriter, status int, body string) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(status)
-	_, _ = io.WriteString(w, body)
 }
 
 // Check asks the server who a bearer token belongs to. It returns ErrRefused for a token the server

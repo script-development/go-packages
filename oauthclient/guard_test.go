@@ -22,9 +22,6 @@ const userBody = `{"id":42,"name":"Ada Example","email":"ada@example.test"}`
 func guardAnswering(t *testing.T, h http.HandlerFunc, o GuardOptions) (*Guard, *seen, *bytes.Buffer) {
 	t.Helper()
 	c, s, logs := serverAnswering(t, h)
-	if o.SessionCookie == "" {
-		o.SessionCookie = "app_session"
-	}
 	if o.Timeout == 0 {
 		o.Timeout = 300 * time.Millisecond
 	}
@@ -36,61 +33,30 @@ func guardAnswering(t *testing.T, h http.HandlerFunc, o GuardOptions) (*Guard, *
 	return g, s, logs
 }
 
-func bearerRequest(token string) *http.Request {
-	r := httptest.NewRequest(http.MethodGet, "/api/things", nil)
-	r.Header.Set("Authorization", "Bearer "+token)
-
-	return r
-}
-
-func through(g *Guard, r *http.Request) *httptest.ResponseRecorder {
-	w := httptest.NewRecorder()
-	g.Either(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		u, ok := BearerUser(r)
-		if !ok {
-			u.OAuthID = "none"
-		}
-		_, _ = io.WriteString(w, "bearer "+u.OAuthID)
-	}), http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		_, _ = io.WriteString(w, "session")
-	})).ServeHTTP(w, r)
-
-	return w
-}
-
 func TestGuard(t *testing.T) {
-	t.Run("should let a 200's user through to the bearer handler, asking with the bearer and JSON", func(t *testing.T) {
+	t.Run("should give a 200's user, asking with the bearer and JSON", func(t *testing.T) {
 		g, s, _ := guardAnswering(t, answering(200, userBody), GuardOptions{})
 
-		w := through(g, bearerRequest(token))
-		if w.Code != 200 || w.Body.String() != "bearer 42" {
-			t.Fatalf("got %d %q", w.Code, w.Body.String())
+		user, err := g.Check(context.Background(), token)
+		if err != nil || user != (User{OAuthID: "42", Name: "Ada Example", Email: "ada@example.test"}) {
+			t.Fatalf("Check gave %+v, %v", user, err)
 		}
 		if r := s.calls[0]; r.URL.Path != "/api/user" || r.Header.Get("Authorization") != "Bearer "+token || r.Header.Get("Accept") != "application/json" {
 			t.Errorf("asked %s with %q and Accept %q", r.URL.Path, r.Header.Get("Authorization"), r.Header.Get("Accept"))
 		}
-		user, err := g.Check(context.Background(), token)
-		if err != nil || user != (User{OAuthID: "42", Name: "Ada Example", Email: "ada@example.test"}) {
-			t.Errorf("Check gave %+v, %v", user, err)
-		}
 	})
 
-	t.Run("should answer 401 to a 401 or a 403, and 503 to a 5xx", func(t *testing.T) {
-		for status, want := range map[int]int{401: 401, 403: 401, 500: 503, 502: 503, 503: 503} {
+	t.Run("should refuse on a 401 or a 403, and be unavailable on a 5xx", func(t *testing.T) {
+		for status, want := range map[int]error{401: ErrRefused, 403: ErrRefused, 500: ErrUnavailable, 502: ErrUnavailable, 503: ErrUnavailable} {
 			g, _, _ := guardAnswering(t, answering(status, userBody), GuardOptions{})
 
-			w := through(g, bearerRequest(token))
-			body := `{"message":"Unauthenticated."}`
-			if want == 503 {
-				body = `{"message":"Service Unavailable"}`
-			}
-			if w.Code != want || w.Body.String() != body || w.Header().Get("Content-Type") != "application/json" {
-				t.Errorf("a %d answered %d %q %q", status, w.Code, w.Header().Get("Content-Type"), w.Body.String())
+			if user, err := g.Check(context.Background(), token); !errors.Is(err, want) {
+				t.Errorf("a %d gave %+v, %v", status, user, err)
 			}
 		}
 	})
 
-	t.Run("should answer 503 to every other answer", func(t *testing.T) {
+	t.Run("should be unavailable on every other answer", func(t *testing.T) {
 		for name, h := range map[string]http.HandlerFunc{
 			"a 201":                   answering(201, userBody),
 			"a 204":                   answering(204, ""),
@@ -114,9 +80,6 @@ func TestGuard(t *testing.T) {
 			},
 		} {
 			g, _, _ := guardAnswering(t, h, GuardOptions{TTL: time.Minute})
-			if w := through(g, bearerRequest(token)); w.Code != 503 {
-				t.Errorf("%s answered %d %q", name, w.Code, w.Body.String())
-			}
 			if user, err := g.Check(context.Background(), token); !errors.Is(err, ErrUnavailable) {
 				t.Errorf("%s gave %+v, %v", name, user, err)
 			}
@@ -136,7 +99,7 @@ func TestGuard(t *testing.T) {
 		}
 	})
 
-	t.Run("should answer 503 when the server hangs past the timeout, never 200", func(t *testing.T) {
+	t.Run("should be unavailable when the server hangs past the timeout, never grant", func(t *testing.T) {
 		g, _, logs := guardAnswering(t, func(w http.ResponseWriter, r *http.Request) {
 			select {
 			case <-r.Context().Done():
@@ -146,32 +109,32 @@ func TestGuard(t *testing.T) {
 		}, GuardOptions{})
 
 		started := time.Now()
-		w := through(g, bearerRequest(token))
-		if w.Code != 503 || time.Since(started) > 2*time.Second || !strings.Contains(logs.String(), "outcome=unavailable:timeout") {
-			t.Errorf("a hang answered %d after %v and logged %s", w.Code, time.Since(started), logs.String())
+		_, err := g.Check(context.Background(), token)
+		if !errors.Is(err, ErrUnavailable) || time.Since(started) > 2*time.Second || !strings.Contains(logs.String(), "outcome=unavailable:timeout") {
+			t.Errorf("a hang gave %v after %v and logged %s", err, time.Since(started), logs.String())
 		}
 	})
 
-	t.Run("should answer 503 when the server refuses the connection", func(t *testing.T) {
+	t.Run("should be unavailable when the server refuses the connection", func(t *testing.T) {
 		listener, _ := net.Listen("tcp", "127.0.0.1:0")
 		addr := listener.Addr().String()
 		_ = listener.Close()
 		var logs bytes.Buffer
-		g, _ := New(Options{URL: "http://" + addr, Logger: slog.New(slog.NewTextHandler(&logs, nil))}).Guard(GuardOptions{SessionCookie: "app_session"})
+		g, _ := New(Options{URL: "http://" + addr, Logger: slog.New(slog.NewTextHandler(&logs, nil))}).Guard(GuardOptions{})
 
-		if w := through(g, bearerRequest(token)); w.Code != 503 || !strings.Contains(logs.String(), "outcome=unavailable:refused") {
-			t.Errorf("answered %d and logged %s", w.Code, logs.String())
+		if _, err := g.Check(context.Background(), token); !errors.Is(err, ErrUnavailable) || !strings.Contains(logs.String(), "outcome=unavailable:refused") {
+			t.Errorf("gave %v and logged %s", err, logs.String())
 		}
 	})
 
 	t.Run("should give a timeout of zero or less the default 2 s", func(t *testing.T) {
 		for _, timeout := range []time.Duration{0, -1, -10 * time.Second} {
-			g, _ := New(Options{}).Guard(GuardOptions{SessionCookie: "app_session", Timeout: timeout})
+			g, _ := New(Options{}).Guard(GuardOptions{Timeout: timeout})
 			if g.http.Timeout != 2*time.Second {
 				t.Errorf("a timeout of %v is %v", timeout, g.http.Timeout)
 			}
 		}
-		g, _ := New(Options{}).Guard(GuardOptions{SessionCookie: "app_session", Timeout: time.Second})
+		g, _ := New(Options{}).Guard(GuardOptions{Timeout: time.Second})
 		if g.http.Timeout != time.Second {
 			t.Errorf("a timeout of 1s is %v", g.http.Timeout)
 		}
@@ -195,8 +158,8 @@ func TestGuard(t *testing.T) {
 				_, _ = io.WriteString(w, userBody)
 			}, GuardOptions{})
 
-			if w := through(g, bearerRequest(token)); w.Code != 503 || reached.Load() || len(s.calls) != 1 || !strings.Contains(logs.String(), "outcome=unavailable:redirect token="+Fingerprint(token)+" status=307") {
-				t.Errorf("a redirect to %s answered %d after %d calls, reaching the other server: %v; logged %s", to, w.Code, len(s.calls), reached.Load(), logs.String())
+			if _, err := g.Check(context.Background(), token); !errors.Is(err, ErrUnavailable) || reached.Load() || len(s.calls) != 1 || !strings.Contains(logs.String(), "outcome=unavailable:redirect token="+Fingerprint(token)+" status=307") {
+				t.Errorf("a redirect to %s gave %v after %d calls, reaching the other server: %v; logged %s", to, err, len(s.calls), reached.Load(), logs.String())
 			}
 		}
 	})
@@ -218,18 +181,6 @@ func TestGuard(t *testing.T) {
 				t.Errorf("%q gave %+v, %v", bad, user, err)
 			}
 		}
-		for name, header := range map[string][]string{
-			"no token":       {"Bearer"},
-			"an empty token": {"Bearer "},
-			"two spaces":     {"Bearer  " + token},
-			"two headers":    {"Bearer " + token, "Bearer " + token},
-		} {
-			r := httptest.NewRequest(http.MethodGet, "/api/things", nil)
-			r.Header["Authorization"] = header
-			if w := through(g, r); w.Code != 401 {
-				t.Errorf("%s answered %d %q", name, w.Code, w.Body.String())
-			}
-		}
 		if len(s.calls) != 0 {
 			t.Errorf("asked the server %d times", len(s.calls))
 		}
@@ -239,82 +190,6 @@ func TestGuard(t *testing.T) {
 		}
 	})
 
-	t.Run("should hand every request but a bearer without a session cookie to the session handler, untouched", func(t *testing.T) {
-		g, s, _ := guardAnswering(t, answering(200, userBody), GuardOptions{})
-
-		for name, r := range map[string]*http.Request{
-			"a session cookie and a bearer": func() *http.Request {
-				r := bearerRequest(token)
-				r.AddCookie(&http.Cookie{Name: "app_session", Value: "anything"})
-
-				return r
-			}(),
-			"an empty session cookie and a bearer": func() *http.Request {
-				r := bearerRequest(token)
-				r.Header.Set("Cookie", "app_session=")
-
-				return r
-			}(),
-			"no credentials": httptest.NewRequest(http.MethodGet, "/api/things", nil),
-			"basic":          func() *http.Request { r := bearerRequest(""); r.Header.Set("Authorization", "Basic eDp5"); return r }(),
-			"bearer glued":   func() *http.Request { r := bearerRequest(""); r.Header.Set("Authorization", "Bearer"+token); return r }(),
-		} {
-			if w := through(g, r); w.Code != 200 || w.Body.String() != "session" {
-				t.Errorf("%s answered %d %q", name, w.Code, w.Body.String())
-			}
-		}
-		if len(s.calls) != 0 {
-			t.Errorf("asked the server %d times", len(s.calls))
-		}
-	})
-
-	t.Run("should judge a bearer of any case, beside other cookies, by the bearer alone and set no cookie", func(t *testing.T) {
-		g, s, _ := guardAnswering(t, answering(200, userBody), GuardOptions{})
-		r := bearerRequest(token)
-		r.Header.Set("Authorization", "bEaReR "+token)
-		r.AddCookie(&http.Cookie{Name: "other", Value: "x"})
-
-		w := through(g, r)
-		if w.Code != 200 || w.Body.String() != "bearer 42" || len(s.calls) != 1 || w.Header().Values("Set-Cookie") != nil {
-			t.Errorf("answered %d %q after %d calls, setting %q", w.Code, w.Body.String(), len(s.calls), w.Header().Values("Set-Cookie"))
-		}
-	})
-
-	t.Run("should need the session cookie's name", func(t *testing.T) {
-		if g, err := New(Options{}).Guard(GuardOptions{}); err == nil {
-			t.Errorf("made %+v", g)
-		}
-	})
-}
-
-func TestBearerOnly(t *testing.T) {
-	t.Run("should hold to the rule forgery skips its check on", func(t *testing.T) {
-		for _, c := range []struct {
-			authorization, cookie string
-			want                  bool
-		}{
-			{"Bearer x", "", true},
-			{"bearer x", "", true},
-			{"BEARER", "", true},
-			{"Bearer x", "other=1", true},
-			{"Bearer x", "app_session=1", false},
-			{"Bearer x", "app_session=", false},
-			{"Basic x", "", false},
-			{"Bearerx", "", false},
-			{"", "", false},
-		} {
-			r := httptest.NewRequest(http.MethodGet, "/", nil)
-			if c.authorization != "" {
-				r.Header.Set("Authorization", c.authorization)
-			}
-			if c.cookie != "" {
-				r.Header.Set("Cookie", c.cookie)
-			}
-			if got := bearerOnly(r, "app_session"); got != c.want {
-				t.Errorf("%q with cookie %q is %v", c.authorization, c.cookie, got)
-			}
-		}
-	})
 }
 
 func TestGuardCache(t *testing.T) {
@@ -335,8 +210,8 @@ func TestGuardCache(t *testing.T) {
 		if _, err := g.Check(context.Background(), granted); err != nil {
 			t.Fatal(err)
 		}
-		if w := through(g, bearerRequest(refused)); w.Code != 401 || len(s.calls) != 2 {
-			t.Errorf("the second token answered %d after %d calls", w.Code, len(s.calls))
+		if _, err := g.Check(context.Background(), refused); !errors.Is(err, ErrRefused) || len(s.calls) != 2 {
+			t.Errorf("the second token gave %v after %d calls", err, len(s.calls))
 		}
 	})
 
@@ -404,7 +279,7 @@ func TestGuardCache(t *testing.T) {
 
 	t.Run("should cap the TTL at 60 s, and cache nothing at zero or less", func(t *testing.T) {
 		for ttl, want := range map[time.Duration]time.Duration{61 * time.Second: time.Minute, time.Hour: time.Minute, 30 * time.Second: 30 * time.Second} {
-			if g, _ := New(Options{}).Guard(GuardOptions{SessionCookie: "app_session", TTL: ttl}); g.ttl != want {
+			if g, _ := New(Options{}).Guard(GuardOptions{TTL: ttl}); g.ttl != want {
 				t.Errorf("a TTL of %v is %v", ttl, g.ttl)
 			}
 		}
@@ -429,7 +304,7 @@ func TestGuardCache(t *testing.T) {
 		if len(s.calls) != 3 || entries(g) != 1 {
 			t.Errorf("asked %d times and holds %d", len(s.calls), entries(g))
 		}
-		if g, _ := New(Options{}).Guard(GuardOptions{SessionCookie: "app_session"}); g.maxEntries != 10_000 {
+		if g, _ := New(Options{}).Guard(GuardOptions{}); g.maxEntries != 10_000 {
 			t.Errorf("the default bound is %d", g.maxEntries)
 		}
 	})
@@ -548,7 +423,7 @@ func TestGuardCache(t *testing.T) {
 	})
 
 	t.Run("should never give a later ask an earlier send time, however the two are scheduled", func(t *testing.T) {
-		g, _ := New(Options{}).Guard(GuardOptions{SessionCookie: "app_session", TTL: time.Minute})
+		g, _ := New(Options{}).Guard(GuardOptions{TTL: time.Minute})
 		reading, resume := make(chan struct{}), make(chan struct{})
 		var first atomic.Bool
 		g.now = func() time.Time {
@@ -597,7 +472,7 @@ func TestGuardCache(t *testing.T) {
 	})
 
 	t.Run("should store no earlier ask's grant once a full cache couldn't keep a later refusal", func(t *testing.T) {
-		g, _ := New(Options{}).Guard(GuardOptions{SessionCookie: "app_session", TTL: time.Minute, MaxEntries: 1})
+		g, _ := New(Options{}).Guard(GuardOptions{TTL: time.Minute, MaxEntries: 1})
 		other, key := sha256.Sum256([]byte("other-token")), sha256.Sum256([]byte(token))
 		now := time.Now()
 
@@ -640,7 +515,7 @@ func entries(g *Guard) int {
 }
 
 func TestGuardLeaks(t *testing.T) {
-	t.Run("should keep the token, its digest and the user out of every log line, error and answer", func(t *testing.T) {
+	t.Run("should keep the token, its digest and the user out of every log line and error", func(t *testing.T) {
 		digest := sha256.Sum256([]byte(token))
 		secrets := []string{token, token[:12], hex.EncodeToString(digest[:]), "Ada Example", "ada@example.test"}
 		var out strings.Builder
@@ -660,8 +535,6 @@ func TestGuardLeaks(t *testing.T) {
 			for range 2 {
 				_, err := g.Check(context.Background(), token)
 				out.WriteString(fmtErr(err))
-				w := through(g, bearerRequest(token))
-				out.WriteString(w.Body.String() + strings.Join(w.Header().Values("Set-Cookie"), ""))
 			}
 			out.WriteString(logs.String())
 		}
@@ -672,10 +545,9 @@ func TestGuardLeaks(t *testing.T) {
 		addr := listener.Addr().String()
 		_ = listener.Close()
 		for _, url := range []string{"http://" + addr, "http://[::1"} {
-			g, _ := New(Options{URL: url, Logger: logger}).Guard(GuardOptions{SessionCookie: "app_session"})
+			g, _ := New(Options{URL: url, Logger: logger}).Guard(GuardOptions{})
 			_, err := g.Check(context.Background(), token)
 			out.WriteString(fmtErr(err))
-			out.WriteString(through(g, bearerRequest(token)).Body.String())
 		}
 		cancelled, cancel := context.WithCancel(context.Background())
 		cancel()
