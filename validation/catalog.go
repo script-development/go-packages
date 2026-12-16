@@ -159,16 +159,7 @@ func glob(key, star string) *regexp.Regexp {
 
 // customLine is getCustomMessageFromTranslator for one key.
 func (c *catalog) customLine(key string) (string, bool) {
-	if t, ok := c.custom[key]; ok {
-		return t, true
-	}
-	for _, p := range c.customGlobs {
-		if p.re.MatchString(key) {
-			return p.text, true
-		}
-	}
-
-	return "", false
+	return matchLine(c.custom, c.customGlobs, key)
 }
 
 // message is getFromLocalArray over a FormRequest's messages().
@@ -190,11 +181,16 @@ func (c *catalog) messageAt(keys ...string) (string, bool) {
 
 // attribute is getAttributeFromTranslations.
 func (c *catalog) attribute(name string) (string, bool) {
-	if t, ok := c.attributes[name]; ok {
+	return matchLine(c.attributes, c.attributeGlobs, name)
+}
+
+// matchLine takes a key's own line first, then the first pattern that matches it.
+func matchLine(lines map[string]string, globs []pattern, key string) (string, bool) {
+	if t, ok := lines[key]; ok {
 		return t, true
 	}
-	for _, p := range c.attributeGlobs {
-		if p.re.MatchString(name) {
+	for _, p := range globs {
+		if p.re.MatchString(key) {
 			return p.text, true
 		}
 	}
