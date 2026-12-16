@@ -365,8 +365,8 @@ func TestSCRAMSignsIn(t *testing.T) {
 	if !bytes.Equal(startup, want) {
 		t.Fatalf("startup message %q, want %q", startup, want)
 	}
-	if c.State() != StateIdle || c.BackendPID() != fakePID || c.ParameterStatus("server_version") != "17.0" || c.TxStatus() != 'I' {
-		t.Fatalf("state %v, pid %d, server_version %q, tx %q", c.State(), c.BackendPID(), c.ParameterStatus("server_version"), c.TxStatus())
+	if c.State() != StateIdle || c.pid != fakePID || c.ParameterStatus("server_version") != "17.0" || c.TxStatus() != 'I' {
+		t.Fatalf("state %v, pid %d, server_version %q, tx %q", c.State(), c.pid, c.ParameterStatus("server_version"), c.TxStatus())
 	}
 }
 
