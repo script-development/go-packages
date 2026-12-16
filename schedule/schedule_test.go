@@ -49,37 +49,37 @@ func TestRunner(t *testing.T) {
 	t.Run("should run each slot once with two live runners on one store, the loser logging its skipped acquire", func(t *testing.T) {
 		synctest.Test(t, func(t *testing.T) {
 			ams := zone(t, "Europe/Amsterdam")
-			day := func(d int) time.Time { return time.Date(2026, time.March, d, 4, 0, 0, 0, ams) }
-			g := newRig(t, day(2).Add(-time.Minute))
-			g.store.setLast("sync", day(1))
+			week := func(n int) time.Time { return time.Date(2026, time.March, 2+7*n, 4, 0, 0, 0, ams) }
+			g := newRig(t, week(0).Add(-time.Minute))
+			g.store.setLast("sync", week(-1))
 			var runs ledger
-			job := Job{Name: "sync", At: Daily(4, 0, ams), Run: func(_ context.Context, slot time.Time, _ int64) error {
+			job := Job{Name: "sync", At: Weekly(time.Monday, 4, 0, ams), Run: func(_ context.Context, slot time.Time, _ int64) error {
 				runs.add(slot, g.now())
 				time.Sleep(10 * time.Minute)
 				return nil
 			}}
 
 			a, b := g.start(job), g.start(job)
-			g.until(day(4).Add(time.Hour))
+			g.until(week(2).Add(time.Hour))
 			g.stop(a)
 			g.stop(b)
 
-			sameInstants(t, "runs", runs.ran(), day(2), day(3), day(4))
-			sameInstants(t, "started", runs.times(), day(2), day(3), day(4))
+			sameInstants(t, "runs", runs.ran(), week(0), week(1), week(2))
+			sameInstants(t, "started", runs.times(), week(0), week(1), week(2))
 			for _, e := range g.logs.find("schedule: run", "outcome", "succeeded") {
 				if d := e.attrs["duration"].Duration(); d != 10*time.Minute {
 					t.Errorf("logged a run of %s", d)
 				}
 			}
-			for d := 2; d <= 4; d++ {
+			for n := 0; n <= 2; n++ {
 				held := 0
 				for _, e := range g.logs.find("schedule: run", "reason", "held elsewhere") {
-					if e.attrs["slot"].Time().Equal(day(d)) {
+					if e.attrs["slot"].Time().Equal(week(n)) {
 						held++
 					}
 				}
 				if held == 0 {
-					t.Errorf("no skipped acquire logged for %s", day(d))
+					t.Errorf("no skipped acquire logged for %s", week(n))
 				}
 			}
 		})
@@ -90,9 +90,9 @@ func TestRunner(t *testing.T) {
 			ams := zone(t, "Europe/Amsterdam")
 			slot := time.Date(2026, time.March, 2, 4, 0, 0, 0, ams)
 			g := newRig(t, slot.Add(time.Minute))
-			g.store.setLast("sync", slot.AddDate(0, 0, -1))
+			g.store.setLast("sync", slot.AddDate(0, 0, -7))
 			var runs ledger
-			job := Job{Name: "sync", At: Daily(4, 0, ams), Run: func(_ context.Context, slot time.Time, _ int64) error {
+			job := Job{Name: "sync", At: Weekly(time.Monday, 4, 0, ams), Run: func(_ context.Context, slot time.Time, _ int64) error {
 				runs.add(slot, g.now())
 				return nil
 			}}
@@ -111,7 +111,7 @@ func TestRunner(t *testing.T) {
 			g.stop(r)
 			sameInstants(t, "runs", runs.ran(), slot)
 			sameInstants(t, "started", runs.times(), slot.Add(2*time.Minute))
-			if err := dead.RecordSuccess(context.Background(), slot.AddDate(0, 0, 1)); !errors.Is(err, errLost) {
+			if err := dead.RecordSuccess(context.Background(), slot.AddDate(0, 0, 7)); !errors.Is(err, errLost) {
 				t.Errorf("the dead holder recorded: %v", err)
 			}
 			if last := g.store.lastOf("sync"); !last.Equal(slot) {
@@ -125,12 +125,12 @@ func TestRunner(t *testing.T) {
 			ams := zone(t, "Europe/Amsterdam")
 			slot := time.Date(2026, time.March, 2, 4, 0, 0, 0, ams)
 			g := newRig(t, slot)
-			g.store.setLast("mail", slot.AddDate(0, 0, -1))
+			g.store.setLast("mail", slot.AddDate(0, 0, -7))
 			g.store.failRecord = 1
 			var mu sync.Mutex
 			sent := map[time.Time]int{}
 			var found []bool
-			job := Job{Name: "mail", At: Daily(4, 0, ams), Run: func(_ context.Context, slot time.Time, _ int64) error {
+			job := Job{Name: "mail", At: Weekly(time.Monday, 4, 0, ams), Run: func(_ context.Context, slot time.Time, _ int64) error {
 				mu.Lock()
 				defer mu.Unlock()
 				found = append(found, sent[slot] > 0)
@@ -162,20 +162,20 @@ func TestRunner(t *testing.T) {
 	t.Run("should skip a slot that comes due while the job runs, log it at its due time, and coalesce it after", func(t *testing.T) {
 		synctest.Test(t, func(t *testing.T) {
 			ams := zone(t, "Europe/Amsterdam")
-			day := func(d int) time.Time { return time.Date(2026, time.March, d, 4, 0, 0, 0, ams) }
-			g := newRig(t, day(2).Add(-time.Minute))
-			g.store.setLast("report", day(1))
+			week := func(n int) time.Time { return time.Date(2026, time.March, 2+7*n, 4, 0, 0, 0, ams) }
+			g := newRig(t, week(0).Add(-time.Minute))
+			g.store.setLast("report", week(-1))
 			release := make(chan struct{})
 			var runs ledger
 			var mu sync.Mutex
 			inFlight, most := 0, 0
-			job := Job{Name: "report", At: Daily(4, 0, ams), Run: func(_ context.Context, slot time.Time, _ int64) error {
+			job := Job{Name: "report", At: Weekly(time.Monday, 4, 0, ams), Run: func(_ context.Context, slot time.Time, _ int64) error {
 				mu.Lock()
 				inFlight++
 				most = max(most, inFlight)
 				mu.Unlock()
 				runs.add(slot, g.now())
-				if slot.Equal(day(2)) {
+				if slot.Equal(week(0)) {
 					<-release
 				}
 				mu.Lock()
@@ -185,23 +185,23 @@ func TestRunner(t *testing.T) {
 			}}
 
 			r := g.start(job)
-			g.until(day(2).Add(30 * time.Minute))
-			g.until(day(3).Add(30 * time.Minute))
+			g.until(week(0).Add(30 * time.Minute))
+			g.until(week(1).Add(30 * time.Minute))
 			skipped := g.logs.find("schedule: slot came due while running")
-			if len(skipped) != 1 || !skipped[0].attrs["slot"].Time().Equal(day(3)) || !skipped[0].at.Equal(day(3)) || !skipped[0].attrs["at"].Time().Equal(day(3)) {
+			if len(skipped) != 1 || !skipped[0].attrs["slot"].Time().Equal(week(1)) || !skipped[0].at.Equal(week(1)) || !skipped[0].attrs["at"].Time().Equal(week(1)) {
 				t.Fatalf("skip lines %+v", skipped)
 			}
-			sameInstants(t, "runs before the release", runs.ran(), day(2))
+			sameInstants(t, "runs before the release", runs.ran(), week(0))
 
 			close(release)
 			synctest.Wait()
 			g.stop(r)
-			sameInstants(t, "runs", runs.ran(), day(2), day(3))
-			sameInstants(t, "started", runs.times(), day(2), day(3).Add(30*time.Minute))
+			sameInstants(t, "runs", runs.ran(), week(0), week(1))
+			sameInstants(t, "started", runs.times(), week(0), week(1).Add(30*time.Minute))
 			if most != 1 {
 				t.Errorf("%d runs at once", most)
 			}
-			if last := g.store.lastOf("report"); !last.Equal(day(3)) {
+			if last := g.store.lastOf("report"); !last.Equal(week(1)) {
 				t.Errorf("recorded %s", last)
 			}
 		})
@@ -211,9 +211,9 @@ func TestRunner(t *testing.T) {
 		synctest.Test(t, func(t *testing.T) {
 			ams := zone(t, "Europe/Amsterdam")
 			g := newRig(t, time.Date(2026, time.March, 28, 3, 0, 0, 0, ams))
-			g.store.setLast("sync", time.Date(2026, time.March, 28, 2, 30, 0, 0, ams))
+			g.store.setLast("sync", time.Date(2026, time.March, 22, 2, 30, 0, 0, ams))
 			var runs ledger
-			r := g.start(Job{Name: "sync", At: Daily(2, 30, ams), Run: func(_ context.Context, slot time.Time, _ int64) error {
+			r := g.start(Job{Name: "sync", At: Weekly(time.Sunday, 2, 30, ams), Run: func(_ context.Context, slot time.Time, _ int64) error {
 				runs.add(slot, g.now())
 				return nil
 			}})
@@ -229,9 +229,9 @@ func TestRunner(t *testing.T) {
 		synctest.Test(t, func(t *testing.T) {
 			ams := zone(t, "Europe/Amsterdam")
 			g := newRig(t, time.Date(2026, time.October, 24, 3, 0, 0, 0, ams))
-			g.store.setLast("sync", time.Date(2026, time.October, 24, 2, 30, 0, 0, ams))
+			g.store.setLast("sync", time.Date(2026, time.October, 18, 2, 30, 0, 0, ams))
 			var runs ledger
-			r := g.start(Job{Name: "sync", At: Daily(2, 30, ams), Run: func(_ context.Context, slot time.Time, _ int64) error {
+			r := g.start(Job{Name: "sync", At: Weekly(time.Sunday, 2, 30, ams), Run: func(_ context.Context, slot time.Time, _ int64) error {
 				runs.add(slot, g.now())
 				return nil
 			}})
@@ -249,7 +249,7 @@ func TestRunner(t *testing.T) {
 			slot := time.Date(2026, time.March, 2, 4, 0, 0, 0, ams)
 			g := newRig(t, slot)
 			var runs ledger
-			r := g.start(Job{Name: "sync", At: Daily(4, 0, ams), Run: func(_ context.Context, slot time.Time, _ int64) error {
+			r := g.start(Job{Name: "sync", At: Weekly(time.Monday, 4, 0, ams), Run: func(_ context.Context, slot time.Time, _ int64) error {
 				runs.add(slot, g.now())
 				if len(runs.ran()) == 1 {
 					panic("boom")
@@ -280,7 +280,7 @@ func TestRunner(t *testing.T) {
 			now := func() time.Time { return slot.Add(time.Since(start)) }
 			store := newMemStore()
 			attempts := 0
-			r, err := New(Options{Store: store, Logger: slog.New(panicky{}), Now: now}, Job{Name: "sync", At: Daily(4, 0, ams), Run: func(context.Context, time.Time, int64) error {
+			r, err := New(Options{Store: store, Logger: slog.New(panicky{}), Now: now}, Job{Name: "sync", At: Weekly(time.Monday, 4, 0, ams), Run: func(context.Context, time.Time, int64) error {
 				attempts++
 				if attempts == 1 {
 					return errors.New("first attempt fails")
@@ -314,7 +314,7 @@ func TestRunner(t *testing.T) {
 			slot := time.Date(2026, time.March, 2, 4, 0, 0, 0, ams)
 			g := newRig(t, slot)
 			var runs ledger
-			r := g.start(Job{Name: "sync", At: Daily(4, 0, ams), Run: func(_ context.Context, slot time.Time, _ int64) error {
+			r := g.start(Job{Name: "sync", At: Weekly(time.Monday, 4, 0, ams), Run: func(_ context.Context, slot time.Time, _ int64) error {
 				runs.add(slot, g.now())
 				if len(runs.ran()) == 1 {
 					g.store.die("sync")
@@ -337,17 +337,17 @@ func TestRunner(t *testing.T) {
 	t.Run("should run several missed slots once, as the latest, and log the skipped ones", func(t *testing.T) {
 		synctest.Test(t, func(t *testing.T) {
 			ams := zone(t, "Europe/Amsterdam")
-			day := func(d int) time.Time { return time.Date(2026, time.March, d, 4, 0, 0, 0, ams) }
-			g := newRig(t, day(5).Add(30*time.Minute))
-			g.store.setLast("sync", day(1))
+			week := func(n int) time.Time { return time.Date(2026, time.March, 2+7*n, 4, 0, 0, 0, ams) }
+			g := newRig(t, week(3).Add(30*time.Minute))
+			g.store.setLast("sync", week(-1))
 			var runs ledger
-			g.stop(g.start(Job{Name: "sync", At: Daily(4, 0, ams), Run: func(_ context.Context, slot time.Time, _ int64) error {
+			g.stop(g.start(Job{Name: "sync", At: Weekly(time.Monday, 4, 0, ams), Run: func(_ context.Context, slot time.Time, _ int64) error {
 				runs.add(slot, g.now())
 				return nil
 			}}))
-			sameInstants(t, "runs", runs.ran(), day(5))
+			sameInstants(t, "runs", runs.ran(), week(3))
 			missed := g.logs.find("schedule: missed slots")
-			if len(missed) != 1 || missed[0].attrs["count"].Int64() != 3 || !missed[0].attrs["first"].Time().Equal(day(2)) || !missed[0].attrs["last"].Time().Equal(day(4)) {
+			if len(missed) != 1 || missed[0].attrs["count"].Int64() != 3 || !missed[0].attrs["first"].Time().Equal(week(0)) || !missed[0].attrs["last"].Time().Equal(week(2)) {
 				t.Errorf("missed lines %+v", missed)
 			}
 		})
@@ -358,10 +358,10 @@ func TestRunner(t *testing.T) {
 			ams := zone(t, "Europe/Amsterdam")
 			now := time.Date(2026, time.March, 5, 4, 30, 0, 0, ams)
 			g := newRig(t, now)
-			g.store.setLast("sync", now.AddDate(-5, 0, 0))
-			g.stop(g.start(Job{Name: "sync", At: Daily(4, 0, ams), Run: func(context.Context, time.Time, int64) error { return nil }}))
+			g.store.setLast("sync", now.AddDate(-25, 0, 0))
+			g.stop(g.start(Job{Name: "sync", At: Weekly(time.Monday, 4, 0, ams), Run: func(context.Context, time.Time, int64) error { return nil }}))
 			missed := g.logs.find("schedule: missed slots", "count_capped", "true")
-			if len(missed) != 1 || missed[0].attrs["count"].Int64() != 1000 || !missed[0].attrs["last"].Time().Equal(now.Add(-24*time.Hour-30*time.Minute)) {
+			if len(missed) != 1 || missed[0].attrs["count"].Int64() != 1000 || !missed[0].attrs["last"].Time().Equal(time.Date(2026, time.February, 23, 4, 0, 0, 0, ams)) {
 				t.Errorf("missed lines %+v", missed)
 			}
 		})
@@ -372,7 +372,7 @@ func TestRunner(t *testing.T) {
 			ams := zone(t, "Europe/Amsterdam")
 			slot := time.Date(2026, time.March, 2, 4, 0, 0, 0, ams)
 			g := newRig(t, slot)
-			r, err := New(Options{Store: badRelease{g.store}, Logger: slog.New(g.logs), Now: g.now}, Job{Name: "sync", At: Daily(4, 0, ams), Run: func(context.Context, time.Time, int64) error { return nil }})
+			r, err := New(Options{Store: badRelease{g.store}, Logger: slog.New(g.logs), Now: g.now}, Job{Name: "sync", At: Weekly(time.Monday, 4, 0, ams), Run: func(context.Context, time.Time, int64) error { return nil }})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -408,9 +408,9 @@ func TestRunner(t *testing.T) {
 			ams := zone(t, "Europe/Amsterdam")
 			slot := time.Date(2026, time.March, 2, 4, 0, 0, 0, ams)
 			g := newRig(t, slot.Add(-time.Hour))
-			g.store.setLast("sync", slot.AddDate(0, 0, -1))
+			g.store.setLast("sync", slot.AddDate(0, 0, -7))
 			var runs ledger
-			r := g.start(Job{Name: "sync", At: Daily(4, 0, ams), Run: func(_ context.Context, slot time.Time, _ int64) error {
+			r := g.start(Job{Name: "sync", At: Weekly(time.Monday, 4, 0, ams), Run: func(_ context.Context, slot time.Time, _ int64) error {
 				runs.add(slot, g.now())
 				return nil
 			}})
@@ -428,23 +428,23 @@ func TestRunner(t *testing.T) {
 			slot := time.Date(2026, time.March, 2, 4, 0, 0, 0, ams)
 			g := newRig(t, slot)
 			var runs ledger
-			r := g.start(Job{Name: "sync", At: Daily(4, 0, ams), Run: func(_ context.Context, slot time.Time, _ int64) error {
+			r := g.start(Job{Name: "sync", At: Weekly(time.Monday, 4, 0, ams), Run: func(_ context.Context, slot time.Time, _ int64) error {
 				runs.add(slot, g.now())
 				return errors.New("down")
 			}})
-			g.until(slot.AddDate(0, 0, 1).Add(90 * time.Second))
+			g.until(slot.AddDate(0, 0, 7).Add(90 * time.Second))
 			g.stop(r)
 
 			var want []time.Time
 			at, wait := slot, time.Minute
-			for at.Before(slot.AddDate(0, 0, 1)) {
+			for at.Before(slot.AddDate(0, 0, 7)) {
 				want = append(want, at)
 				at, wait = at.Add(wait), min(2*wait, time.Hour)
 			}
-			next := slot.AddDate(0, 0, 1)
+			next := slot.AddDate(0, 0, 7)
 			want = append(want, next, next.Add(time.Minute))
 			sameInstants(t, "attempts", runs.times(), want...)
-			if attempts := len(want) - 2; attempts != 29 {
+			if attempts := len(want) - 2; attempts != 173 {
 				t.Errorf("%d attempts on the first slot", attempts)
 			}
 			if acquired := g.store.acquired(); acquired != len(want) {
@@ -460,7 +460,7 @@ func TestRunner(t *testing.T) {
 			g := newRig(t, slot.Add(time.Hour))
 			release := make(chan struct{})
 			var runs ledger
-			r := g.runner(Job{Name: "sync", At: Daily(4, 0, ams), Run: func(_ context.Context, slot time.Time, _ int64) error {
+			r := g.runner(Job{Name: "sync", At: Weekly(time.Monday, 4, 0, ams), Run: func(_ context.Context, slot time.Time, _ int64) error {
 				runs.add(slot, g.now())
 				<-release
 				return nil
@@ -501,9 +501,9 @@ func TestRunner(t *testing.T) {
 			ams := zone(t, "Europe/Amsterdam")
 			slot := time.Date(2026, time.March, 2, 4, 0, 0, 0, ams)
 			g := newRig(t, slot.Add(-time.Hour))
-			g.store.setLast("sync", slot.AddDate(0, 0, -1))
+			g.store.setLast("sync", slot.AddDate(0, 0, -7))
 			var runs ledger
-			r := g.start(Job{Name: "sync", At: Daily(4, 0, ams), Run: func(_ context.Context, slot time.Time, _ int64) error {
+			r := g.start(Job{Name: "sync", At: Weekly(time.Monday, 4, 0, ams), Run: func(_ context.Context, slot time.Time, _ int64) error {
 				runs.add(slot, g.now())
 				return nil
 			}})
@@ -528,7 +528,7 @@ func TestRunner(t *testing.T) {
 			g := newRig(t, slot)
 			finish := make(chan struct{})
 			canceled := make(chan time.Time, 1)
-			r := g.start(Job{Name: "sync", At: Daily(4, 0, ams), Run: func(ctx context.Context, slot time.Time, _ int64) error {
+			r := g.start(Job{Name: "sync", At: Weekly(time.Monday, 4, 0, ams), Run: func(ctx context.Context, slot time.Time, _ int64) error {
 				<-ctx.Done()
 				canceled <- g.now()
 				<-finish
@@ -558,7 +558,7 @@ func TestRunner(t *testing.T) {
 		synctest.Test(t, func(t *testing.T) {
 			ams := zone(t, "Europe/Amsterdam")
 			g := newRig(t, time.Date(2026, time.March, 2, 4, 0, 0, 0, ams))
-			r := g.runner(Job{Name: "sync", At: Daily(4, 0, ams), Run: func(ctx context.Context, _ time.Time, _ int64) error {
+			r := g.runner(Job{Name: "sync", At: Weekly(time.Monday, 4, 0, ams), Run: func(ctx context.Context, _ time.Time, _ int64) error {
 				<-ctx.Done()
 				return ctx.Err()
 			}})
@@ -583,7 +583,7 @@ func TestRunner(t *testing.T) {
 			g := newRig(t, slot)
 			var mu sync.Mutex
 			active, most := 0, 0
-			job := Job{Name: "sync", At: Daily(4, 0, ams), Run: func(ctx context.Context, _ time.Time, _ int64) error {
+			job := Job{Name: "sync", At: Weekly(time.Monday, 4, 0, ams), Run: func(ctx context.Context, _ time.Time, _ int64) error {
 				mu.Lock()
 				active++
 				most = max(most, active)
@@ -628,7 +628,7 @@ func TestRunner(t *testing.T) {
 			g := newRig(t, time.Date(2026, time.March, 2, 4, 0, 0, 0, ams))
 			log := &stall{msg: "schedule: ownership lost", entered: make(chan struct{}), release: make(chan struct{})}
 			canceled := make(chan struct{})
-			r, err := New(Options{Store: g.store, Logger: slog.New(log), Now: g.now}, Job{Name: "sync", At: Daily(4, 0, ams), Run: func(ctx context.Context, _ time.Time, _ int64) error {
+			r, err := New(Options{Store: g.store, Logger: slog.New(log), Now: g.now}, Job{Name: "sync", At: Weekly(time.Monday, 4, 0, ams), Run: func(ctx context.Context, _ time.Time, _ int64) error {
 				<-ctx.Done()
 				close(canceled)
 				return ctx.Err()
@@ -670,7 +670,7 @@ func TestRunner(t *testing.T) {
 			active, most := 0, 0
 			wrote := map[int64]bool{}
 			canceled := map[int64]bool{}
-			job := Job{Name: "sync", At: Daily(4, 0, ams), Run: func(ctx context.Context, _ time.Time, token int64) error {
+			job := Job{Name: "sync", At: Weekly(time.Monday, 4, 0, ams), Run: func(ctx context.Context, _ time.Time, token int64) error {
 				mu.Lock()
 				active++
 				most = max(most, active)
@@ -715,12 +715,12 @@ func TestRunner(t *testing.T) {
 	t.Run("should hand each run its acquisition's token, rising per job across holders", func(t *testing.T) {
 		synctest.Test(t, func(t *testing.T) {
 			ams := zone(t, "Europe/Amsterdam")
-			day := func(d int) time.Time { return time.Date(2026, time.March, d, 4, 0, 0, 0, ams) }
-			g := newRig(t, day(2))
+			week := func(n int) time.Time { return time.Date(2026, time.March, 2+7*n, 4, 0, 0, 0, ams) }
+			g := newRig(t, week(0))
 			var mu sync.Mutex
 			got := map[string][]int64{}
 			record := func(name string) Job {
-				return Job{Name: name, At: Daily(4, 0, ams), Run: func(_ context.Context, _ time.Time, token int64) error {
+				return Job{Name: name, At: Weekly(time.Monday, 4, 0, ams), Run: func(_ context.Context, _ time.Time, token int64) error {
 					mu.Lock()
 					defer mu.Unlock()
 					got[name] = append(got[name], token)
@@ -733,7 +733,7 @@ func TestRunner(t *testing.T) {
 				r    *Runner
 				job  string
 				when time.Time
-			}{{ra, "a", day(2)}, {rb, "b", day(2)}, {rb, "a", day(3)}, {ra, "a", day(3)}, {ra, "a", day(4)}} {
+			}{{ra, "a", week(0)}, {rb, "b", week(0)}, {rb, "a", week(1)}, {ra, "a", week(1)}, {ra, "a", week(2)}} {
 				g.until(step.when)
 				if err := step.r.RunNow(ctx, step.job); err != nil {
 					t.Fatal(err)
@@ -757,10 +757,10 @@ func TestRunner(t *testing.T) {
 			jobs []Job
 		}{
 			{"no store", Options{}, nil},
-			{"no name", Options{Store: store}, []Job{{At: Daily(0, 0, ams), Run: run}}},
-			{"a name twice", Options{Store: store}, []Job{{Name: "a", At: Daily(0, 0, ams), Run: run}, {Name: "a", At: Daily(1, 0, ams), Run: run}}},
-			{"no Run", Options{Store: store}, []Job{{Name: "a", At: Daily(0, 0, ams)}}},
-			{"a bad spec", Options{Store: store}, []Job{{Name: "a", At: Daily(24, 0, ams), Run: run}}},
+			{"no name", Options{Store: store}, []Job{{At: Weekly(time.Monday, 0, 0, ams), Run: run}}},
+			{"a name twice", Options{Store: store}, []Job{{Name: "a", At: Weekly(time.Monday, 0, 0, ams), Run: run}, {Name: "a", At: Weekly(time.Monday, 1, 0, ams), Run: run}}},
+			{"no Run", Options{Store: store}, []Job{{Name: "a", At: Weekly(time.Monday, 0, 0, ams)}}},
+			{"a bad spec", Options{Store: store}, []Job{{Name: "a", At: Weekly(time.Monday, 24, 0, ams), Run: run}}},
 		} {
 			if _, err := New(c.o, c.jobs...); err == nil {
 				t.Errorf("%s: no error", c.name)

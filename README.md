@@ -227,7 +227,7 @@ Where it answers differently from Laravel:
 
 ## schedule
 
-`schedule` runs an app's daily and weekly jobs inside its binary, so no cron container or worker is needed. A job is declared with `Daily(hour, minute, loc)` or `Weekly(day, hour, minute, loc)`, `loc` from `time.LoadLocation`, so the binary needs the zone data, from the system or by importing `time/tzdata`.
+`schedule` runs an app's weekly jobs inside its binary, so no cron container or worker is needed. A job is declared with `Weekly(day, hour, minute, loc)`, `loc` from `time.LoadLocation`, so the binary needs the zone data, from the system or by importing `time/tzdata`.
 
 Each run serves a slot, the occurrence it is for, read from the clock and never from the process's start. The store keeps each job's last succeeded slot, and a job is due when its latest slot is later. Slots missed while nothing ran are run once, as the latest, and one log line counts the skipped ones. A job with no record runs once, for its latest slot, and replays nothing. A wall time in a daylight-saving gap runs at the gap's end, and one in a fold runs once, at its first occurrence. A runner reads the clock at least once a minute, so a step of the wall clock or a suspend delays a slot by at most that.
 

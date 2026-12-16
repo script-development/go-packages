@@ -1,4 +1,4 @@
-// Package schedule runs an app's daily and weekly jobs inside its binary, each run serving one
+// Package schedule runs an app's weekly jobs inside its binary, each run serving one
 // wall-clock slot.
 package schedule
 
