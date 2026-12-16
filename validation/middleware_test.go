@@ -7,9 +7,11 @@ import (
 	"strings"
 	"testing"
 	"unicode/utf8"
+
+	"github.com/script-development/go-packages/internal/phpstr"
 )
 
-// TestCharacterSetsArePHPs holds trimmed and pcreSpace to the sets recorder/tables.php computes
+// TestCharacterSetsArePHPs holds phpstr.Trimmed and pcreSpace to the sets recorder/tables.php computes
 // over every code point.
 func TestCharacterSetsArePHPs(t *testing.T) {
 	t.Parallel()
@@ -34,7 +36,7 @@ func TestCharacterSetsArePHPs(t *testing.T) {
 		name string
 		want []string
 		in   func(rune) bool
-	}{{"trimmed", sets.Trimmed, trimmed}, {"pcreSpace", sets.Spaces, pcreSpace}} {
+	}{{"phpstr.Trimmed", sets.Trimmed, phpstr.Trimmed}, {"pcreSpace", sets.Spaces, pcreSpace}} {
 		want := map[string]bool{}
 		for _, s := range c.want {
 			want[s] = true
