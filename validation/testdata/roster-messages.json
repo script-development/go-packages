@@ -1,5 +1,7 @@
 [
     ["names.*.string", "Name :position must be text."],
     ["ids.*", "Id :index is not one we take."],
-    ["codes.*.max", "Code :attribute runs past :max."]
+    ["codes.*.max", "Code :attribute runs past :max."],
+    ["teams.*.days.*.max", "Day :second-position of team :first-position is past :max."],
+    ["teams.*.slots.*.day.required", "Slot :second-index of team :first-index needs a day."]
 ]
