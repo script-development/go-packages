@@ -10,7 +10,7 @@
 //		Weight validation.Field[int64]  `json:"weight" rules.sample:"required|integer|min:1|max:5000"`
 //	}
 //
-//	var entries = validation.MustNew[Entry](validation.Policy{})
+//	var entries = validation.MustNew[Entry](validation.Policy{MaxBytes: 8 << 20})
 //
 //	in, refusal := entries.Decode(r)
 //	if refusal != nil {
@@ -109,11 +109,12 @@ func (d Date) Time() time.Time {
 	return time.Unix(d.unix, int64(d.nsec)).In(time.FixedZone("", int(d.offset)))
 }
 
-// Policy chooses stricter behaviour for one Input. The zero Policy answers as Laravel does, and
-// each Policy only adds refusals to Laravel's: what Laravel refuses stays refused.
+// Policy chooses stricter behaviour for one Input. One that sets only MaxBytes answers as Laravel
+// does, and each other setting only adds refusals to Laravel's: what Laravel refuses stays refused.
 type Policy struct {
-	// MaxBytes, when above 0, answers a body longer than it with Laravel's 413 for post_max_size,
-	// by its Content-Length and by the bytes read, before anything is parsed.
+	// MaxBytes answers a body longer than it with Laravel's 413 for post_max_size, by its
+	// Content-Length and by the bytes read, before anything is parsed. MustNew panics on one that
+	// isn't above 0.
 	MaxBytes int64
 	// ISODates takes a date only as YYYY-MM-DD[T ]hh:mm:ss[.f{1,9}][Z|±hh:mm], a real date and
 	// time, in UTC without an offset; anything else gets the date rule's message.
@@ -139,8 +140,7 @@ type Options struct {
 	// Catalog's.
 	Messages []Line
 	// Forms also reads an application/x-www-form-urlencoded or multipart/form-data body, as PHP
-	// parses it into $_POST and $_FILES and Laravel merges the files into the input. It needs a
-	// Policy.MaxBytes above 0.
+	// parses it into $_POST and $_FILES and Laravel merges the files into the input.
 	Forms bool
 	// MaxUploadBytes is PHP's upload_max_filesize in bytes, where php.ini writes "100M": a file of
 	// a Forms body longer than it fails to upload, as PHP's UPLOAD_ERR_INI_SIZE does. Unset, it is
@@ -178,13 +178,13 @@ type Decoder[T any] struct {
 func MustNew[T any](p Policy) *Decoder[T] { return MustNewWith[T](p, Options{}) }
 
 // MustNewWith is MustNew with Options, and panics also on a Catalog, Messages, NeverTrim or
-// Rules it can't hold, on Forms without a MaxBytes above 0, and on a MaxUploadBytes below 0.
+// Rules it can't hold, and on a MaxUploadBytes below 0.
 func MustNewWith[T any](p Policy, o Options) *Decoder[T] {
 	if p.AllowDateOnly && !p.ISODates {
 		panic(errors.New("validation: AllowDateOnly needs ISODates"))
 	}
-	if o.Forms && p.MaxBytes <= 0 {
-		panic(errors.New("validation: Forms needs MaxBytes above 0"))
+	if p.MaxBytes <= 0 {
+		panic(errors.New("validation: MustNew needs MaxBytes above 0"))
 	}
 	if o.MaxUploadBytes < 0 {
 		panic(errors.New("validation: MaxUploadBytes is below 0"))
@@ -310,19 +310,19 @@ func (d *Decoder[T]) inputs(r *http.Request) (data, query, files *array, body []
 		return nil, nil, nil, nil, malformedURL
 	}
 	max := d.policy.MaxBytes
-	if max > 0 && r.ContentLength > max {
+	if r.ContentLength > max {
 		return nil, nil, nil, nil, postTooLarge
 	}
 	if r.Body != nil {
 		var err error
 		reader := io.Reader(r.Body)
-		if max > 0 && max < math.MaxInt64 {
+		if max < math.MaxInt64 {
 			reader = io.LimitReader(r.Body, max+1)
 		}
 		if body, err = io.ReadAll(reader); err != nil {
 			return nil, nil, nil, body, unreadable
 		}
-		if max > 0 && int64(len(body)) > max {
+		if int64(len(body)) > max {
 			return nil, nil, nil, body, postTooLarge
 		}
 	}

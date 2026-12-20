@@ -171,7 +171,7 @@ func TestInputFailsValidation(t *testing.T) {
 			refused = r
 		}
 	}
-	d := MustNew[Entry](Policy{})
+	d := MustNew[Entry](Policy{MaxBytes: noBound})
 	r := newRequest(http.MethodPost, refused.Path, refused.ContentType, refused.body(t))
 	if s, typ, refusal := d.Input(r, "group"); s != "g" || typ != "string" || refusal != nil {
 		t.Fatalf("Input: %q %s %v", s, typ, refusal)
@@ -191,7 +191,7 @@ func TestInputRefusals(t *testing.T) {
 		policy        Policy
 	}{
 		{"max-bytes.json", "1K", Policy{MaxBytes: 1024}},
-		{"entries.json", "0", Policy{}},
+		{"entries.json", "0", Policy{MaxBytes: noBound}},
 	} {
 		d := MustNew[Entry](c.policy)
 		crates := MustNew[Crate](c.policy)
@@ -288,7 +288,7 @@ func TestInputReadsPastMaxBytesOnce(t *testing.T) {
 func TestInputRouteParameters(t *testing.T) {
 	t.Parallel()
 
-	d := MustNew[Crate](Policy{})
+	d := MustNew[Crate](Policy{MaxBytes: noBound})
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /x/{crate}", func(w http.ResponseWriter, r *http.Request) {
 		if s, typ, refusal := d.Input(r, "crate"); s != "" || typ != "null" || refusal != nil {
