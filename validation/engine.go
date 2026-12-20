@@ -71,8 +71,8 @@ type validator struct {
 }
 
 // maxGrowth bounds what replacing placeholders inside a request's keys may add to its messages:
-// each ":ATTRIBUTE" in a key adds the key once more, so a key of n bytes can make a message of n²/10.
-// PHP builds it until memory_limit stops the request with a 500; this answers 500 at 16 MiB.
+// each ":index" in a key under a numeric segment of 19 digits adds 13 bytes. PHP builds the message
+// until memory_limit stops the request with a 500; this answers 500 at 16 MiB.
 const maxGrowth = 16 << 20
 
 // maxScan bounds what bail compares when an item key holding "*" is read against every key with a
@@ -566,53 +566,102 @@ func (v *validator) line(a *attribute, r rule) string {
 	return lines[key]
 }
 
-// message is makeReplacements over line: each placeholder replaced in Laravel's order, over the
-// text the earlier replacements left.
+// message is makeReplacements over line: the attribute's placeholders and :input are held apart
+// while the numbered placeholders and the rule's own are replaced, so that neither the displayable
+// attribute nor the value is read for a placeholder again.
 func (v *validator) message(a *attribute, r rule) string {
 	line := v.line(a, r)
-	replace := func(m, old, repl string) string { return v.fill(line, m, old, repl, strings.Index) }
 	key := a.name
-	shown := v.displayable(key)
-	m := replace(line, ":attribute", shown)
-	m = replace(m, ":ATTRIBUTE", strings.ToUpper(shown))
-	m = replace(m, ":Attribute", ucfirst(shown))
-	if strings.Contains(m, ":input") {
+	values := map[string]string{}
+	// The expansion counts against maxGrowth once for each copy the line shows, and not at all for a
+	// line that shows none, since no copy of it reaches the answer.
+	if copies := strings.Count(line, ":attribute") + strings.Count(line, ":ATTRIBUTE") + strings.Count(line, ":Attribute"); copies > 0 {
+		written := v.displayable(key)
+		shown := v.indexPlaceholder("", written, key, "index", func(n int64) string { return strconv.FormatInt(n, 10) })
+		shown = v.indexPlaceholder("", shown, key, "position", func(n int64) string { return strconv.FormatInt(n+1, 10) })
+		shown = v.indexPlaceholder("", shown, key, "ordinal-position", func(n int64) string { return ordinal(n + 1) })
+		if v.grown += (copies - 1) * (len(shown) - len(written)); v.grown > maxGrowth {
+			v.exhausted = true
+		}
+		values[":attribute"], values[":ATTRIBUTE"], values[":Attribute"] = shown, strings.ToUpper(shown), ucfirst(shown)
+	}
+	if strings.Contains(line, ":input") {
 		if val, _ := v.value(a); val.k != kArray && val.k != kFile {
-			m = replace(m, ":input", displayableValue(val))
+			values[":input"] = displayableValue(val)
 		}
 	}
-	m = v.indexPlaceholder(line, m, key, "index", func(n int64) string { return strconv.FormatInt(n, 10) })
-	m = v.indexPlaceholder(line, m, key, "position", func(n int64) string { return strconv.FormatInt(n+1, 10) })
-	m = v.indexPlaceholder(line, m, key, "ordinal-position", func(n int64) string { return ordinal(n + 1) })
-	switch r.name {
-	case "min":
-		m = replace(m, ":min", r.params[0])
-	case "max":
-		m = replace(m, ":max", r.params[0])
-	case "in":
-		joined := strings.Join(r.params, ", ")
-		titled := make([]string, len(r.params))
-		for i, p := range r.params {
-			titled[i] = ucfirst(p)
-		}
-		m = replace(m, ":values", joined)
-		m = replace(m, ":VALUES", strings.ToUpper(joined))
-		m = replace(m, ":Values", strings.Join(titled, ", "))
-	case "after":
-		m = replace(m, ":date", v.displayable(r.params[0]))
-	case "mimes":
-		if r.app.ByName {
-			m = replace(m, ":values", strings.Join(r.params, ", "))
-		}
-	case "dimensions":
-		if r.app.ByName {
-			for _, p := range namedParameters(r.params) {
-				m = replace(m, ":"+p[0], p[1])
+	parts, held := holdPlaceholders(line, values)
+	for i, m := range parts {
+		replace := func(m, old, repl string) string { return v.fill(parts[i], m, old, repl, strings.Index) }
+		m = v.indexPlaceholder(parts[i], m, key, "index", func(n int64) string { return strconv.FormatInt(n, 10) })
+		m = v.indexPlaceholder(parts[i], m, key, "position", func(n int64) string { return strconv.FormatInt(n+1, 10) })
+		m = v.indexPlaceholder(parts[i], m, key, "ordinal-position", func(n int64) string { return ordinal(n + 1) })
+		switch r.name {
+		case "min":
+			m = replace(m, ":min", r.params[0])
+		case "max":
+			m = replace(m, ":max", r.params[0])
+		case "in":
+			joined := strings.Join(r.params, ", ")
+			titled := make([]string, len(r.params))
+			for j, p := range r.params {
+				titled[j] = ucfirst(p)
 			}
+			m = strtr(m, map[string]string{":values": joined, ":VALUES": strings.ToUpper(joined), ":Values": strings.Join(titled, ", ")})
+		case "after":
+			m = replace(m, ":date", v.displayable(r.params[0]))
+		case "mimes":
+			if r.app.ByName {
+				m = replace(m, ":values", strings.Join(r.params, ", "))
+			}
+		case "dimensions":
+			if r.app.ByName {
+				for _, p := range namedParameters(r.params) {
+					m = replace(m, ":"+p[0], p[1])
+				}
+			}
+		}
+		parts[i] = m
+	}
+	var b strings.Builder
+	for i, p := range parts {
+		b.WriteString(p)
+		if i < len(held) {
+			b.WriteString(held[i])
 		}
 	}
 
-	return m
+	return b.String()
+}
+
+// holdPlaceholders is the strtr that makeReplacements swaps each placeholder in values out with:
+// the line's text between them, and the value of each, in order.
+func holdPlaceholders(line string, values map[string]string) (parts, held []string) {
+	last := 0
+	for i := 0; i < len(line); {
+		if line[i] != ':' {
+			i++
+
+			continue
+		}
+		match := ""
+		for k := range values {
+			if len(k) > len(match) && strings.HasPrefix(line[i:], k) {
+				match = k
+			}
+		}
+		if match == "" {
+			i++
+
+			continue
+		}
+		parts = append(parts, line[last:i])
+		held = append(held, values[match])
+		i += len(match)
+		last = i
+	}
+
+	return append(parts, line[last:]), held
 }
 
 // namedParameters is parseNamedParameters: each parameter split at its first "=", a key given

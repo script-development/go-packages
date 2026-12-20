@@ -52,6 +52,24 @@ func TestMessagesGerman(t *testing.T) {
 	}
 }
 
+type Recast struct {
+	Shade Field[string] `json:"shade" rules:"required|string|in:a:VALUES,b"`
+}
+
+// TestRecastRows holds each row of recast.json, under RecastRequest::messages(), to Laravel's answer.
+func TestRecastRows(t *testing.T) {
+	t.Parallel()
+
+	validate := MustNewWith[Recast](Policy{MaxBytes: noBound}, Options{Messages: []Line{{"shade.in", "Pick :values or :Values."}}}).validate
+	for _, r := range loadFixture(t, "recast.json").Rows {
+		t.Run(r.Name, func(t *testing.T) {
+			if status, body := serveBody(t, validate, r.body(t)); status != r.Status || body != r.Response {
+				t.Errorf("got %d %s\nLaravel %d %s", status, body, r.Status, r.Response)
+			}
+		})
+	}
+}
+
 // TestMessagesPatternsOnALongKey times the patterns once on a 1 MiB key of segments, and once on
 // one of a single character.
 func TestMessagesPatternsOnALongKey(t *testing.T) {
