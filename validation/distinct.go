@@ -95,7 +95,7 @@ func (v *validator) distinct(a *attribute, val value) bool {
 		if id, isEqualTo := strings.CutPrefix(g, "equal-to:"); isEqualTo {
 			if candidates, ok = set.equalTo[id]; !ok {
 				for n := range set.vals {
-					if len(candidates) < 2 && looseEqual(set.vals[n], val) {
+					if looseEqual(set.vals[n], val) {
 						candidates = append(candidates, n)
 					}
 				}
@@ -137,10 +137,10 @@ func (v *validator) distinctSet(a *attribute) *distinctSet {
 	return set
 }
 
-const exactFloat = 1 << 53
-
 // distinctGroups is getLooseDistinctValueGroups: the groups a value belongs to, each with the
-// identity it is counted under, and the groups whose values it is compared with.
+// identity it is counted under, and the groups whose values it is compared with. A number below
+// 2^53 is grouped as a larger one is, where Laravel puts it in one group by its float: both
+// compare it with the same values.
 func distinctGroups(v value) (own map[string]string, compare []string) {
 	var f float64
 	switch v.k {
@@ -161,9 +161,6 @@ func distinctGroups(v value) (own map[string]string, compare []string) {
 		return distinctIdentity(v)
 	}
 	fk := strconv.FormatUint(math.Float64bits(f+0), 10)
-	if math.Abs(f) < exactFloat {
-		return map[string]string{"number:" + fk: ""}, []string{"number:" + fk, "any"}
-	}
 	var typ string
 	var exact []string
 	switch {
@@ -216,8 +213,6 @@ func distinctIdentity(v value) (map[string]string, []string) {
 		}
 	case kFloat:
 		id = "d:" + floatString(v.f) + ";"
-	case kFile:
-		return map[string]string{}, nil
 	}
 
 	return map[string]string{"any": id}, []string{"equal-to:" + id}
@@ -270,13 +265,10 @@ func phpNumber(s string) (number, bool) {
 	return number{f: f}, true
 }
 
-// looseEqual is PHP 8's == between the values distinct compares. A file is only ever beside
-// text, null and arrays, as a form sends them, and equals none of them; an array with items is
+// looseEqual is PHP 8's == between two values distinct's groups compare. An array with items is
 // only ever beside values that aren't, so two arrays are equal only when both are empty.
 func looseEqual(a, b value) bool {
 	switch {
-	case a.k == kFile || b.k == kFile:
-		return false
 	case a.k == kBool || b.k == kBool:
 		return truthy(a) == truthy(b)
 	case a.k == kNull && b.k == kNull:
@@ -293,8 +285,6 @@ func looseEqual(a, b value) bool {
 		return numberEqualsString(b, a.s)
 	case b.k == kString:
 		return numberEqualsString(a, b.s)
-	case a.k == kInt && b.k == kInt:
-		return a.i == b.i
 	}
 
 	return floatOf(a) == floatOf(b)
@@ -320,8 +310,6 @@ func truthy(v value) bool {
 		return v.s != "" && v.s != "0"
 	case kArray:
 		return v.a.len() > 0
-	case kFile:
-		return true
 	}
 
 	return false
@@ -343,16 +331,13 @@ func numberEqualsString(v value, s string) bool {
 	switch {
 	case !ok:
 		return phpString(v) == s
-	case v.k == kInt && n.isInt:
-		return v.i == n.i
 	}
 
 	return floatOf(v) == n.f
 }
 
 // stringsEqual is zendi_smart_str_equals: two numeric strings compare as numbers, except two
-// past int64 at the same float, or two floats at the same infinity, which compare as text, and
-// an int beside one past int64, which is never equal to it.
+// past int64 at the same float, which compare as text.
 func stringsEqual(s1, s2 string) bool {
 	n1, ok1 := phpNumber(s1)
 	n2, ok2 := phpNumber(s2)
@@ -360,12 +345,6 @@ func stringsEqual(s1, s2 string) bool {
 	case !ok1 || !ok2:
 		return s1 == s2
 	case n1.past && n2.past && n1.f == n2.f:
-		return s1 == s2
-	case n1.isInt && n2.isInt:
-		return n1.i == n2.i
-	case n1.isInt && n2.past, n2.isInt && n1.past:
-		return false
-	case !n1.isInt && !n2.isInt && n1.f == n2.f && math.IsInf(n1.f, 0):
 		return s1 == s2
 	}
 

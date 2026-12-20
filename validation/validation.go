@@ -172,7 +172,7 @@ type Decoder[T any] struct {
 func MustNew[T any](p Policy) *Decoder[T] { return MustNewWith[T](p, Options{}) }
 
 // MustNewWith is MustNew with Options, and panics also on a Catalog, Messages, NeverTrim or
-// Rules it can't hold, and on Forms without a MaxBytes above 0.
+// Rules it can't hold, and on Forms without a MaxBytes above 0 or beside distinct.
 func MustNewWith[T any](p Policy, o Options) *Decoder[T] {
 	if p.AllowDateOnly && !p.ISODates {
 		panic(errors.New("validation: AllowDateOnly needs ISODates"))
@@ -191,6 +191,15 @@ func MustNewWith[T any](p Policy, o Options) *Decoder[T] {
 	s, err := compile(reflect.TypeFor[T](), apps)
 	if err != nil {
 		panic(err)
+	}
+	if o.Forms {
+		for _, d := range s.all() {
+			for _, r := range d.rules {
+				if r.name == "distinct" {
+					panic(errors.New("validation: distinct isn't carried with Forms"))
+				}
+			}
+		}
 	}
 	if c.messages, err = compileMessages(o.Messages); err != nil {
 		panic(err)

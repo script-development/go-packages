@@ -48,6 +48,7 @@ Route::post('/notes', fn (Requests\NoteRequest $request) => response()->json(['v
 Route::post('/emails', fn (Requests\EmailRequest $request) => response()->json(['valid' => $request->validated()]));
 Route::post('/stamp-sets', fn (Requests\StampSetRequest $request) => response()->json(['valid' => $request->validated()]));
 Route::post('/stamp-sets-named', fn (Requests\StampSetNamedRequest $request) => response()->json(['valid' => $request->validated()]));
+Route::post('/stamp-picks', fn (Requests\StampPickRequest $request) => response()->json(['valid' => $request->validated()]));
 Route::post('/hex/entries', function (EntryRequest $request) {
     $valid = $request->validated();
     array_walk_recursive($valid, function (&$value) {

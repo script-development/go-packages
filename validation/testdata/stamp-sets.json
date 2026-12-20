@@ -533,6 +533,20 @@
             "response": "{\"valid\":{\"slots\":[{\"tag\":\"9223372036854775807\"},{\"tag\":\"9223372036854775808\"}]}}"
         },
         {
+            "name": "tag zero-padded twice",
+            "path": "/api/stamp-sets",
+            "body": "{\"slots\":[{\"tag\":\"000000000000000000001.5\"},{\"tag\":\"0000000000000000000001.50\"}]}",
+            "status": 422,
+            "response": "{\"message\":\"The slots.0.tag field has a duplicate value. (and 1 more error)\",\"errors\":{\"slots.0.tag\":[\"The slots.0.tag field has a duplicate value.\"],\"slots.1.tag\":[\"The slots.1.tag field has a duplicate value.\"]}}"
+        },
+        {
+            "name": "tag huge exponents, one twice",
+            "path": "/api/stamp-sets",
+            "body": "{\"slots\":[{\"tag\":\"2e999\"},{\"tag\":\"3e999\"},{\"tag\":\"1e999\"},{\"tag\":\"1e999\"}]}",
+            "status": 422,
+            "response": "{\"message\":\"The slots.2.tag field has a duplicate value. (and 1 more error)\",\"errors\":{\"slots.2.tag\":[\"The slots.2.tag field has a duplicate value.\"],\"slots.3.tag\":[\"The slots.3.tag field has a duplicate value.\"]}}"
+        },
+        {
             "name": "pick found",
             "path": "/api/stamp-sets",
             "body": "{\"pool\":[{\"code_id\":1},{\"code_id\":2}],\"slots\":[{\"pick\":2}]}",
