@@ -639,10 +639,13 @@
         }
     ],
     "recorded_with": {
-        "laravel/framework": "v13.44.1",
-        "nesbot/carbon": "3.15.1",
+        "laravel/framework": "v13.46.0",
+        "nesbot/carbon": "3.15.2",
         "brick/math": "1.0.0",
-        "symfony/http-foundation": "v8.2.0",
+        "symfony/http-foundation": "v8.2.2",
+        "egulias/email-validator": "4.0.5",
+        "doctrine/lexer": "3.0.3",
+        "icu": "74.2",
         "php": "8.5.12",
         "pcre2": "10.42",
         "post_max_size": "0"

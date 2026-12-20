@@ -1,4 +1,4 @@
-{"recorded_with":{"laravel/framework":"v13.44.1","nesbot/carbon":"3.15.1","php":"8.5.12"},
+{"recorded_with":{"laravel/framework":"v13.46.0","nesbot/carbon":"3.15.2","php":"8.5.12"},
 "rows":[
 {"value":"2026-0-0","timestamp":1764460800,"date":false},
 {"value":"2026-0-00","timestamp":1764460800,"date":false},

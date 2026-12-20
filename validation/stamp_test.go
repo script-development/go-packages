@@ -85,7 +85,7 @@ func TestStampDates(t *testing.T) {
 		} `json:"rows"`
 	}
 	read(t, "testdata/stamp-dates.json", &f)
-	if f.RecordedWith["laravel/framework"] != "v13.44.1" || f.RecordedWith["php"] != "8.5.12" {
+	if f.RecordedWith["laravel/framework"] != "v13.46.0" || f.RecordedWith["php"] != "8.5.12" {
 		t.Fatalf("stamp-dates.json was recorded with %v", f.RecordedWith)
 	}
 	for _, r := range f.Rows {

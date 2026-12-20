@@ -1,6 +1,6 @@
 {
     "recorded_with": {
-        "laravel/framework": "v13.44.1",
+        "laravel/framework": "v13.46.0",
         "php": "8.5.12"
     },
     "grid_sha256": "d39cb52cd172472b3d4d8d9fe9d1aafe57372b114fb89450067f33721319c5d8",

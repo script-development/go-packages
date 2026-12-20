@@ -201,7 +201,21 @@
             "path": "/api/known/entries",
             "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}],\":input\":\"x\"}",
             "status": 422,
-            "response": "{\"message\":\"The x field must be missing.\",\"errors\":{\":input\":[\"The x field must be missing.\"]}}"
+            "response": "{\"message\":\"The :input field must be missing.\",\"errors\":{\":input\":[\"The :input field must be missing.\"]}}"
+        },
+        {
+            "name": "an extra item key holding an index placeholder",
+            "path": "/api/known/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1},{\"label\":\"b\",\"value\":2,\":index\":\"x\"}]}",
+            "status": 422,
+            "response": "{\"message\":\"The readings.1.1 field must be missing.\",\"errors\":{\"readings.1.:index\":[\"The readings.1.1 field must be missing.\"]}}"
+        },
+        {
+            "name": "an extra item key holding a position placeholder",
+            "path": "/api/known/entries",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1,\":position\":\"x\"}]}",
+            "status": 422,
+            "response": "{\"message\":\"The readings.0.1 field must be missing.\",\"errors\":{\"readings.0.:position\":[\"The readings.0.1 field must be missing.\"]}}"
         },
         {
             "name": "text/plain body",
@@ -276,10 +290,13 @@
         }
     ],
     "recorded_with": {
-        "laravel/framework": "v13.44.1",
-        "nesbot/carbon": "3.15.1",
+        "laravel/framework": "v13.46.0",
+        "nesbot/carbon": "3.15.2",
         "brick/math": "1.0.0",
-        "symfony/http-foundation": "v8.2.0",
+        "symfony/http-foundation": "v8.2.2",
+        "egulias/email-validator": "4.0.5",
+        "doctrine/lexer": "3.0.3",
+        "icu": "74.2",
         "php": "8.5.12",
         "pcre2": "10.42",
         "post_max_size": "0"
