@@ -183,6 +183,20 @@
             "response": "{\"message\":\"EXTRA darf nicht vorkommen.\",\"errors\":{\"extra\":[\"EXTRA darf nicht vorkommen.\"]}}"
         },
         {
+            "name": "missing on the known route under an item key holding an ordinal-position placeholder",
+            "path": "/api/de/known/parcels",
+            "body": "{\"title\":\"abc\",\"size\":\"small\",\"tags\":[{\"label\":\"a\",\":ordinal-position\":1}]}",
+            "status": 422,
+            "response": "{\"message\":\"TAGS.0.1ST darf nicht vorkommen.\",\"errors\":{\"tags.0.:ordinal-position\":[\"TAGS.0.1ST darf nicht vorkommen.\"]}}"
+        },
+        {
+            "name": "size holding a rule placeholder",
+            "path": "/api/de/parcels",
+            "body": "{\"title\":\"abc\",\"size\":\"big:values\"}",
+            "status": 422,
+            "response": "{\"message\":\"F\\u00fcr size gilt nur small, large, nicht big:values.\",\"errors\":{\"size\":[\"F\\u00fcr size gilt nur small, large, nicht big:values.\"]}}"
+        },
+        {
             "name": "not_regex on the plain route",
             "path": "/api/de/plain/parcels",
             "body": "{\"title\":\"ab\\u0001c\",\"size\":\"small\"}",
@@ -205,10 +219,13 @@
         }
     ],
     "recorded_with": {
-        "laravel/framework": "v13.44.1",
-        "nesbot/carbon": "3.15.1",
+        "laravel/framework": "v13.46.0",
+        "nesbot/carbon": "3.15.2",
         "brick/math": "1.0.0",
-        "symfony/http-foundation": "v8.2.0",
+        "symfony/http-foundation": "v8.2.2",
+        "egulias/email-validator": "4.0.5",
+        "doctrine/lexer": "3.0.3",
+        "icu": "74.2",
         "php": "8.5.12",
         "pcre2": "10.42",
         "post_max_size": "0"

@@ -52,7 +52,7 @@ func TestCharacterSetsArePHPs(t *testing.T) {
 	}
 }
 
-// TestNeverTrimMatchesStrIs holds each pattern to Str::is's answer for the key, as Laravel 13.44.1
+// TestNeverTrimMatchesStrIs holds each pattern to Str::is's answer for the key, as Laravel 13.46.0
 // gives it.
 func TestNeverTrimMatchesStrIs(t *testing.T) {
 	t.Parallel()

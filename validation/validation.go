@@ -425,7 +425,7 @@ func (d *Decoder[T]) inputs(r *http.Request) (data, query, files *array, body []
 		}
 	}
 	data = newArray()
-	if ct := r.Header.Get("Content-Type"); strings.Contains(ct, "/json") || strings.Contains(ct, "+json") {
+	if ct := asciiLower(r.Header.Get("Content-Type")); strings.Contains(ct, "/json") || strings.Contains(ct, "+json") {
 		data = input(body)
 	} else if d.forms {
 		if post, uploads, ok := formInput(r, body, d.maxUpload); ok {
