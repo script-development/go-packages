@@ -1,0 +1,30 @@
+{
+    "rows": [
+        {
+            "name": "shade outside the values",
+            "path": "/api/recast",
+            "body": "{\"shade\":\"c\"}",
+            "status": 422,
+            "response": "{\"message\":\"Pick a:VALUES, b or A:VALUES, B.\",\"errors\":{\"shade\":[\"Pick a:VALUES, b or A:VALUES, B.\"]}}"
+        },
+        {
+            "name": "shade holding the placeholder",
+            "path": "/api/recast",
+            "body": "{\"shade\":\"a:VALUES\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"shade\":\"a:VALUES\"}}"
+        }
+    ],
+    "recorded_with": {
+        "laravel/framework": "v13.46.0",
+        "nesbot/carbon": "3.15.2",
+        "brick/math": "1.0.0",
+        "symfony/http-foundation": "v8.2.2",
+        "egulias/email-validator": "4.0.5",
+        "doctrine/lexer": "3.0.3",
+        "icu": "74.2",
+        "php": "8.5.12",
+        "pcre2": "10.42",
+        "post_max_size": "0"
+    }
+}

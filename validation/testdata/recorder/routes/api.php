@@ -49,6 +49,7 @@ Route::post('/emails', fn (Requests\EmailRequest $request) => response()->json([
 Route::post('/stamp-sets', fn (Requests\StampSetRequest $request) => response()->json(['valid' => $request->validated()]));
 Route::post('/stamp-sets-named', fn (Requests\StampSetNamedRequest $request) => response()->json(['valid' => $request->validated()]));
 Route::post('/stamp-picks', fn (Requests\StampPickRequest $request) => response()->json(['valid' => $request->validated()]));
+Route::post('/recast', fn (Requests\RecastRequest $request) => response()->json(['valid' => $request->validated()]));
 Route::post('/hex/entries', function (EntryRequest $request) {
     $valid = $request->validated();
     array_walk_recursive($valid, function (&$value) {
