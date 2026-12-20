@@ -19,94 +19,94 @@ func TestMustNewRefuses(t *testing.T) {
 		new  func()
 		want string
 	}{
-		{"not a struct", func() { MustNew[int](Policy{}) }, "is not a struct"},
+		{"not a struct", func() { MustNew[int](Policy{MaxBytes: noBound}) }, "is not a struct"},
 		{"a plain field", func() {
 			MustNew[struct {
 				A string `json:"a" rules:"required|string"`
-			}](Policy{})
+			}](Policy{MaxBytes: noBound})
 		}, "is not an exported validation.Field"},
 		{"an unexported field", func() {
 			MustNew[struct {
 				a Field[int64] `path:"a" rules:"required|integer"`
-			}](Policy{})
+			}](Policy{MaxBytes: noBound})
 		}, "is not an exported validation.Field"},
 		{"no key", func() {
 			MustNew[struct {
 				A Field[string] `rules:"required|string"`
-			}](Policy{})
+			}](Policy{MaxBytes: noBound})
 		}, "needs a json or path key"},
 		{"a dotted key", func() {
 			MustNew[struct {
 				A Field[string] `json:"a.b" rules:"required|string"`
-			}](Policy{})
+			}](Policy{MaxBytes: noBound})
 		}, "needs a json or path key"},
 		{"a json option", func() {
 			MustNew[struct {
 				A Field[string] `json:"a,omitempty" rules:"required|string"`
-			}](Policy{})
+			}](Policy{MaxBytes: noBound})
 		}, "needs a json or path key"},
 		{"a key twice", func() {
 			MustNew[struct {
 				A Field[int64] `json:"a" rules:"required|integer"`
 				B Field[int64] `path:"a" rules:"required|integer"`
-			}](Policy{})
+			}](Policy{MaxBytes: noBound})
 		}, "needs a json or path key"},
 		{"json and path", func() {
 			MustNew[struct {
 				A Field[int64] `json:"a" path:"a" rules:"required|integer"`
-			}](Policy{})
+			}](Policy{MaxBytes: noBound})
 		}, "a path tag is for a top-level field"},
 		{"a nested path", func() {
 			MustNew[struct {
 				A Field[struct {
 					B Field[int64] `path:"b" rules:"required|integer"`
 				}] `json:"a" rules:"required|array"`
-			}](Policy{})
+			}](Policy{MaxBytes: noBound})
 		}, "a path tag is for a top-level field"},
 		{"an unknown rule", func() {
 			MustNew[struct {
 				A Field[string] `json:"a" rules:"required|url"`
-			}](Policy{})
+			}](Policy{MaxBytes: noBound})
 		}, `rule "url" isn't carried`},
 		{"an empty rules tag", func() {
 			MustNew[struct {
 				A Field[string] `json:"a" rules:""`
-			}](Policy{})
+			}](Policy{MaxBytes: noBound})
 		}, "an empty rules tag"},
 		{"a parameter on integer", func() {
 			MustNew[struct {
 				A Field[int64] `json:"a" rules:"integer:strict"`
-			}](Policy{})
+			}](Policy{MaxBytes: noBound})
 		}, "has the wrong parameters"},
 		{"max without a number", func() {
 			MustNew[struct {
 				A Field[string] `json:"a" rules:"string|max:x"`
-			}](Policy{})
+			}](Policy{MaxBytes: noBound})
 		}, "needs a number"},
 		{"in without values", func() {
 			MustNew[struct {
 				A Field[string] `json:"a" rules:"in"`
-			}](Policy{})
+			}](Policy{MaxBytes: noBound})
 		}, "has the wrong parameters"},
 		{"no type", func() {
 			MustNew[struct {
 				A Field[string] `json:"a" rules:"required"`
-			}](Policy{})
+			}](Policy{MaxBytes: noBound})
 		}, "need exactly one of"},
 		{"two types", func() {
 			MustNew[struct {
 				A Field[string] `json:"a" rules:"string|integer"`
-			}](Policy{})
+			}](Policy{MaxBytes: noBound})
 		}, "need exactly one of"},
 		{"the wrong Go type", func() {
 			MustNew[struct {
 				A Field[int] `json:"a" rules:"integer"`
-			}](Policy{})
+			}](Policy{MaxBytes: noBound})
 		}, "don't fit a Field[int]"},
 		{"a list of scalars", func() {
 			MustNew[struct {
 				A Field[[]string] `json:"a" rules:"array"`
-			}](Policy{})
+			}](Policy{MaxBytes: noBound})
 		}, "don't fit a Field[[]string]"},
 		{"a list in a list", func() {
 			MustNew[struct {
@@ -115,84 +115,84 @@ func TestMustNewRefuses(t *testing.T) {
 						C Field[string] `json:"c" rules:"string"`
 					}] `json:"b" rules:"array"`
 				}] `json:"a" rules:"array"`
-			}](Policy{})
+			}](Policy{MaxBytes: noBound})
 		}, "is a list inside a list's items"},
 		{"rules and a set", func() {
 			MustNew[struct {
 				K Field[string] `json:"k" select:"x" rules:"string"`
 				A Field[string] `json:"a" rules:"string" rules.x:"required"`
-			}](Policy{})
+			}](Policy{MaxBytes: noBound})
 		}, "has rules and rules.<value> tags"},
 		{"a set no selector names", func() {
 			MustNew[struct {
 				K Field[string] `json:"k" select:"x" rules:"string"`
 				A Field[string] `json:"a" rules.y:"string"`
-			}](Policy{})
+			}](Policy{MaxBytes: noBound})
 		}, "rules.y names no value of a select tag"},
 		{"two selectors", func() {
 			MustNew[struct {
 				K Field[string] `json:"k" select:"x" rules:"string"`
 				L Field[string] `json:"l" select:"y" rules:"string"`
-			}](Policy{})
+			}](Policy{MaxBytes: noBound})
 		}, "one top-level json field may carry select"},
 		{"an empty select value", func() {
 			MustNew[struct {
 				K Field[string] `json:"k" select:"x,,y" rules:"string"`
-			}](Policy{})
+			}](Policy{MaxBytes: noBound})
 		}, "an empty select value"},
 		{"no rules", func() {
 			MustNew[struct {
 				A Field[string] `json:"a"`
-			}](Policy{})
+			}](Policy{MaxBytes: noBound})
 		}, "has no rules tag"},
 		{"a set whose rules fix no type", func() {
 			MustNew[struct {
 				K Field[string] `json:"k" select:"a,b" rules:"required|in:a,b"`
 				X Field[int64]  `json:"x" rules.a:"required|integer" rules.b:"required"`
-			}](Policy{})
+			}](Policy{MaxBytes: noBound})
 		}, "rules.b: its rules need exactly one of"},
 		{"sets fixing different types", func() {
 			MustNew[struct {
 				K Field[string] `json:"k" select:"a,b" rules:"required|in:a,b"`
 				X Field[string] `json:"x" rules.a:"string" rules.b:"in:x,y"`
 				Y Field[int64]  `json:"y" rules.a:"integer" rules.b:"string"`
-			}](Policy{})
+			}](Policy{MaxBytes: noBound})
 		}, "rules.b: its rules don't fit a Field[int64]"},
 		{"in with a numeric value", func() {
 			MustNew[struct {
 				A Field[string] `json:"a" rules:"required|in:a,1"`
-			}](Policy{})
+			}](Policy{MaxBytes: noBound})
 		}, "rules: its rules need exactly one of"},
 		{"in with an empty value", func() {
 			MustNew[struct {
 				A Field[string] `json:"a" rules:"in:,x"`
-			}](Policy{})
+			}](Policy{MaxBytes: noBound})
 		}, "rules: its rules need exactly one of"},
 		{"in with INF", func() {
 			MustNew[struct {
 				A Field[string] `json:"a" rules:"in:INF,x"`
-			}](Policy{})
+			}](Policy{MaxBytes: noBound})
 		}, "rules: its rules need exactly one of"},
 		{"after without date", func() {
 			MustNew[struct {
 				A Field[Date] `json:"a" rules:"date"`
 				B Field[Date] `json:"b" rules:"after:a"`
-			}](Policy{})
+			}](Policy{MaxBytes: noBound})
 		}, "after needs the date rule"},
 		{"after naming no field", func() {
 			MustNew[struct {
 				B Field[Date] `json:"b" rules:"date|after:a"`
-			}](Policy{})
+			}](Policy{MaxBytes: noBound})
 		}, "after:a names no field"},
 		{"confirmed with two parameters", func() {
 			MustNew[struct {
 				A Field[string] `json:"a" rules:"string|confirmed:b,c"`
-			}](Policy{})
+			}](Policy{MaxBytes: noBound})
 		}, `rule "confirmed:b,c" has the wrong parameters`},
 		{"confirmed naming an empty key", func() {
 			MustNew[struct {
 				A Field[string] `json:"a" rules:"string|confirmed:"`
-			}](Policy{})
+			}](Policy{MaxBytes: noBound})
 		}, "confirmed: names no field"},
 		{"confirmed naming a wildcard", func() {
 			MustNew[struct {
@@ -200,23 +200,26 @@ func TestMustNewRefuses(t *testing.T) {
 					B Field[string] `json:"b" rules:"string"`
 				}] `json:"a" rules:"array"`
 				C Field[string] `json:"c" rules:"string|confirmed:a.*.b"`
-			}](Policy{})
+			}](Policy{MaxBytes: noBound})
 		}, "confirmed:a.*.b names no field"},
 		{"confirmed naming a key with a percent sign", func() {
 			MustNew[struct {
 				A Field[string] `json:"a" rules:"string|confirmed:a%s"`
-			}](Policy{})
+			}](Policy{MaxBytes: noBound})
 		}, "confirmed:a%s names no field"},
 		{"confirmed naming no nested field", func() {
 			MustNew[struct {
 				A Field[string] `json:"a" rules:"string|confirmed:m.x"`
-			}](Policy{})
+			}](Policy{MaxBytes: noBound})
 		}, "confirmed:m.x names no field"},
 		{"a malformed tag", func() { mustCompile(`json:"a" rules:"string`) }, "a malformed tag"},
 		{"a tag twice", func() { mustCompile(`json:"a" json:"b" rules:"string"`) }, "the tag json is given twice"},
-		{"AllowDateOnly without ISODates", func() { MustNew[Round](Policy{AllowDateOnly: true}) }, "AllowDateOnly needs ISODates"},
-		{"Forms with MaxBytes 0", func() { MustNewWith[Round](Policy{}, Options{Forms: true}) }, "Forms needs MaxBytes above 0"},
-		{"Forms with MaxBytes -1", func() { MustNewWith[Round](Policy{MaxBytes: -1}, Options{Forms: true}) }, "Forms needs MaxBytes above 0"},
+		{"AllowDateOnly without ISODates", func() { MustNew[Round](Policy{AllowDateOnly: true, MaxBytes: noBound}) }, "AllowDateOnly needs ISODates"},
+		{"MaxBytes 0", func() { MustNew[Round](Policy{}) }, "MustNew needs MaxBytes above 0"},
+		{"MaxBytes -1", func() { MustNew[Round](Policy{MaxBytes: -1}) }, "MustNew needs MaxBytes above 0"},
+		{"MaxUploadBytes -1", func() { MustNewWith[Round](Policy{MaxBytes: noBound}, Options{MaxUploadBytes: -1}) }, "MaxUploadBytes is below 0"},
+		{"Forms with MaxBytes 0", func() { MustNewWith[Round](Policy{}, Options{Forms: true}) }, "MustNew needs MaxBytes above 0"},
+		{"Forms with MaxBytes -1", func() { MustNewWith[Round](Policy{MaxBytes: -1}, Options{Forms: true}) }, "MustNew needs MaxBytes above 0"},
 		{"email:strict", func() { mustCompile(`json:"a" rules:"email:strict"`) }, `rule "email:strict" `},
 		{"email:dns", func() { mustCompile(`json:"a" rules:"email:dns"`) }, `rule "email:dns" `},
 		{"email:spoof", func() { mustCompile(`json:"a" rules:"email:spoof"`) }, `rule "email:spoof" `},
@@ -227,7 +230,7 @@ func TestMustNewRefuses(t *testing.T) {
 		{"email beside integer", func() {
 			MustNew[struct {
 				A Field[int64] `json:"a" rules:"integer|email"`
-			}](Policy{})
+			}](Policy{MaxBytes: noBound})
 		}, "exactly one of"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
@@ -242,13 +245,13 @@ func TestMustNewRefuses(t *testing.T) {
 	}
 }
 
-// TestFormsMaxBytesBuilds holds the builds beside the Forms panic: Forms with MaxBytes 1, and
-// MaxBytes 0 without Forms.
-func TestFormsMaxBytesBuilds(t *testing.T) {
+// TestMaxBytesBuilds holds the builds beside the MaxBytes panic: MaxBytes 1, with Forms and
+// without.
+func TestMaxBytesBuilds(t *testing.T) {
 	t.Parallel()
 
 	MustNewWith[Round](Policy{MaxBytes: 1}, Options{Forms: true})
-	MustNewWith[Round](Policy{}, Options{})
+	MustNewWith[Round](Policy{MaxBytes: 1}, Options{})
 }
 
 // TestTypedControls holds the tags the type rules leave open: a field whose every set fixes its
@@ -299,7 +302,7 @@ func decode[T any](t *testing.T, path, body string) T {
 	var in T
 	mux.HandleFunc("POST /x/{crate}", func(w http.ResponseWriter, r *http.Request) {
 		var refusal *Refusal
-		if in, refusal = MustNew[T](Policy{}).Decode(r); refusal != nil {
+		if in, refusal = MustNew[T](Policy{MaxBytes: noBound}).Decode(r); refusal != nil {
 			t.Fatalf("refused: %d %s", refusal.Status, refusal.Body)
 		}
 	})
@@ -378,7 +381,7 @@ func TestUnreadableBody(t *testing.T) {
 
 	req := httptest.NewRequest(http.MethodPost, "/", iotest.ErrReader(errors.New("gone")))
 	req.Header.Set("Content-Type", "application/json")
-	_, refusal := MustNew[Entry](Policy{}).Decode(req)
+	_, refusal := MustNew[Entry](Policy{MaxBytes: noBound}).Decode(req)
 	if refusal == nil || refusal.Status != http.StatusBadRequest {
 		t.Fatalf("refusal %+v", refusal)
 	}
@@ -395,7 +398,7 @@ func TestNoBody(t *testing.T) {
 	req := httptest.NewRequest(http.MethodPost, "/", nil)
 	req.Body = nil
 	req.Header.Set("Content-Type", "application/json")
-	_, refusal := MustNew[Entry](Policy{}).Decode(req)
+	_, refusal := MustNew[Entry](Policy{MaxBytes: noBound}).Decode(req)
 	if refusal == nil || !strings.Contains(string(refusal.Body), `"kind":["The kind field is required."]`) {
 		t.Fatalf("refusal %+v", refusal)
 	}
@@ -444,7 +447,7 @@ func TestPlaceholderGrowth(t *testing.T) {
 		key := strings.Repeat(":ATTRIBUTE", c.repeat)
 		req := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(`{"kind":"sample","group":"g","weight":1,"readings":{"`+key+`":{"value":1}}}`))
 		req.Header.Set("Content-Type", "application/json")
-		_, refusal := MustNew[Entry](Policy{}).Decode(req)
+		_, refusal := MustNew[Entry](Policy{MaxBytes: noBound}).Decode(req)
 		if refusal == nil || refusal.Status != c.status {
 			t.Fatalf("%d placeholders: %+v", c.repeat, refusal)
 		}
@@ -462,7 +465,7 @@ func TestRuleTwiceOneMessage(t *testing.T) {
 	req.Header.Set("Content-Type", "application/json")
 	_, refusal := MustNew[struct {
 		A Field[string] `json:"a" rules:"string|max:0|string"`
-	}](Policy{}).Decode(req)
+	}](Policy{MaxBytes: noBound}).Decode(req)
 	want := `{"message":"The a field must be a string. (and 1 more error)","errors":{"a":["The a field must be a string.","The a field must not be greater than 0 characters."]}}`
 	if refusal == nil || string(refusal.Body) != want {
 		t.Fatalf("refusal %+v", refusal)
@@ -476,7 +479,7 @@ func TestNumberedPlaceholdersStop(t *testing.T) {
 	req := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(`{"kind":"sample","group":"g","weight":1,"readings":{"`+key+`":{"value":1}}}`))
 	req.Header.Set("Content-Type", "application/json")
 	start := time.Now()
-	_, refusal := MustNew[Entry](Policy{}).Decode(req)
+	_, refusal := MustNew[Entry](Policy{MaxBytes: noBound}).Decode(req)
 	if refusal == nil || !strings.Contains(string(refusal.Body), ".1.1.label field is required.") {
 		t.Fatalf("refusal %.300s", refusal.Body)
 	}
@@ -496,7 +499,7 @@ func TestNumericRulesOnALongString(t *testing.T) {
 	var refusal *Refusal
 	done := make(chan struct{})
 	go func() {
-		got, refusal = MustNew[input](Policy{}).Decode(req)
+		got, refusal = MustNew[input](Policy{MaxBytes: noBound}).Decode(req)
 		close(done)
 	}()
 	select {

@@ -41,7 +41,7 @@ func TestStamp(t *testing.T) {
 	for _, b := range builds {
 		for _, r := range loadFixture(t, "stamp.json").Rows {
 			t.Run(b.name+"/"+r.Name, func(t *testing.T) {
-				status, body := answerWith(t, r, Policy{}, b.options)
+				status, body := answerWith(t, r, Policy{MaxBytes: noBound}, b.options)
 				if status != r.Status || body != r.Response {
 					t.Errorf("got %d %s\nLaravel %d %s", status, clip(body), r.Status, clip(r.Response))
 				}

@@ -31,10 +31,10 @@ func TestPoliciesOnlyAddRefusals(t *testing.T) {
 		kept   bool
 	}{
 		{"MaxBytes", Policy{MaxBytes: 4096}, false},
-		{"ISODates", Policy{ISODates: true}, true},
-		{"AllowDateOnly", Policy{ISODates: true, AllowDateOnly: true}, false},
-		{"PlainText", Policy{PlainText: true}, false},
-		{"KnownFields", Policy{KnownFields: true}, false},
+		{"ISODates", Policy{ISODates: true, MaxBytes: noBound}, true},
+		{"AllowDateOnly", Policy{ISODates: true, AllowDateOnly: true, MaxBytes: noBound}, false},
+		{"PlainText", Policy{PlainText: true, MaxBytes: noBound}, false},
+		{"KnownFields", Policy{KnownFields: true, MaxBytes: noBound}, false},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			var changed, kept []string
@@ -131,7 +131,7 @@ func TestISODates(t *testing.T) {
 		{"2026-01-01T10:00:00 Z", "2026-01-01 10:00:00 +02:00", bad(true, closedDate, after)},
 	} {
 		body := `{"owner_id":1,"round":1,"round_label":"r","opened_at":"` + c.opened + `","closed_at":"` + c.closed + `"}`
-		_, got := answer(t, fixtureRow{Name: c.opened, Path: "/api/rounds", Body: &body}, Policy{ISODates: true})
+		_, got := answer(t, fixtureRow{Name: c.opened, Path: "/api/rounds", Body: &body}, Policy{ISODates: true, MaxBytes: noBound})
 		if got != c.want {
 			t.Errorf("%s, %s:\n got  %s\n want %s", c.opened, c.closed, got, c.want)
 		}
@@ -143,7 +143,7 @@ func TestISODates(t *testing.T) {
 func TestAllowDateOnly(t *testing.T) {
 	t.Parallel()
 
-	laravel, iso, on := Policy{}, Policy{ISODates: true}, Policy{ISODates: true, AllowDateOnly: true}
+	laravel, iso, on := Policy{MaxBytes: noBound}, Policy{ISODates: true, MaxBytes: noBound}, Policy{ISODates: true, AllowDateOnly: true, MaxBytes: noBound}
 	for _, c := range []struct {
 		opened, closed string
 		status         int
