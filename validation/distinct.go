@@ -232,6 +232,8 @@ func distinctIdentity(v value) (map[string]string, []string) {
 		}
 	case kFloat:
 		id = "d:" + floatString(v.f) + ";"
+	case kFile:
+		id = "file:" + v.literal
 	}
 
 	return map[string]string{"any": id}, []string{"equal-to:" + id}
@@ -285,9 +287,12 @@ func phpNumber(s string) (number, bool) {
 }
 
 // looseEqual is PHP 8's == between two values distinct's groups compare. An array with items is
-// only ever beside values that aren't, so two arrays are equal only when both are empty.
+// only ever beside values that aren't, so two arrays are equal only when both are empty. A file is
+// only ever beside text, null and arrays, as a form sends them, and equals none of them.
 func looseEqual(a, b value) bool {
 	switch {
+	case a.k == kFile || b.k == kFile:
+		return a.k == b.k && a.literal == b.literal
 	case a.k == kBool || b.k == kBool:
 		return truthy(a) == truthy(b)
 	case a.k == kNull && b.k == kNull:
