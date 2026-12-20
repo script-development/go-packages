@@ -30,9 +30,9 @@ func BenchmarkBodies(b *testing.B) {
 		{"100 000 nested arrays", `{"kind":"probe","readings":` + strings.Repeat("[", 100_000) + strings.Repeat("]", 100_000) + `}`},
 		{"20 MiB key", `{"kind":"sample","group":"g","weight":1,"readings":[{"label":"a","value":1}],"` + strings.Repeat("k", maxKeyBytes-65) + `":1}`},
 	} {
-		decoder := MustNew[Entry](Policy{})
+		decoder := MustNew[Entry](Policy{MaxBytes: noBound})
 		if strings.Contains(c.body, "owner_id") {
-			b.Run(c.name, func(b *testing.B) { run(b, MustNew[Round](Policy{}).validate, c.body) })
+			b.Run(c.name, func(b *testing.B) { run(b, MustNew[Round](Policy{MaxBytes: noBound}).validate, c.body) })
 
 			continue
 		}
@@ -58,10 +58,10 @@ func BenchmarkPolicies(b *testing.B) {
 		round  bool
 		body   string
 	}{
-		{"ISODates on 100 kB of digits", Policy{ISODates: true}, true, `{"owner_id":1,"round":1,"round_label":"r","opened_at":"` + long + `","closed_at":"2026-` + long + `"}`},
-		{"ISODates on a 100 kB fraction", Policy{ISODates: true}, true, `{"owner_id":1,"round":1,"round_label":"r","opened_at":"2026-01-01T10:00:00.` + long + `","closed_at":"2026-01-01T10:00:01Z"}`},
-		{"PlainText on a 100 kB label", Policy{PlainText: true}, false, `{"kind":"sample","group":"g","weight":1,"readings":[{"label":"` + strings.Repeat("é", 50_000) + `","value":1}]}`},
-		{"KnownFields on 100 000 keys", Policy{KnownFields: true}, false, `{"kind":"sample","group":"g","weight":1,"readings":[{"label":"a","value":1}]` + func() string {
+		{"ISODates on 100 kB of digits", Policy{ISODates: true, MaxBytes: noBound}, true, `{"owner_id":1,"round":1,"round_label":"r","opened_at":"` + long + `","closed_at":"2026-` + long + `"}`},
+		{"ISODates on a 100 kB fraction", Policy{ISODates: true, MaxBytes: noBound}, true, `{"owner_id":1,"round":1,"round_label":"r","opened_at":"2026-01-01T10:00:00.` + long + `","closed_at":"2026-01-01T10:00:01Z"}`},
+		{"PlainText on a 100 kB label", Policy{PlainText: true, MaxBytes: noBound}, false, `{"kind":"sample","group":"g","weight":1,"readings":[{"label":"` + strings.Repeat("é", 50_000) + `","value":1}]}`},
+		{"KnownFields on 100 000 keys", Policy{KnownFields: true, MaxBytes: noBound}, false, `{"kind":"sample","group":"g","weight":1,"readings":[{"label":"a","value":1}]` + func() string {
 			var s strings.Builder
 			for i := range 100_000 {
 				s.WriteString(`,"k` + strconv.Itoa(i) + `":1`)
@@ -69,7 +69,7 @@ func BenchmarkPolicies(b *testing.B) {
 
 			return s.String()
 		}() + `}`},
-		{"KnownFields on 100 000 readings", Policy{KnownFields: true}, false, `{"kind":"sample","group":"g","weight":1,"readings":[` + strings.Repeat(`{"label":"a","value":1,"x":1},`, 100_000) + `{"label":"a","value":1}]}`},
+		{"KnownFields on 100 000 readings", Policy{KnownFields: true, MaxBytes: noBound}, false, `{"kind":"sample","group":"g","weight":1,"readings":[` + strings.Repeat(`{"label":"a","value":1,"x":1},`, 100_000) + `{"label":"a","value":1}]}`},
 	} {
 		if c.round {
 			b.Run(c.name, func(b *testing.B) { run(b, MustNew[Round](c.policy).validate, c.body) })

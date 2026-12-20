@@ -113,7 +113,7 @@ func answerLedger(t *testing.T, r fixtureRow) (int, string) {
 	localized.Catalog = catalog
 	mux := http.NewServeMux()
 	for pattern, opts := range map[string]Options{"POST /api/ledger": o, "POST /api/ledger/catalog": localized} {
-		validate := MustNewWith[Ledger](Policy{}, opts).validate
+		validate := MustNewWith[Ledger](Policy{MaxBytes: noBound}, opts).validate
 		mux.HandleFunc(pattern, func(w http.ResponseWriter, req *http.Request) {
 			valid, refusal := validate(req)
 			if refusal != nil {
@@ -128,7 +128,7 @@ func answerLedger(t *testing.T, r fixtureRow) (int, string) {
 			_, _ = w.Write([]byte(`{"valid":` + j.Text() + "}"))
 		})
 	}
-	object := MustNewWith[LedgerObject](Policy{}, Options{Rules: []Rule{{Name: "exists", Check: func(string, any, []string) bool { return false }}}})
+	object := MustNewWith[LedgerObject](Policy{MaxBytes: noBound}, Options{Rules: []Rule{{Name: "exists", Check: func(string, any, []string) bool { return false }}}})
 	mux.HandleFunc("POST /api/ledger/object", func(w http.ResponseWriter, req *http.Request) {
 		if _, refusal := object.validate(req); refusal != nil {
 			refusal.Write(w)
@@ -165,7 +165,7 @@ func TestLedgerError(t *testing.T) {
 		B Field[int64] `json:"b" rules:"integer|ledger_seen"`
 	}
 	var seen []string
-	d := MustNewWith[Input](Policy{}, Options{Rules: []Rule{
+	d := MustNewWith[Input](Policy{MaxBytes: noBound}, Options{Rules: []Rule{
 		{Name: "ledger_fail", CheckContext: func(context.Context, Call) (bool, error) { return false, errLedgerTable }},
 		{Name: "ledger_seen", Check: func(a string, _ any, _ []string) bool {
 			seen = append(seen, a)
@@ -206,7 +206,7 @@ func TestLedgerCall(t *testing.T) {
 		Items Field[[]Item] `json:"items" rules:"sometimes|array"`
 	}
 	var calls []string
-	d := MustNewWith[Input](Policy{}, Options{Rules: []Rule{{Name: "ledger_seen", Params: []string{"x", "y"}, CheckContext: func(ctx context.Context, c Call) (bool, error) {
+	d := MustNewWith[Input](Policy{MaxBytes: noBound}, Options{Rules: []Rule{{Name: "ledger_seen", Params: []string{"x", "y"}, CheckContext: func(ctx context.Context, c Call) (bool, error) {
 		other, ok := c.Data.Get("items.1.w")
 		_, star := c.Data.Get("items.*.w")
 		calls = append(calls, strings.Join([]string{
@@ -253,19 +253,19 @@ func TestLedgerMustNew(t *testing.T) {
 		want string
 	}{
 		{"exists without a table", func() {
-			MustNewWith[Bare](Policy{}, Options{Rules: []Rule{{Name: "exists", ByName: true, Check: check}}})
+			MustNewWith[Bare](Policy{MaxBytes: noBound}, Options{Rules: []Rule{{Name: "exists", ByName: true, Check: check}}})
 		}, `rule "exists" needs a table`},
 		{"a quote", func() {
-			MustNewWith[Quoted](Policy{}, Options{Rules: []Rule{{Name: "unique", ByName: true, Check: check}}})
+			MustNewWith[Quoted](Policy{MaxBytes: noBound}, Options{Rules: []Rule{{Name: "unique", ByName: true, Check: check}}})
 		}, "holds a quote or a backslash"},
 		{"a backslash", func() {
-			MustNewWith[Escaped](Policy{}, Options{Rules: []Rule{{Name: "exists", ByName: true, Check: check}}})
+			MustNewWith[Escaped](Policy{MaxBytes: noBound}, Options{Rules: []Rule{{Name: "exists", ByName: true, Check: check}}})
 		}, "holds a quote or a backslash"},
 		{"a star in unique", func() {
-			MustNewWith[Starred](Policy{}, Options{Rules: []Rule{{Name: "unique", ByName: true, Check: check}}})
+			MustNewWith[Starred](Policy{MaxBytes: noBound}, Options{Rules: []Rule{{Name: "unique", ByName: true, Check: check}}})
 		}, "holds a *"},
 		{"both Check and CheckContext", func() {
-			MustNewWith[Bare](Policy{}, Options{Rules: []Rule{{Name: "exists", ByName: true, Check: check, CheckContext: checkContext}}})
+			MustNewWith[Bare](Policy{MaxBytes: noBound}, Options{Rules: []Rule{{Name: "exists", ByName: true, Check: check, CheckContext: checkContext}}})
 		}, "needs one of Check and CheckContext"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
@@ -278,5 +278,5 @@ func TestLedgerMustNew(t *testing.T) {
 			c.f()
 		})
 	}
-	MustNewWith[ExistsStarred](Policy{}, Options{Rules: []Rule{{Name: "exists", ByName: true, Check: check}}})
+	MustNewWith[ExistsStarred](Policy{MaxBytes: noBound}, Options{Rules: []Rule{{Name: "exists", ByName: true, Check: check}}})
 }

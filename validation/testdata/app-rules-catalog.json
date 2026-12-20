@@ -1,7 +1,10 @@
 {
     "lines": {
         "max_bytes": "Le champ :attribute dépasse :max octets (:Max, :MAX, :maxi).",
-        "utf8": "Le champ :attribute n’est pas en UTF-8."
+        "utf8": "Le champ :attribute n’est pas en UTF-8.",
+        "image": "Pas une image : :attribute.",
+        "mimes": "Types :values, :Values, :VALUES.",
+        "dimensions": "Au plus :max_width sur :max_height (:max_widthx, :width, :MAX_WIDTH)."
     },
     "attributes": [
         [
@@ -25,6 +28,10 @@
         [
             "label.regex",
             "Le libellé n’est pas lisible."
+        ],
+        [
+            "picture.image",
+            "Une image, :attribute."
         ]
     ]
 }

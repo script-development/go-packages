@@ -21,7 +21,7 @@ const (
 
 // value is one PHP value. A float keeps the JSON literal it came from, so a typed Number can be
 // filled without the rounding PHP's float went through. A file is an uploaded form part: i holds
-// its size and b whether it uploaded.
+// its size, b whether it uploaded, s its client name and bytes what it uploaded.
 type value struct {
 	k       kind
 	b       bool
@@ -30,6 +30,7 @@ type value struct {
 	s       string
 	a       *array
 	literal string
+	bytes   *[]byte
 }
 
 // key is a PHP array key: an int, or a string that isn't a canonical decimal int.

@@ -18,6 +18,7 @@ const (
 	kindObject
 	kindList
 	kindBool
+	kindFile
 )
 
 type field struct {
@@ -64,6 +65,7 @@ var (
 	int64Type  = reflect.TypeFor[int64]()
 	stringType = reflect.TypeFor[string]()
 	boolType   = reflect.TypeFor[bool]()
+	uploadType = reflect.TypeFor[Upload]()
 )
 
 func compile(t reflect.Type, apps map[string]*Rule) (*compiled, error) {
@@ -317,8 +319,11 @@ func kindOf(rules []rule, elem reflect.Type) (fieldKind, error) {
 			return 0, errors.New("after needs the date rule beside it")
 		}
 	}
+	if len(kinds) == 0 && elem == uploadType {
+		return kindFile, nil
+	}
 	if len(kinds) != 1 {
-		return 0, errors.New("its rules need exactly one of integer, numeric, string, boolean, date, array, or in whose values no number or bool casts to")
+		return 0, errors.New("its rules need exactly one of integer, numeric, string, boolean, date, array, or in whose values no number or bool casts to, or none for a Field[Upload]")
 	}
 	for k := range kinds {
 		want, ok := map[fieldKind]reflect.Type{kindInt: int64Type, kindNumber: numberType, kindString: stringType, kindBool: boolType, kindDate: dateType}[k]
@@ -490,6 +495,10 @@ func convert(f field, t reflect.Type, v value) (reflect.Value, bool) {
 			fill(x, f.elem, v)
 
 			return x, true
+		}
+	case kindFile:
+		if v.k == kFile {
+			return reflect.ValueOf(v.check()), true
 		}
 	case kindList:
 		if v.k == kArray {

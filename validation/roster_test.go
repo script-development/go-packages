@@ -27,7 +27,9 @@ func answerRoster(t *testing.T, r fixtureRow) (int, string) {
 		o.Messages = append(o.Messages, Line{l[0], l[1]})
 	}
 	for path, p := range map[string]Policy{
-		"/api/roster": {}, "/api/plain/roster": {PlainText: true}, "/api/known/roster": {KnownFields: true},
+		"/api/roster":       {MaxBytes: noBound},
+		"/api/plain/roster": {PlainText: true, MaxBytes: noBound},
+		"/api/known/roster": {KnownFields: true, MaxBytes: noBound},
 	} {
 		if r.Path == path {
 			return serveBody(t, MustNewWith[Roster](p, o).validate, r.body(t))
@@ -57,7 +59,7 @@ func TestRosterRows(t *testing.T) {
 func TestRosterFill(t *testing.T) {
 	t.Parallel()
 
-	d := MustNewWith[Roster](Policy{}, Options{Rules: appRules()})
+	d := MustNewWith[Roster](Policy{MaxBytes: noBound}, Options{Rules: appRules()})
 	for _, c := range []struct {
 		body  string
 		names []string
@@ -102,45 +104,45 @@ func TestRosterMustNewRefuses(t *testing.T) {
 		{"items on a string", func() {
 			MustNew[struct {
 				A Field[string] `json:"a" rules:"string" items:"string"`
-			}](Policy{})
+			}](Policy{MaxBytes: noBound})
 		}, "takes an items tag beside rules"},
 		{"items on a list of structs", func() {
 			MustNew[struct {
 				A Field[[]struct {
 					B Field[string] `json:"b" rules:"string"`
 				}] `json:"a" rules:"array" items:"array"`
-			}](Policy{})
+			}](Policy{MaxBytes: noBound})
 		}, "takes an items tag beside rules"},
 		{"items beside a rule set", func() {
 			MustNew[struct {
 				K Field[string]   `json:"k" select:"x" rules:"string"`
 				A Field[[]string] `json:"a" rules.x:"array" items:"string"`
-			}](Policy{})
+			}](Policy{MaxBytes: noBound})
 		}, "takes an items tag beside rules"},
 		{"nullable items", func() {
 			MustNew[struct {
 				A Field[[]string] `json:"a" rules:"array" items:"nullable|string"`
-			}](Policy{})
+			}](Policy{MaxBytes: noBound})
 		}, "items: nullable has no form"},
 		{"items of the wrong type", func() {
 			MustNew[struct {
 				A Field[[]int64] `json:"a" rules:"array" items:"string"`
-			}](Policy{})
+			}](Policy{MaxBytes: noBound})
 		}, "items: its rules don't fit a Field[int64]"},
 		{"items with two types", func() {
 			MustNew[struct {
 				A Field[[]int64] `json:"a" rules:"array" items:"integer|numeric"`
-			}](Policy{})
+			}](Policy{MaxBytes: noBound})
 		}, "items: its rules need exactly one of"},
 		{"an empty items tag", func() {
 			MustNew[struct {
 				A Field[[]string] `json:"a" rules:"array" items:""`
-			}](Policy{})
+			}](Policy{MaxBytes: noBound})
 		}, "items: an empty rules tag"},
 		{"a list of booleans", func() {
 			MustNew[struct {
 				A Field[[]bool] `json:"a" rules:"array" items:"boolean"`
-			}](Policy{})
+			}](Policy{MaxBytes: noBound})
 		}, "don't fit a Field[[]bool]"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
