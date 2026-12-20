@@ -23,8 +23,9 @@
 // a FormRequest whose rules() matches on it. The rules are the base ones, then the chosen set's.
 // A struct field is a nested object whose keys are dotted (mark.code), a slice of structs a list
 // or object whose items each get the item's rules (readings.*.label), and a []string or []int64
-// one whose items each get its items tag's rules (names.*). A Field[Upload] takes no type rule and
-// is filled only from a form's file part.
+// one whose items each get its items tag's rules (names.*). Either list may stand inside a list's
+// items (teams.*.days.*). A Field[Upload] takes no type rule and is filled only from a form's file
+// part.
 //
 // The rules are bail, required, sometimes, nullable, string, integer, numeric, boolean, array, in,
 // min, max, between, date, date_format, after, confirmed and uuid. They judge the input as Laravel
