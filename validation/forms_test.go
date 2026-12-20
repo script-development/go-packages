@@ -33,10 +33,12 @@ type formRow struct {
 }
 
 // loadForms reads forms.json, recorded through PHP's own server with its default limits on a form.
-func loadForms(t *testing.T) []formRow {
+func loadForms(t *testing.T) []formRow { return loadFormFile(t, "forms.json") }
+
+func loadFormFile(t *testing.T, name string) []formRow {
 	t.Helper()
-	loadRecorded(t, "forms.json", "0")
-	b, err := os.ReadFile("testdata/forms.json")
+	loadRecorded(t, name, "0")
+	b, err := os.ReadFile("testdata/" + name)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -52,7 +54,7 @@ func loadForms(t *testing.T) []formRow {
 		"max_file_uploads": "20", "max_multipart_body_parts": "-1", "display_errors": "",
 	} {
 		if f.RecordedWith[k] != v {
-			t.Fatalf("forms.json was recorded with %s %q, not %q", k, f.RecordedWith[k], v)
+			t.Fatalf("%s was recorded with %s %q, not %q", name, k, f.RecordedWith[k], v)
 		}
 	}
 
@@ -93,6 +95,7 @@ func answerForm(t *testing.T, method, path, contentType string, body []byte, o O
 	route("POST /api/hex/entries", entries, true)
 	route("POST /api/notes", MustNewWith[Note](Policy{MaxBytes: noBound}, o).validate, false)
 	route("POST /api/emails", MustNewWith[EmailAddress](Policy{MaxBytes: noBound}, o).validate, false)
+	route("POST /api/stamp-picks", MustNewWith[StampPicks](Policy{MaxBytes: noBound}, o).validate, false)
 	route("POST /api/crates/{crate}", MustNewWith[Crate](Policy{MaxBytes: noBound}, o).validate, false)
 	route("POST /api/never-trim", MustNewWith[NeverTrimAccount](Policy{MaxBytes: noBound}, o).validate, false)
 	route("POST /api/de/parcels", MustNewWith[Parcel](Policy{MaxBytes: noBound}, Options{Catalog: loadCatalog(t), Forms: o.Forms}).validate, false)

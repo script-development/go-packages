@@ -21,6 +21,8 @@ type attribute struct {
 	rules []rule
 	name  string
 	enc   string // the key as Laravel holds it, see placeholderKey
+
+	pattern string // the wildcard rule an expanded attribute comes from (items.*.code)
 }
 
 func newAttribute(path []key, rules []rule) *attribute {
@@ -55,7 +57,8 @@ type validator struct {
 	errors *array // attribute key => list of messages, as MessageBag keeps them
 	failed map[string]map[string]bool
 	// implicit holds every expanded attribute as Laravel writes it with its dot placeholder, so
-	// that only an item key without "." or "*" shows raw in a message.
+	// that only an item key without "." or "*" shows raw in a message, and each wildcard rule that
+	// expanded to one, which in_array's :other shows raw.
 	implicit     map[string]bool
 	isoDates     bool
 	dateOnly     bool
@@ -68,6 +71,8 @@ type validator struct {
 	exhausted bool
 	ctx       context.Context
 	err       error // a CheckContext's, which ends the rules as an exception thrown in one does
+	distincts map[string]*distinctSet
+	others    map[string]map[string]bool
 }
 
 // maxGrowth bounds what replacing placeholders inside a request's keys may add to its messages:
@@ -81,7 +86,10 @@ const maxGrowth = 16 << 20
 const maxScan = 1 << 30
 
 func newValidator(data *array, rules []declared, c *catalog) *validator {
-	v := &validator{data: data, errors: newArray(), failed: map[string]map[string]bool{}, implicit: map[string]bool{}, catalog: c}
+	v := &validator{
+		data: data, errors: newArray(), failed: map[string]map[string]bool{}, implicit: map[string]bool{}, catalog: c,
+		distincts: map[string]*distinctSet{}, others: map[string]map[string]bool{},
+	}
 	var wildcards []declared
 	for _, d := range rules {
 		switch {
@@ -103,6 +111,7 @@ func newValidator(data *array, rules []declared, c *catalog) *validator {
 }
 
 func (v *validator) expand(d declared) {
+	pattern := strings.Join(d.path, ".")
 	var held []*attribute
 	var walk func(node value, at []key, rest []string)
 	walk = func(node value, at []key, rest []string) {
@@ -121,7 +130,9 @@ func (v *validator) expand(d declared) {
 				continue
 			}
 			a := newAttribute(append(path, keysOf(suffix)...), d.rules)
+			a.pattern = pattern
 			v.implicit[a.enc] = true
+			v.implicit[pattern] = true
 			// Laravel fills a path that ends in a key with null before it reads the keys, but not one
 			// that ends in "*": an item that is a non-empty array is found there only through its
 			// own keys, and added after every other item.
@@ -388,6 +399,10 @@ func (v *validator) check(a *attribute, r rule, val value) bool {
 		}
 
 		return size.cmp(limit) <= 0
+	case "distinct":
+		return v.distinct(a, val)
+	case "in_array":
+		return v.inArray(r.params[0], val)
 	case "date":
 		if v.isoDates {
 			return isISODate(val, v.dateOnly)
@@ -507,6 +522,8 @@ var lines = map[string]string{
 	"after":     "The :attribute field must be a date after :date.",
 	"confirmed": "The :attribute field confirmation does not match.",
 	"uploaded":  "The :attribute failed to upload.",
+	"distinct":  "The :attribute field has a duplicate value.",
+	"in_array":  "The :attribute field must exist in :other.",
 	"exists":    "The selected :attribute is invalid.",
 	"unique":    "The :attribute has already been taken.",
 
@@ -610,6 +627,9 @@ func (v *validator) message(a *attribute, r rule) string {
 			m = strtr(m, map[string]string{":values": joined, ":VALUES": strings.ToUpper(joined), ":Values": strings.Join(titled, ", ")})
 		case "after":
 			m = replace(m, ":date", v.displayable(r.params[0]))
+		case "in_array":
+			other := v.displayable(r.params[0])
+			m = strtr(m, map[string]string{":other": other, ":OTHER": strings.ToUpper(other), ":Other": ucfirst(other)})
 		case "mimes":
 			if r.app.ByName {
 				m = replace(m, ":values", strings.Join(r.params, ", "))
