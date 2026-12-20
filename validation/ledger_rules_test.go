@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -25,6 +26,11 @@ type LedgerCapEntry struct {
 type LedgerIds struct {
 	Ids   Field[[]int64] `json:"ids" rules:"nullable|array|max:{accounts}" items:"integer" items.within:"exists:ledger_accounts,id"`
 	Picks Field[[]int64] `json:"picks" rules:"sometimes|array" items:"integer|exists:ledger_accounts,id"`
+}
+
+type LedgerOnly struct {
+	Ids   Field[[]int64] `json:"ids" rules:"nullable|array|max:100" items.within:"integer|numeric|exists:ledger_accounts,id"`
+	Picks Field[[]int64] `json:"picks" rules:"sometimes|array" items:"integer"`
 }
 
 type LedgerMember struct {
@@ -62,8 +68,8 @@ func ledgerCapOptions() Options {
 	}
 }
 
-// answerLedgerRules serves one row as the recorder's routes /api/ledger/caps, /api/ledger/ids and
-// /api/ledger/members/{member} do.
+// answerLedgerRules serves one row as the recorder's routes /api/ledger/caps, /api/ledger/ids,
+// /api/ledger/only and /api/ledger/members/{member} do.
 func answerLedgerRules(t *testing.T, r fixtureRow) (int, string) {
 	t.Helper()
 	mux := http.NewServeMux()
@@ -94,6 +100,18 @@ func answerLedgerRules(t *testing.T, r fixtureRow) (int, string) {
 			}
 
 			return c, nil
+		},
+	}).validate)
+	route("POST /api/ledger/only", MustNewWith[LedgerOnly](Policy{MaxBytes: noBound}, Options{
+		Rules: ledgerRules(),
+		Sets:  []string{"within"},
+		RulesFor: func(_ *http.Request, in Data) (Choice, error) {
+			ids, _ := in.Get("ids")
+			if list, _ := ids.([]any); len(list) > 100 {
+				return Choice{}, nil
+			}
+
+			return Choice{Sets: []string{"within"}}, nil
 		},
 	}).validate)
 	route("POST /api/ledger/members/{member}", MustNewWith[LedgerMember](Policy{MaxBytes: noBound}, Options{
@@ -262,6 +280,21 @@ func TestLedgerRulesMustNew(t *testing.T) {
 	type ItemsTyped struct {
 		A Field[[]string] `json:"a" rules:"array" items:"string" items.extra:"string|max:3"`
 	}
+	type ItemsOnlyUntyped struct {
+		A Field[[]int64] `json:"a" rules:"array" items.extra:"min:1"`
+	}
+	type ItemsBothUntyped struct {
+		A Field[[]int64] `json:"a" rules:"array" items:"min:1" items.extra:"max:3"`
+	}
+	type ItemsOneSetUntyped struct {
+		A Field[[]int64] `json:"a" rules:"array" items.extra:"integer" items.more:"min:1"`
+	}
+	type ItemsUntyped struct {
+		A Field[[]int64] `json:"a" rules:"array" items:"min:1"`
+	}
+	type ItemsSetTyped struct {
+		A Field[[]int64] `json:"a" rules:"array" items:"min:1" items.extra:"integer"`
+	}
 	type BadSlot struct {
 		A Field[string] `json:"a" rules:"string|max:{N}"`
 	}
@@ -297,6 +330,18 @@ func TestLedgerRulesMustNew(t *testing.T) {
 		{"items.<set> fixing another type", func() {
 			MustNewWith[ItemsClash](Policy{MaxBytes: noBound}, Options{Sets: []string{"extra"}, RulesFor: choose})
 		}, "items.extra: "},
+		{"items fixing no type, and no set", func() {
+			MustNewWith[ItemsUntyped](Policy{MaxBytes: noBound}, Options{})
+		}, "items: its rules need exactly one of"},
+		{"a set alone fixing no item type", func() {
+			MustNewWith[ItemsOnlyUntyped](Policy{MaxBytes: noBound}, Options{Sets: []string{"extra"}, RulesFor: choose})
+		}, "items.extra: its rules need exactly one of"},
+		{"items and a set both fixing no type", func() {
+			MustNewWith[ItemsBothUntyped](Policy{MaxBytes: noBound}, Options{Sets: []string{"extra"}, RulesFor: choose})
+		}, "items.extra: its rules need exactly one of"},
+		{"one set fixing no item type", func() {
+			MustNewWith[ItemsOneSetUntyped](Policy{MaxBytes: noBound}, Options{Sets: []string{"extra", "more"}, RulesFor: choose})
+		}, "items.more: its rules need exactly one of"},
 		{"a placeholder that isn't snake case", func() { MustNewWith[BadSlot](Policy{MaxBytes: noBound}, Options{RulesFor: choose}) }, "needs a number"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
@@ -312,6 +357,56 @@ func TestLedgerRulesMustNew(t *testing.T) {
 	MustNewWith[Typed](Policy{MaxBytes: noBound}, Options{Sets: []string{"extra", "more"}, RulesFor: choose})
 	MustNewWith[After](Policy{MaxBytes: noBound}, Options{Sets: []string{"extra"}, RulesFor: choose})
 	MustNewWith[ItemsTyped](Policy{MaxBytes: noBound}, Options{Sets: []string{"extra"}, RulesFor: choose})
+	MustNewWith[ItemsSetTyped](Policy{MaxBytes: noBound}, Options{Sets: []string{"extra"}, RulesFor: choose})
+}
+
+type LedgerLoose struct {
+	Ids    Field[[]int64]       `json:"ids" rules:"sometimes|array" items.within:"integer"`
+	Names  Field[[]string]      `json:"names" rules:"sometimes|array" items.within:"string"`
+	Groups Field[[]LedgerGroup] `json:"groups" rules:"sometimes|array"`
+	Meta   Field[LedgerGroup]   `json:"meta" rules:"sometimes|array"`
+}
+
+type LedgerGroup struct {
+	Ids Field[[]int64] `json:"ids" rules:"sometimes|array" items.within:"integer"`
+}
+
+// TestLedgerRulesUnjudged holds Decode to a 500 for an item that no chosen set judged and the
+// list's Go type can't hold, where Laravel's validated() hands the item on as it came.
+func TestLedgerRulesUnjudged(t *testing.T) {
+	t.Parallel()
+
+	d := MustNewWith[LedgerLoose](Policy{MaxBytes: noBound}, Options{
+		Sets:     []string{"within"},
+		RulesFor: func(*http.Request, Data) (Choice, error) { return Choice{}, nil },
+	})
+	decode := func(body string) (LedgerLoose, *Refusal) {
+		req := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(body))
+		req.Header.Set("Content-Type", "application/json")
+
+		return d.Decode(req)
+	}
+	for _, c := range []struct{ body, want string }{
+		{`{"ids":[1,"x"]}`, "ids.1 holds a string, which no rule judged and a []int64 can't hold"},
+		{`{"ids":[null]}`, "ids.0 holds null, which no rule judged and a []int64 can't hold"},
+		{`{"ids":[2.5]}`, "ids.0 holds a float, which no rule judged and a []int64 can't hold"},
+		{`{"ids":[[1]]}`, "ids.0 holds an array, which no rule judged and a []int64 can't hold"},
+		{`{"names":["a",5]}`, "names.1 holds an int, which no rule judged and a []string can't hold"},
+		{`{"groups":[{"ids":[1]},{"ids":["x"]}]}`, "groups.1.ids.0 holds a string"},
+		{`{"meta":{"ids":[false]}}`, "meta.ids.0 holds a bool"},
+	} {
+		t.Run(c.body, func(t *testing.T) {
+			_, refusal := decode(c.body)
+			if refusal == nil || refusal.Status != http.StatusInternalServerError || string(refusal.Body) != string(serverError.Body) ||
+				refusal.Err() == nil || !strings.Contains(refusal.Err().Error(), c.want) {
+				t.Errorf("got %+v, want a 500 holding %q", refusal, c.want)
+			}
+		})
+	}
+	in, refusal := decode(`{"ids":[1,"2",true],"names":["a"]}`)
+	if ids, _ := in.Ids.Get(); refusal != nil || !slices.Equal(ids, []int64{1, 2, 1}) {
+		t.Errorf("got %v %+v, want the ids filled as integer takes them", ids, refusal)
+	}
 }
 
 // TestLedgerRulesChoice holds RulesFor to rules() as it reads the request: the input without its
