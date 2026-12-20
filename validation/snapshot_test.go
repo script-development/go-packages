@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/binary"
 	"encoding/hex"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
@@ -293,5 +294,19 @@ func TestSnapshotCancelledSeen(t *testing.T) {
 	d.Decode(req)
 	if want := (Upload{Name: "f.png"}); !reflect.DeepEqual(seen, want) {
 		t.Errorf("got %#v, want %#v", seen, want)
+	}
+}
+
+// TestSnapshotUploadJSON holds an Upload's bytes out of encoding/json, so an app that logs or
+// answers with one doesn't send the file.
+func TestSnapshotUploadJSON(t *testing.T) {
+	t.Parallel()
+
+	b, err := json.Marshal(Upload{Size: 6, Uploaded: true, Name: "a.png", Bytes: []byte("secret")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := `{"Size":6,"Uploaded":true,"Name":"a.png"}`; string(b) != want {
+		t.Errorf("got %s, want %s", b, want)
 	}
 }

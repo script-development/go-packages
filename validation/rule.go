@@ -76,7 +76,7 @@ type Upload struct {
 	Size     int64
 	Uploaded bool
 	Name     string
-	Bytes    []byte
+	Bytes    []byte `json:"-"`
 }
 
 var ruleName = regexp.MustCompile(`^[a-z][a-z0-9_]*$`)
