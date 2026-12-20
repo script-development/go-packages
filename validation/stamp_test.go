@@ -6,10 +6,13 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
+	"net/http/httptest"
 	"reflect"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -332,4 +335,64 @@ func TestStampAdversarialInputs(t *testing.T) {
 			t.Errorf("%.8q… took %v", s, d)
 		}
 	}
+}
+
+// TestStampMaxBytes holds a body past MaxBytes, by its Content-Length and by the bytes read, to
+// Laravel's 413 before any rule reads it: a rule beside between counts the values it is given,
+// and the body counts the bytes read from it.
+func TestStampMaxBytes(t *testing.T) {
+	t.Parallel()
+
+	type Bounded struct {
+		Label Field[string] `json:"label" rules:"string|between:2,4|counted"`
+	}
+	var seen atomic.Int64
+	counted := Rule{Name: "counted", Check: func(string, any, []string) bool {
+		seen.Add(1)
+
+		return true
+	}}
+	d := MustNewWith[Bounded](Policy{MaxBytes: 64}, Options{Rules: []Rule{counted}})
+	long := `{"label":"` + strings.Repeat("a", 1<<20) + `"}`
+	for _, c := range []struct {
+		name   string
+		body   string
+		length bool
+		status int
+		seen   int64
+		read   int
+	}{
+		{"within", `{"label":"abc"}`, true, http.StatusOK, 1, 15},
+		{"past by its Content-Length", long, true, http.StatusRequestEntityTooLarge, 0, 0},
+		{"past by the bytes read", long, false, http.StatusRequestEntityTooLarge, 0, 65},
+	} {
+		seen.Store(0)
+		body := &countingReader{r: strings.NewReader(c.body)}
+		req := httptest.NewRequest(http.MethodPost, "/", body)
+		req.Header.Set("Content-Type", "application/json")
+		req.ContentLength = int64(len(c.body))
+		if !c.length {
+			req.ContentLength = -1
+		}
+		status := http.StatusOK
+		if _, refusal := d.Decode(req); refusal != nil {
+			status = refusal.Status
+		}
+		if status != c.status || seen.Load() != c.seen || body.n != c.read {
+			t.Errorf("%s: %d with %d values counted and %d bytes read, want %d with %d and %d",
+				c.name, status, seen.Load(), body.n, c.status, c.seen, c.read)
+		}
+	}
+}
+
+type countingReader struct {
+	r io.Reader
+	n int
+}
+
+func (c *countingReader) Read(p []byte) (int, error) {
+	n, err := c.r.Read(p)
+	c.n += n
+
+	return n, err
 }
