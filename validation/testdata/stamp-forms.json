@@ -231,6 +231,60 @@
             ],
             "status": 422,
             "response": "{\"message\":\"The day field must match the format Y-m-d.\",\"errors\":{\"day\":[\"The day field must match the format Y-m-d.\"]}}"
+        },
+        {
+            "name": "file named as a uuid as code",
+            "path": "/api/stamps",
+            "content_type": "multipart/form-data; boundary=b0und",
+            "body_parts": [
+                [
+                    "--b0und\r\nContent-Disposition: form-data; name=\"code\"; filename=\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\"\r\nContent-Type: text/plain\r\n\r\n",
+                    1
+                ],
+                [
+                    "a",
+                    36
+                ],
+                [
+                    "\r\n",
+                    1
+                ],
+                [
+                    "--b0und--\r\n",
+                    1
+                ]
+            ],
+            "status": 422,
+            "response": "{\"message\":\"The code field must be a valid UUID.\",\"errors\":{\"code\":[\"The code field must be a valid UUID.\"]}}"
+        },
+        {
+            "name": "file named as a date as day",
+            "path": "/api/stamps",
+            "content_type": "multipart/form-data; boundary=b0und",
+            "body_parts": [
+                [
+                    "--b0und\r\nContent-Disposition: form-data; name=\"code\"\r\n\r\n1b4e28ba-2fa1-11d2-883f-0016d3cca427\r\n",
+                    1
+                ],
+                [
+                    "--b0und\r\nContent-Disposition: form-data; name=\"day\"; filename=\"2026-01-01\"\r\nContent-Type: text/plain\r\n\r\n",
+                    1
+                ],
+                [
+                    "a",
+                    10
+                ],
+                [
+                    "\r\n",
+                    1
+                ],
+                [
+                    "--b0und--\r\n",
+                    1
+                ]
+            ],
+            "status": 422,
+            "response": "{\"message\":\"The day field must match the format Y-m-d.\",\"errors\":{\"day\":[\"The day field must match the format Y-m-d.\"]}}"
         }
     ],
     "recorded_with": {

@@ -375,9 +375,9 @@ func (v *validator) check(a *attribute, r rule, val value) bool {
 
 		return ok && size.cmp(low) >= 0 && size.cmp(high) <= 0
 	case "uuid":
-		return isUUID(val.s)
+		return val.k == kString && isUUID(val.s)
 	case "date_format":
-		return isYMD(val.s)
+		return val.k == kString && isYMD(val.s)
 	case "date":
 		if v.isoDates {
 			return isISODate(val, v.dateOnly)
