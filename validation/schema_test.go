@@ -215,6 +215,7 @@ func TestMustNewRefuses(t *testing.T) {
 		{"a malformed tag", func() { mustCompile(`json:"a" rules:"string`) }, "a malformed tag"},
 		{"a tag twice", func() { mustCompile(`json:"a" json:"b" rules:"string"`) }, "the tag json is given twice"},
 		{"AllowDateOnly without ISODates", func() { MustNew[Round](Policy{AllowDateOnly: true}) }, "AllowDateOnly needs ISODates"},
+		{"MaxUploadBytes -1", func() { MustNewWith[Round](Policy{}, Options{MaxUploadBytes: -1}) }, "MaxUploadBytes is below 0"},
 		{"Forms with MaxBytes 0", func() { MustNewWith[Round](Policy{}, Options{Forms: true}) }, "Forms needs MaxBytes above 0"},
 		{"Forms with MaxBytes -1", func() { MustNewWith[Round](Policy{MaxBytes: -1}, Options{Forms: true}) }, "Forms needs MaxBytes above 0"},
 		{"email:strict", func() { mustCompile(`json:"a" rules:"email:strict"`) }, `rule "email:strict" `},
