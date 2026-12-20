@@ -65,6 +65,22 @@ func (d Data) Get(key string) (any, bool) {
 	return v.check(), true
 }
 
+// List returns the values of a list at a dotted key, an array whose keys are 0 to n-1 in order,
+// as PHP's array_is_list asks, and false for anything else.
+func (d Data) List(key string) ([]any, bool) {
+	v, ok := d.Get(key)
+	items, list := v.([]any)
+	if !ok || !list {
+		return nil, false
+	}
+	at, _ := lookup(value{k: kArray, a: d.a}, keysOf(strings.Split(key, ".")))
+	if !at.a.isList() {
+		return nil, false
+	}
+
+	return items, true
+}
+
 // Upload is a file a form sent, as a Rule's Check sees it: its size in bytes, and whether it
 // uploaded.
 type Upload struct {

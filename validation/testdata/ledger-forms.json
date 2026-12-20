@@ -1,0 +1,63 @@
+{
+    "rows": [
+        {
+            "name": "form list of one empty value is merged",
+            "path": "/api/ledger/caps",
+            "content_type": "application/x-www-form-urlencoded",
+            "body": "entries[]=",
+            "status": 200,
+            "response": "{\"valid\":{\"entries\":[]}}"
+        },
+        {
+            "name": "form list keyed 5 isn't merged",
+            "path": "/api/ledger/caps",
+            "content_type": "application/x-www-form-urlencoded",
+            "body": "entries[5]=",
+            "status": 422,
+            "response": "{\"message\":\"The entries.5.account field is required.\",\"errors\":{\"entries.5.account\":[\"The entries.5.account field is required.\"]}}"
+        },
+        {
+            "name": "merged list keeps the label's max",
+            "path": "/api/ledger/caps",
+            "content_type": "application/x-www-form-urlencoded",
+            "body": "entries[]=&label=abcd",
+            "status": 422,
+            "response": "{\"message\":\"The label field must not be greater than 3 characters.\",\"errors\":{\"label\":[\"The label field must not be greater than 3 characters.\"]}}"
+        },
+        {
+            "name": "form without entries",
+            "path": "/api/ledger/caps",
+            "content_type": "application/x-www-form-urlencoded",
+            "body": "label=ab",
+            "status": 200,
+            "response": "{\"valid\":{\"label\":\"ab\"}}"
+        },
+        {
+            "name": "a file under the merged key",
+            "path": "/api/ledger/caps",
+            "content_type": "multipart/form-data; boundary=b",
+            "body": "--b\r\nContent-Disposition: form-data; name=\"entries[]\"\r\n\r\n\r\n--b\r\nContent-Disposition: form-data; name=\"entries\"; filename=\"f.txt\"\r\nContent-Type: text/plain\r\n\r\nhello\r\n--b--\r\n",
+            "status": 422,
+            "response": "{\"message\":\"The entries field must be an array.\",\"errors\":{\"entries\":[\"The entries field must be an array.\"]}}"
+        }
+    ],
+    "recorded_with": {
+        "laravel/framework": "v13.44.1",
+        "nesbot/carbon": "3.15.1",
+        "brick/math": "1.0.0",
+        "symfony/http-foundation": "v8.2.0",
+        "egulias/email-validator": "4.0.5",
+        "doctrine/lexer": "3.0.3",
+        "icu": "74.2",
+        "php": "8.5.12",
+        "pcre2": "10.42",
+        "post_max_size": "0",
+        "max_input_vars": "1000",
+        "max_input_nesting_level": "64",
+        "upload_max_filesize": "2M",
+        "max_file_uploads": "20",
+        "max_multipart_body_parts": "-1",
+        "display_errors": "",
+        "arg_separator.input": "&"
+    }
+}

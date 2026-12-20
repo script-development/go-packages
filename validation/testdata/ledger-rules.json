@@ -1,0 +1,86 @@
+{
+    "rows": [
+        {
+            "name": "within the count",
+            "path": "/api/ledger/caps",
+            "body": "{\"label\":\"ab\",\"entries\":[{\"account\":1},{\"account\":2},{\"account\":3}],\"note\":\"ab\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"label\":\"ab\",\"note\":\"ab\",\"entries\":[{\"account\":1},{\"account\":2},{\"account\":3}]}}"
+        },
+        {
+            "name": "an item unknown within the count",
+            "path": "/api/ledger/caps",
+            "body": "{\"entries\":[{\"account\":1},{\"account\":9}]}",
+            "status": 422,
+            "response": "{\"message\":\"The selected entries.1.account is invalid.\",\"errors\":{\"entries.1.account\":[\"The selected entries.1.account is invalid.\"]}}"
+        },
+        {
+            "name": "within the count the label takes its max in place",
+            "path": "/api/ledger/caps",
+            "body": "{\"label\":\"abcd\",\"note\":\"abcd\",\"entries\":[{\"account\":\"x\"}]}",
+            "status": 422,
+            "response": "{\"message\":\"The label field must not be greater than 3 characters. (and 2 more errors)\",\"errors\":{\"label\":[\"The label field must not be greater than 3 characters.\"],\"note\":[\"The note field must not be greater than 3 characters.\"],\"entries.0.account\":[\"The entries.0.account field must be an integer.\"]}}"
+        },
+        {
+            "name": "over the count drops the item rules and the label's max",
+            "path": "/api/ledger/caps",
+            "body": "{\"label\":\"abcd\",\"entries\":[{\"account\":\"x\"},{},{},{}]}",
+            "status": 422,
+            "response": "{\"message\":\"The entries field must not have more than 3 items.\",\"errors\":{\"entries\":[\"The entries field must not have more than 3 items.\"]}}"
+        },
+        {
+            "name": "over the count as an object",
+            "path": "/api/ledger/caps",
+            "body": "{\"entries\":{\"a\":{},\"b\":{},\"c\":{},\"d\":{}}}",
+            "status": 422,
+            "response": "{\"message\":\"The entries field must not have more than 3 items.\",\"errors\":{\"entries\":[\"The entries field must not have more than 3 items.\"]}}"
+        },
+        {
+            "name": "entries null",
+            "path": "/api/ledger/caps",
+            "body": "{\"entries\":null,\"label\":\"abcd\"}",
+            "status": 422,
+            "response": "{\"message\":\"The label field must not be greater than 3 characters.\",\"errors\":{\"label\":[\"The label field must not be greater than 3 characters.\"]}}"
+        },
+        {
+            "name": "json list of null isn't merged",
+            "path": "/api/ledger/caps",
+            "body": "{\"entries\":[null]}",
+            "status": 422,
+            "response": "{\"message\":\"The entries.0.account field is required.\",\"errors\":{\"entries.0.account\":[\"The entries.0.account field is required.\"]}}"
+        },
+        {
+            "name": "the route's member is ignored",
+            "path": "/api/ledger/members/2",
+            "body": "{\"email\":\"two@example.test\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"email\":\"two@example.test\"}}"
+        },
+        {
+            "name": "another member's address is taken",
+            "path": "/api/ledger/members/1",
+            "body": "{\"email\":\"two@example.test\"}",
+            "status": 422,
+            "response": "{\"message\":\"The email has already been taken.\",\"errors\":{\"email\":[\"The email has already been taken.\"]}}"
+        },
+        {
+            "name": "the ignored member's own row only",
+            "path": "/api/ledger/members/2",
+            "body": "{\"email\":\"one@example.test\"}",
+            "status": 422,
+            "response": "{\"message\":\"The email has already been taken.\",\"errors\":{\"email\":[\"The email has already been taken.\"]}}"
+        }
+    ],
+    "recorded_with": {
+        "laravel/framework": "v13.44.1",
+        "nesbot/carbon": "3.15.1",
+        "brick/math": "1.0.0",
+        "symfony/http-foundation": "v8.2.0",
+        "egulias/email-validator": "4.0.5",
+        "doctrine/lexer": "3.0.3",
+        "icu": "74.2",
+        "php": "8.5.12",
+        "pcre2": "10.42",
+        "post_max_size": "0"
+    }
+}
