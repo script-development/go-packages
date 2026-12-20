@@ -298,19 +298,19 @@ func (d *Decoder[T]) inputs(r *http.Request) (data, query, files *array, body []
 		return nil, nil, nil, nil, malformedURL
 	}
 	max := d.policy.MaxBytes
-	if max > 0 && r.ContentLength > max {
+	if r.ContentLength > max {
 		return nil, nil, nil, nil, postTooLarge
 	}
 	if r.Body != nil {
 		var err error
 		reader := io.Reader(r.Body)
-		if max > 0 && max < math.MaxInt64 {
+		if max < math.MaxInt64 {
 			reader = io.LimitReader(r.Body, max+1)
 		}
 		if body, err = io.ReadAll(reader); err != nil {
 			return nil, nil, nil, body, unreadable
 		}
-		if max > 0 && int64(len(body)) > max {
+		if int64(len(body)) > max {
 			return nil, nil, nil, body, postTooLarge
 		}
 	}
