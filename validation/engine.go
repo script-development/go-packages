@@ -17,10 +17,11 @@ type rule struct {
 // attribute is one key the rules judge. path holds its segments; an attribute expanded from a
 // wildcard holds the item's own key, which may itself contain a dot.
 type attribute struct {
-	path    []key
-	rules   []rule
-	name    string
-	enc     string // the key as Laravel holds it, see placeholderKey
+	path  []key
+	rules []rule
+	name  string
+	enc   string // the key as Laravel holds it, see placeholderKey
+
 	pattern string // the wildcard rule an expanded attribute comes from (items.*.code)
 }
 
