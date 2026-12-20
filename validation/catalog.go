@@ -12,16 +12,16 @@ import (
 // Catalog holds one locale's lines, as an app's lang/<locale>/validation.php and <locale>.json
 // hold them. A line it lacks is Laravel's English one, as with fallback_locale en.
 type Catalog struct {
-	// Lines are validation.php's lines by their keys: a rule's name, and for min and max one line
-	// per type, "min.numeric", "min.array" and "min.string".
+	// Lines are validation.php's lines by their keys: a rule's name, and for min, max and between
+	// one line per type, "min.numeric", "min.array" and "min.string".
 	Lines map[string]string
 	// Attributes are validation.attributes as Arr::dot flattens them: the name an attribute shows
 	// in place of its key. A key equal to the attribute wins, then the first key, in order, whose
 	// each "*" matches one segment.
 	Attributes []Line
-	// Custom are validation.custom as Arr::dot flattens them: "<attribute>.<rule>", and for min
-	// and max "<attribute>.<rule>.<type>", which is looked up first. A key equal to the one looked
-	// up wins, then the first key, in order, whose each "*" matches any text, dots included.
+	// Custom are validation.custom as Arr::dot flattens them: "<attribute>.<rule>", and for min,
+	// max and between "<attribute>.<rule>.<type>", which is looked up first. A key equal to the one
+	// looked up wins, then the first key, in order, whose each "*" matches any text, dots included.
 	Custom []Line
 	// MoreError and MoreErrors are the JSON lines "(and :count more error)" and "(and :count more
 	// errors)", which follow the first message in the summary.

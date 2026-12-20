@@ -250,3 +250,27 @@ func timestamp(v value) (int64, bool) {
 
 	return 0, false
 }
+
+// isYMD is date_format:Y-m-d: DateTime::createFromFormat('!Y-m-d') reads the text, and format()
+// writes it back the same. Only four ASCII digits, a real month and a real day of years 0000 to
+// 9999 do, year 0 a leap year (testdata/stamp-dates.json).
+func isYMD(s string) bool {
+	if len(s) != 10 || s[4] != '-' || s[7] != '-' {
+		return false
+	}
+	c := scan{s: s}
+	y, ok1 := c.exactly(4)
+	c.i++
+	m, ok2 := c.exactly(2)
+	c.i++
+	d, ok3 := c.exactly(2)
+	if !ok1 || !ok2 || !ok3 || m < 1 || m > 12 || d < 1 {
+		return false
+	}
+	days := [...]int{31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31}[m-1]
+	if m == 2 && leap(y) {
+		days = 29
+	}
+
+	return d <= days
+}

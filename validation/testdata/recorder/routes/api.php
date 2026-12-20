@@ -76,6 +76,7 @@ Route::prefix('de')->middleware(App\Http\Middleware\German::class)->group(functi
 Route::match(['get', 'put', 'patch', 'delete', 'options', 'query'], '/entries', fn (EntryRequest $request) => response()->json(['valid' => $request->validated()]));
 Route::post('/notes', fn (Requests\NoteRequest $request) => response()->json(['valid' => $request->validated()]));
 Route::post('/emails', fn (Requests\EmailRequest $request) => response()->json(['valid' => $request->validated()]));
+Route::post('/stamps', fn (Requests\StampRequest $request) => response()->json(['valid' => $request->validated()]));
 Route::post('/stamp-sets', fn (Requests\StampSetRequest $request) => response()->json(['valid' => $request->validated()]));
 Route::post('/stamp-sets-named', fn (Requests\StampSetNamedRequest $request) => response()->json(['valid' => $request->validated()]));
 Route::post('/stamp-picks', fn (Requests\StampPickRequest $request) => response()->json(['valid' => $request->validated()]));
