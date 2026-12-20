@@ -3,6 +3,7 @@ package validation
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"reflect"
 	"slices"
 	"strconv"
@@ -19,13 +20,15 @@ const (
 	kindObject
 	kindList
 	kindBool
+	kindFile
 )
 
 type field struct {
 	index int
 	key   string
 	kind  fieldKind
-	elem  *schema // the struct of an object, or of a list's items
+	elem  *schema   // the struct of an object, or of a list's items
+	item  fieldKind // the kind of a list's items when they aren't structs
 }
 
 type schema struct {
@@ -128,6 +131,7 @@ var (
 	int64Type  = reflect.TypeFor[int64]()
 	stringType = reflect.TypeFor[string]()
 	boolType   = reflect.TypeFor[bool]()
+	uploadType = reflect.TypeFor[Upload]()
 )
 
 // compile reads t's tags, where a rules.<name> tag for each of sets holds the rules of a set the
@@ -230,7 +234,7 @@ func (c *compiled) walk(t reflect.Type, prefix []string, setRules map[string][]d
 		path := append(append([]string(nil), prefix...), key)
 
 		var base []rule
-		sets, chosen := map[string][]rule{}, map[string][]rule{}
+		sets, chosen, chosenItems := map[string][]rule{}, map[string][]rule{}, map[string][]rule{}
 		for name, text := range tags {
 			switch {
 			case name == "rules":
@@ -243,6 +247,13 @@ func (c *compiled) walk(t reflect.Type, prefix []string, setRules map[string][]d
 					into = chosen
 				}
 				if into[name[len("rules."):]], err = parseRules(text, c.apps); err != nil {
+					return nil, fmt.Errorf("validation: %s: %w", where, err)
+				}
+			case strings.HasPrefix(name, "items."):
+				if c.chosen[name[len("items."):]] == nil {
+					return nil, fmt.Errorf("validation: %s: %s names no set of Options.Sets", where, name)
+				}
+				if chosenItems[name[len("items."):]], err = parseRules(text, c.apps); err != nil {
 					return nil, fmt.Errorf("validation: %s: %w", where, err)
 				}
 			}
@@ -301,13 +312,21 @@ func (c *compiled) walk(t reflect.Type, prefix []string, setRules map[string][]d
 		for _, name := range sortedKeys(chosen) {
 			setRules[name] = append(setRules[name], declared{path: path, rules: chosen[name]})
 		}
-		switch f.kind {
-		case kindObject:
-			f.elem, err = c.walk(elem, path, setRules)
-		case kindList:
-			if indexOf(prefix, "*") >= 0 {
-				return nil, fmt.Errorf("validation: %s is a list inside a list's items", where)
+		items, hasItems := tags["items"]
+		scalars := f.kind == kindList && elem.Elem().Kind() != reflect.Struct
+		if hasItems != scalars || scalars && len(sets) > 0 || !scalars && len(chosenItems) > 0 {
+			return nil, fmt.Errorf("validation: %s: a Field[[]string] or Field[[]int64] takes an items tag beside rules, and nothing else does", where)
+		}
+		switch {
+		case f.kind == kindList && indexOf(prefix, "*") >= 0:
+			return nil, fmt.Errorf("validation: %s is a list inside a list's items", where)
+		case scalars:
+			if f.item, err = c.items(items, chosenItems, elem.Elem(), path, setRules); err != nil {
+				return nil, fmt.Errorf("validation: %s: items: %w", where, err)
 			}
+		case f.kind == kindObject:
+			f.elem, err = c.walk(elem, path, setRules)
+		case f.kind == kindList:
 			f.elem, err = c.walk(elem.Elem(), append(path, "*"), setRules)
 		}
 		if err != nil {
@@ -320,6 +339,38 @@ func (c *compiled) walk(t reflect.Type, prefix []string, setRules map[string][]d
 	}
 
 	return s, nil
+}
+
+// items declares a list's items rules at <path>.*, right after the list's own, and each chosen
+// set's items.<name> rules there, and returns the kind they fix.
+func (c *compiled) items(text string, chosen map[string][]rule, t reflect.Type, path []string, setRules map[string][]declared) (fieldKind, error) {
+	rules, err := parseRules(text, c.apps)
+	if err != nil {
+		return 0, err
+	}
+	for _, set := range append([][]rule{rules}, slices.Collect(maps.Values(chosen))...) {
+		for _, r := range set {
+			if r.name == "nullable" {
+				return 0, errors.New("nullable has no form in a Go slice")
+			}
+		}
+	}
+	k, err := kindOf(rules, t)
+	if err != nil {
+		return 0, err
+	}
+	at := append(append([]string(nil), path...), "*")
+	c.base = append(c.base, declared{path: at, rules: rules})
+	for _, name := range sortedKeys(chosen) {
+		if len(kinds(chosen[name])) > 0 {
+			if _, err := kindOf(chosen[name], t); err != nil {
+				return 0, fmt.Errorf("items.%s: %w", name, err)
+			}
+		}
+		setRules[name] = append(setRules[name], declared{path: at, rules: chosen[name]})
+	}
+
+	return k, nil
 }
 
 func (s *schema) confirm(k string) {
@@ -398,8 +449,11 @@ func kindOf(rules []rule, elem reflect.Type) (fieldKind, error) {
 			return 0, errors.New("after needs the date rule beside it")
 		}
 	}
+	if len(kinds) == 0 && elem == uploadType {
+		return kindFile, nil
+	}
 	if len(kinds) != 1 {
-		return 0, errors.New("its rules need exactly one of integer, numeric, string, boolean, date, array, or in whose values no number or bool casts to")
+		return 0, errors.New("its rules need exactly one of integer, numeric, string, boolean, date, array, or in whose values no number or bool casts to, or none for a Field[Upload]")
 	}
 	for k := range kinds {
 		want, ok := map[fieldKind]reflect.Type{kindInt: int64Type, kindNumber: numberType, kindString: stringType, kindBool: boolType, kindDate: dateType}[k]
@@ -408,7 +462,8 @@ func kindOf(rules []rule, elem reflect.Type) (fieldKind, error) {
 			return k, nil
 		case k == kindObject && elem.Kind() == reflect.Struct && elem != numberType && elem != dateType:
 			return kindObject, nil
-		case k == kindObject && elem.Kind() == reflect.Slice && elem.Elem().Kind() == reflect.Struct:
+		case k == kindObject && elem.Kind() == reflect.Slice && elem.Elem().Kind() == reflect.Struct,
+			k == kindObject && (elem == reflect.TypeFor[[]string]() || elem == reflect.TypeFor[[]int64]()):
 			return kindList, nil
 		}
 	}
@@ -571,11 +626,20 @@ func convert(f field, t reflect.Type, v value) (reflect.Value, bool) {
 
 			return x, true
 		}
+	case kindFile:
+		if v.k == kFile {
+			return reflect.ValueOf(v.check()), true
+		}
 	case kindList:
 		if v.k == kArray {
 			x := reflect.MakeSlice(t, v.a.len(), v.a.len())
 			for n, item := range v.a.vals {
-				if item.k == kArray {
+				switch {
+				case f.elem == nil:
+					if y, ok := convert(field{kind: f.item}, t.Elem(), item); ok {
+						x.Index(n).Set(y)
+					}
+				case item.k == kArray:
 					fill(x.Index(n), f.elem, item)
 				}
 			}

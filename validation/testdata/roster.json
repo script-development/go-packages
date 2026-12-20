@@ -1,0 +1,240 @@
+{
+    "recorded_with": {
+        "laravel/framework": "v13.44.1",
+        "nesbot/carbon": "3.15.1",
+        "brick/math": "1.0.0",
+        "symfony/http-foundation": "v8.2.0",
+        "egulias/email-validator": "4.0.5",
+        "doctrine/lexer": "3.0.3",
+        "icu": "74.2",
+        "php": "8.5.12",
+        "pcre2": "10.42",
+        "post_max_size": "0"
+    },
+    "rows": [
+        {
+            "name": "valid lists",
+            "path": "/api/roster",
+            "body": "{\"names\":[\"ann\",\" bo \"],\"ids\":[1,\"2\",3],\"codes\":[\"ab\"]}",
+            "status": 200,
+            "response": "{\"valid\":{\"names\":[\"ann\",\"bo\"],\"ids\":[1,\"2\",3],\"codes\":[\"ab\"]}}"
+        },
+        {
+            "name": "absent lists",
+            "path": "/api/roster",
+            "body": "{}",
+            "status": 200,
+            "response": "{\"valid\":[]}"
+        },
+        {
+            "name": "empty lists",
+            "path": "/api/roster",
+            "body": "{\"names\":[],\"ids\":[],\"codes\":[]}",
+            "status": 200,
+            "response": "{\"valid\":{\"names\":[],\"ids\":[],\"codes\":[]}}"
+        },
+        {
+            "name": "names null item",
+            "path": "/api/roster",
+            "body": "{\"names\":[null]}",
+            "status": 422,
+            "response": "{\"message\":\"Name 1 must be text. (and 1 more error)\",\"errors\":{\"names.0\":[\"Name 1 must be text.\",\"validation.utf8\"]}}"
+        },
+        {
+            "name": "names keyed object out of order",
+            "path": "/api/roster",
+            "body": "{\"names\":{\"5\":\"a\",\"2\":\"b\",\"x\":\"c\"}}",
+            "status": 200,
+            "response": "{\"valid\":{\"names\":{\"5\":\"a\",\"2\":\"b\",\"x\":\"c\"}}}"
+        },
+        {
+            "name": "names keyed object in error",
+            "path": "/api/roster",
+            "body": "{\"names\":{\"x\":5,\"9\":\"ok\",\"y\":[]}}",
+            "status": 422,
+            "response": "{\"message\":\"Name :position must be text. (and 3 more errors)\",\"errors\":{\"names.x\":[\"Name :position must be text.\",\"validation.utf8\"],\"names.y\":[\"Name :position must be text.\",\"validation.utf8\"]}}"
+        },
+        {
+            "name": "names keyed object of 0 and 1",
+            "path": "/api/roster",
+            "body": "{\"names\":{\"0\":\"a\",\"1\":\"b\"}}",
+            "status": 200,
+            "response": "{\"valid\":{\"names\":[\"a\",\"b\"]}}"
+        },
+        {
+            "name": "names keyed object reversed 1 and 0",
+            "path": "/api/roster",
+            "body": "{\"names\":{\"1\":\"a\",\"0\":\"b\"}}",
+            "status": 200,
+            "response": "{\"valid\":{\"names\":{\"1\":\"a\",\"0\":\"b\"}}}"
+        },
+        {
+            "name": "names dotted key",
+            "path": "/api/roster",
+            "body": "{\"names\":{\"a.b\":5,\"c\":\"d\"}}",
+            "status": 422,
+            "response": "{\"message\":\"The names.a.b field must be a string. (and 1 more error)\",\"errors\":{\"names.a.b\":[\"The names.a.b field must be a string.\",\"validation.utf8\"]}}"
+        },
+        {
+            "name": "names string",
+            "path": "/api/roster",
+            "body": "{\"names\":\"abc\"}",
+            "status": 422,
+            "response": "{\"message\":\"The names field must be an array.\",\"errors\":{\"names\":[\"The names field must be an array.\"]}}"
+        },
+        {
+            "name": "names number",
+            "path": "/api/roster",
+            "body": "{\"names\":5}",
+            "status": 422,
+            "response": "{\"message\":\"The names field must be an array.\",\"errors\":{\"names\":[\"The names field must be an array.\"]}}"
+        },
+        {
+            "name": "names empty object",
+            "path": "/api/roster",
+            "body": "{\"names\":{}}",
+            "status": 200,
+            "response": "{\"valid\":{\"names\":[]}}"
+        },
+        {
+            "name": "names null",
+            "path": "/api/roster",
+            "body": "{\"names\":null}",
+            "status": 422,
+            "response": "{\"message\":\"The names field must be an array.\",\"errors\":{\"names\":[\"The names field must be an array.\"]}}"
+        },
+        {
+            "name": "names wrong item types",
+            "path": "/api/roster",
+            "body": "{\"names\":[5,true,1.5,\"a\",false]}",
+            "status": 422,
+            "response": "{\"message\":\"Name 1 must be text. (and 7 more errors)\",\"errors\":{\"names.0\":[\"Name 1 must be text.\",\"validation.utf8\"],\"names.1\":[\"Name 2 must be text.\",\"validation.utf8\"],\"names.2\":[\"Name 3 must be text.\",\"validation.utf8\"],\"names.4\":[\"Name 5 must be text.\",\"validation.utf8\"]}}"
+        },
+        {
+            "name": "names array items after scalars",
+            "path": "/api/roster",
+            "body": "{\"names\":[\"a\",{\"x\":1},5,[],[\"z\"],\"b\",{}]}",
+            "status": 422,
+            "response": "{\"message\":\"Name 3 must be text. (and 9 more errors)\",\"errors\":{\"names.2\":[\"Name 3 must be text.\",\"validation.utf8\"],\"names.3\":[\"Name 4 must be text.\",\"validation.utf8\"],\"names.6\":[\"Name 7 must be text.\",\"validation.utf8\"],\"names.1\":[\"Name 2 must be text.\",\"validation.utf8\"],\"names.4\":[\"Name 5 must be text.\",\"validation.utf8\"]}}"
+        },
+        {
+            "name": "names blank items",
+            "path": "/api/roster",
+            "body": "{\"names\":[\" \",\"\",\"x\"]}",
+            "status": 422,
+            "response": "{\"message\":\"Name 1 must be text. (and 3 more errors)\",\"errors\":{\"names.0\":[\"Name 1 must be text.\",\"validation.utf8\"],\"names.1\":[\"Name 2 must be text.\",\"validation.utf8\"]}}"
+        },
+        {
+            "name": "ids wrong item types",
+            "path": "/api/roster",
+            "body": "{\"ids\":[\"a\",1.5,true,0,\"-1\",\"01\",null]}",
+            "status": 422,
+            "response": "{\"message\":\"Id :index is not one we take. (and 6 more errors)\",\"errors\":{\"ids\":[\"Id :index is not one we take.\"],\"ids.0\":[\"Id 0 is not one we take.\"],\"ids.1\":[\"Id 1 is not one we take.\"],\"ids.3\":[\"Id 3 is not one we take.\"],\"ids.4\":[\"Id 4 is not one we take.\"],\"ids.5\":[\"Id 5 is not one we take.\"],\"ids.6\":[\"Id 6 is not one we take.\"]}}"
+        },
+        {
+            "name": "ids true and string numbers",
+            "path": "/api/roster",
+            "body": "{\"ids\":[true,\"7\",\" 8 \"]}",
+            "status": 200,
+            "response": "{\"valid\":{\"ids\":[true,\"7\",\"8\"]}}"
+        },
+        {
+            "name": "ids null",
+            "path": "/api/roster",
+            "body": "{\"ids\":null}",
+            "status": 200,
+            "response": "{\"valid\":{\"ids\":null}}"
+        },
+        {
+            "name": "ids past max with items in error",
+            "path": "/api/roster",
+            "body": "{\"ids\":[1,0,\"x\",4]}",
+            "status": 422,
+            "response": "{\"message\":\"Id :index is not one we take. (and 2 more errors)\",\"errors\":{\"ids\":[\"Id :index is not one we take.\"],\"ids.1\":[\"Id 1 is not one we take.\"],\"ids.2\":[\"Id 2 is not one we take.\"]}}"
+        },
+        {
+            "name": "ids four valid items",
+            "path": "/api/roster",
+            "body": "{\"ids\":[1,2,3,4]}",
+            "status": 422,
+            "response": "{\"message\":\"Id :index is not one we take.\",\"errors\":{\"ids\":[\"Id :index is not one we take.\"]}}"
+        },
+        {
+            "name": "ids twelve items in error",
+            "path": "/api/roster",
+            "body": "{\"ids\":[0,0,0,0,0,0,0,0,0,0,0,0]}",
+            "status": 422,
+            "response": "{\"message\":\"Id :index is not one we take. (and 12 more errors)\",\"errors\":{\"ids\":[\"Id :index is not one we take.\"],\"ids.0\":[\"Id 0 is not one we take.\"],\"ids.1\":[\"Id 1 is not one we take.\"],\"ids.2\":[\"Id 2 is not one we take.\"],\"ids.3\":[\"Id 3 is not one we take.\"],\"ids.4\":[\"Id 4 is not one we take.\"],\"ids.5\":[\"Id 5 is not one we take.\"],\"ids.6\":[\"Id 6 is not one we take.\"],\"ids.7\":[\"Id 7 is not one we take.\"],\"ids.8\":[\"Id 8 is not one we take.\"],\"ids.9\":[\"Id 9 is not one we take.\"],\"ids.10\":[\"Id 10 is not one we take.\"],\"ids.11\":[\"Id 11 is not one we take.\"]}}"
+        },
+        {
+            "name": "ids array item",
+            "path": "/api/roster",
+            "body": "{\"ids\":[1,[2],0]}",
+            "status": 422,
+            "response": "{\"message\":\"Id 2 is not one we take. (and 1 more error)\",\"errors\":{\"ids.2\":[\"Id 2 is not one we take.\"],\"ids.1\":[\"Id 1 is not one we take.\"]}}"
+        },
+        {
+            "name": "codes bail",
+            "path": "/api/roster",
+            "body": "{\"codes\":[\"abcd\",5,\"ééé\",\"ab\",\"éé\"]}",
+            "status": 422,
+            "response": "{\"message\":\"Code codes.0 runs past 3. (and 2 more errors)\",\"errors\":{\"codes.0\":[\"Code codes.0 runs past 3.\"],\"codes.1\":[\"The codes.1 field must be a string.\"],\"codes.2\":[\"validation.max_bytes\"]}}"
+        },
+        {
+            "name": "codes keyed past max",
+            "path": "/api/roster",
+            "body": "{\"codes\":{\"k\":\"abcd\",\"9\":\"xyzw\"}}",
+            "status": 422,
+            "response": "{\"message\":\"Code codes.k runs past 3. (and 1 more error)\",\"errors\":{\"codes.k\":[\"Code codes.k runs past 3.\"],\"codes.9\":[\"Code codes.9 runs past 3.\"]}}"
+        },
+        {
+            "name": "every list in error",
+            "path": "/api/roster",
+            "body": "{\"names\":[1],\"ids\":[0,\"x\"],\"codes\":[\"abcd\"]}",
+            "status": 422,
+            "response": "{\"message\":\"Name 1 must be text. (and 4 more errors)\",\"errors\":{\"names.0\":[\"Name 1 must be text.\",\"validation.utf8\"],\"ids.0\":[\"Id 0 is not one we take.\"],\"ids.1\":[\"Id 1 is not one we take.\"],\"codes.0\":[\"Code codes.0 runs past 3.\"]}}"
+        },
+        {
+            "name": "ids over max with a bad item",
+            "path": "/api/roster",
+            "body": "{\"ids\":[1,2,3,4,0]}",
+            "status": 422,
+            "response": "{\"message\":\"Id :index is not one we take. (and 1 more error)\",\"errors\":{\"ids\":[\"Id :index is not one we take.\"],\"ids.4\":[\"Id 4 is not one we take.\"]}}"
+        },
+        {
+            "name": "ids 1000 over max with the last one bad",
+            "path": "/api/roster",
+            "body": "{\"ids\":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0]}",
+            "status": 422,
+            "response": "{\"message\":\"Id :index is not one we take. (and 1 more error)\",\"errors\":{\"ids\":[\"Id :index is not one we take.\"],\"ids.999\":[\"Id 999 is not one we take.\"]}}"
+        },
+        {
+            "name": "plain names nul inside",
+            "path": "/api/plain/roster",
+            "body": "{\"names\":[\"a\\u0000b\",\"ok\"]}",
+            "status": 422,
+            "response": "{\"message\":\"The names.0 field format is invalid.\",\"errors\":{\"names.0\":[\"The names.0 field format is invalid.\"]}}"
+        },
+        {
+            "name": "plain names valid",
+            "path": "/api/plain/roster",
+            "body": "{\"names\":[\"ok\"]}",
+            "status": 200,
+            "response": "{\"valid\":{\"names\":[\"ok\"]}}"
+        },
+        {
+            "name": "known names object items",
+            "path": "/api/known/roster",
+            "body": "{\"names\":[{\"x\":1}],\"ids\":[1,{\"y\":2}]}",
+            "status": 422,
+            "response": "{\"message\":\"Name 1 must be text. (and 2 more errors)\",\"errors\":{\"names.0\":[\"Name 1 must be text.\",\"validation.utf8\"],\"ids.1\":[\"Id 1 is not one we take.\"]}}"
+        },
+        {
+            "name": "known names keyed object",
+            "path": "/api/known/roster",
+            "body": "{\"names\":{\"k\":\"v\"},\"extra\":1}",
+            "status": 422,
+            "response": "{\"message\":\"The extra field must be missing.\",\"errors\":{\"extra\":[\"The extra field must be missing.\"]}}"
+        }
+    ]
+}

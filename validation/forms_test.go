@@ -20,7 +20,7 @@ type Note struct {
 	Memo  Field[string] `json:"memo" rules:"nullable|string|min:3"`
 }
 
-// noBound is the MaxBytes a Forms Decoder needs to read a body of any length, as the rows recorded
+// noBound is the MaxBytes a Decoder needs to read a body of any length, as the rows recorded
 // with post_max_size=0 were read.
 const noBound = math.MaxInt64
 

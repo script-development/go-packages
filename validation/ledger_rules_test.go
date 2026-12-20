@@ -22,6 +22,11 @@ type LedgerCapEntry struct {
 	Account Field[int64] `json:"account" rules.within:"required|integer|exists:ledger_accounts,id"`
 }
 
+type LedgerIds struct {
+	Ids   Field[[]int64] `json:"ids" rules:"nullable|array|max:{accounts}" items:"integer" items.within:"exists:ledger_accounts,id"`
+	Picks Field[[]int64] `json:"picks" rules:"sometimes|array" items:"integer|exists:ledger_accounts,id"`
+}
+
 type LedgerMember struct {
 	Email Field[string] `json:"email" rules:"sometimes|string|unique:ledger_members,email,{member},id"`
 }
@@ -57,7 +62,7 @@ func ledgerCapOptions() Options {
 	}
 }
 
-// answerLedgerRules serves one row as the recorder's routes /api/ledger/caps and
+// answerLedgerRules serves one row as the recorder's routes /api/ledger/caps, /api/ledger/ids and
 // /api/ledger/members/{member} do.
 func answerLedgerRules(t *testing.T, r fixtureRow) (int, string) {
 	t.Helper()
@@ -78,7 +83,20 @@ func answerLedgerRules(t *testing.T, r fixtureRow) (int, string) {
 		})
 	}
 	route("POST /api/ledger/caps", MustNewWith[LedgerCap](Policy{MaxBytes: noBound}, ledgerCapOptions()).validate)
-	route("POST /api/ledger/members/{member}", MustNewWith[LedgerMember](Policy{}, Options{
+	route("POST /api/ledger/ids", MustNewWith[LedgerIds](Policy{MaxBytes: noBound}, Options{
+		Rules: ledgerRules(),
+		Sets:  []string{"within"},
+		RulesFor: func(_ *http.Request, in Data) (Choice, error) {
+			c := Choice{Values: map[string]int64{"accounts": ledgerAccounts}}
+			ids, _ := in.Get("ids")
+			if list, isArray := ids.([]any); !isArray || len(list) <= ledgerAccounts {
+				c.Sets = []string{"within"}
+			}
+
+			return c, nil
+		},
+	}).validate)
+	route("POST /api/ledger/members/{member}", MustNewWith[LedgerMember](Policy{MaxBytes: noBound}, Options{
 		Rules: ledgerRules(),
 		RulesFor: func(r *http.Request, _ Data) (Choice, error) {
 			id, err := strconv.ParseInt(r.PathValue("member"), 10, 64)
@@ -146,7 +164,7 @@ func TestLedgerRulesFailures(t *testing.T) {
 			c.o.Sets = []string{"extra"}
 			req := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(`{"a":"x"}`))
 			req.Header.Set("Content-Type", "application/json")
-			_, refusal := MustNewWith[Input](Policy{}, c.o).Decode(req)
+			_, refusal := MustNewWith[Input](Policy{MaxBytes: noBound}, c.o).Decode(req)
 			if refusal == nil || refusal.Status != http.StatusInternalServerError || string(refusal.Body) != string(serverError.Body) {
 				t.Fatalf("got %+v, want Laravel's 500", refusal)
 			}
@@ -178,7 +196,7 @@ func TestLedgerRulesPrepare(t *testing.T) {
 		QM    Field[Inner]  `json:"qm" rules:"sometimes|array"`
 	}
 	var seen string
-	d := MustNewWith[Input](Policy{}, Options{Query: true, Prepare: func(_ *http.Request, in Data) ([]Merge, error) {
+	d := MustNewWith[Input](Policy{MaxBytes: noBound}, Options{Query: true, Prepare: func(_ *http.Request, in Data) ([]Merge, error) {
 		q, _ := in.Get("q")
 		seen, _ = q.(string)
 
@@ -229,6 +247,21 @@ func TestLedgerRulesMustNew(t *testing.T) {
 		From Field[Date] `json:"from" rules.extra:"date"`
 		To   Field[Date] `json:"to" rules:"date|after:from"`
 	}
+	type ItemsUnknown struct {
+		A Field[[]int64] `json:"a" rules:"array" items:"integer" items.other:"min:1"`
+	}
+	type ItemsOnStruct struct {
+		A Field[LedgerCapEntry] `json:"a" rules:"array" items.extra:"min:1"`
+	}
+	type ItemsNullable struct {
+		A Field[[]int64] `json:"a" rules:"array" items:"integer" items.extra:"nullable"`
+	}
+	type ItemsClash struct {
+		A Field[[]int64] `json:"a" rules:"array" items:"integer" items.extra:"string"`
+	}
+	type ItemsTyped struct {
+		A Field[[]string] `json:"a" rules:"array" items:"string" items.extra:"string|max:3"`
+	}
 	type BadSlot struct {
 		A Field[string] `json:"a" rules:"string|max:{N}"`
 	}
@@ -237,22 +270,34 @@ func TestLedgerRulesMustNew(t *testing.T) {
 		f    func()
 		want string
 	}{
-		{"a {name} without RulesFor", func() { MustNewWith[Slot](Policy{}, Options{}) }, "needs RulesFor"},
-		{"Sets without RulesFor", func() { MustNewWith[Chosen](Policy{}, Options{Sets: []string{"extra"}}) }, "needs RulesFor"},
-		{"a set's tag without Sets", func() { MustNewWith[OnlySet](Policy{}, Options{RulesFor: choose}) }, "nor a set of Options.Sets"},
+		{"a {name} without RulesFor", func() { MustNewWith[Slot](Policy{MaxBytes: noBound}, Options{}) }, "needs RulesFor"},
+		{"Sets without RulesFor", func() { MustNewWith[Chosen](Policy{MaxBytes: noBound}, Options{Sets: []string{"extra"}}) }, "needs RulesFor"},
+		{"a set's tag without Sets", func() { MustNewWith[OnlySet](Policy{MaxBytes: noBound}, Options{RulesFor: choose}) }, "nor a set of Options.Sets"},
 		{"a field whose tags fix no type", func() {
-			MustNewWith[Untyped](Policy{}, Options{Sets: []string{"extra"}, RulesFor: choose})
+			MustNewWith[Untyped](Policy{MaxBytes: noBound}, Options{Sets: []string{"extra"}, RulesFor: choose})
 		}, "exactly one of"},
 		{"a set fixing another type", func() {
-			MustNewWith[Clash](Policy{}, Options{Sets: []string{"extra"}, RulesFor: choose})
+			MustNewWith[Clash](Policy{MaxBytes: noBound}, Options{Sets: []string{"extra"}, RulesFor: choose})
 		}, "don't fit a Field[string]"},
 		{"a set name that is a select value", func() {
-			MustNewWith[Selected](Policy{}, Options{Sets: []string{"extra"}, RulesFor: choose})
+			MustNewWith[Selected](Policy{MaxBytes: noBound}, Options{Sets: []string{"extra"}, RulesFor: choose})
 		}, "is a select value and a set"},
 		{"a set given twice", func() {
-			MustNewWith[Chosen](Policy{}, Options{Sets: []string{"extra", "extra"}, RulesFor: choose})
+			MustNewWith[Chosen](Policy{MaxBytes: noBound}, Options{Sets: []string{"extra", "extra"}, RulesFor: choose})
 		}, "given twice"},
-		{"a placeholder that isn't snake case", func() { MustNewWith[BadSlot](Policy{}, Options{RulesFor: choose}) }, "needs a number"},
+		{"items.<set> naming no set", func() {
+			MustNewWith[ItemsUnknown](Policy{MaxBytes: noBound}, Options{Sets: []string{"extra"}, RulesFor: choose})
+		}, "items.other names no set of Options.Sets"},
+		{"items.<set> on a field that isn't a scalar list", func() {
+			MustNewWith[ItemsOnStruct](Policy{MaxBytes: noBound}, Options{Sets: []string{"extra"}, RulesFor: choose})
+		}, "and nothing else does"},
+		{"nullable in items.<set>", func() {
+			MustNewWith[ItemsNullable](Policy{MaxBytes: noBound}, Options{Sets: []string{"extra"}, RulesFor: choose})
+		}, "nullable has no form in a Go slice"},
+		{"items.<set> fixing another type", func() {
+			MustNewWith[ItemsClash](Policy{MaxBytes: noBound}, Options{Sets: []string{"extra"}, RulesFor: choose})
+		}, "items.extra: "},
+		{"a placeholder that isn't snake case", func() { MustNewWith[BadSlot](Policy{MaxBytes: noBound}, Options{RulesFor: choose}) }, "needs a number"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			defer func() {
@@ -264,8 +309,9 @@ func TestLedgerRulesMustNew(t *testing.T) {
 			c.f()
 		})
 	}
-	MustNewWith[Typed](Policy{}, Options{Sets: []string{"extra", "more"}, RulesFor: choose})
-	MustNewWith[After](Policy{}, Options{Sets: []string{"extra"}, RulesFor: choose})
+	MustNewWith[Typed](Policy{MaxBytes: noBound}, Options{Sets: []string{"extra", "more"}, RulesFor: choose})
+	MustNewWith[After](Policy{MaxBytes: noBound}, Options{Sets: []string{"extra"}, RulesFor: choose})
+	MustNewWith[ItemsTyped](Policy{MaxBytes: noBound}, Options{Sets: []string{"extra"}, RulesFor: choose})
 }
 
 // TestLedgerRulesChoice holds RulesFor to rules() as it reads the request: the input without its
