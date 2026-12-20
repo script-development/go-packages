@@ -134,8 +134,8 @@ var (
 	uploadType = reflect.TypeFor[Upload]()
 )
 
-// compile reads t's tags, where a rules.<name> tag for each of sets holds the rules of a set the
-// app chooses per request.
+// compile reads t's tags, where a rules.<name> or items.<name> tag for each of sets holds the
+// rules of a set the app chooses per request.
 func compile(t reflect.Type, apps map[string]*Rule, sets ...string) (*compiled, error) {
 	if t.Kind() != reflect.Struct {
 		return nil, fmt.Errorf("validation: %s is not a struct", t)
