@@ -274,7 +274,7 @@ func kindOf(rules []rule, elem reflect.Type) (fieldKind, error) {
 			if onlyText(r.params) {
 				kinds[kindString] = true
 			}
-		case "email":
+		case "email", "uuid", "date_format":
 			kinds[kindString] = true
 		case "date":
 			kinds[kindDate], hasDate = true, true
@@ -287,8 +287,11 @@ func kindOf(rules []rule, elem reflect.Type) (fieldKind, error) {
 			return 0, errors.New("after needs the date rule beside it")
 		}
 	}
+	if kinds[kindInt] {
+		delete(kinds, kindNumber)
+	}
 	if len(kinds) != 1 {
-		return 0, errors.New("its rules need exactly one of integer, numeric, string, boolean, date, array, or in whose values no number or bool casts to")
+		return 0, errors.New("its rules need exactly one of integer, numeric, string, boolean, date, array, or in whose values no number or bool casts to, where integer may stand beside numeric")
 	}
 	for k := range kinds {
 		want, ok := map[fieldKind]reflect.Type{kindInt: int64Type, kindNumber: numberType, kindString: stringType, kindBool: boolType, kindDate: dateType}[k]
@@ -317,11 +320,12 @@ func onlyText(values []string) bool {
 	return true
 }
 
-// params is how many parameters each rule takes, where -1 is one or more and 2 is none or one.
+// params is how many parameters each rule takes, where -1 is one or more, 2 is none or one, and
+// -2 is exactly two.
 var params = map[string]int{
 	"required": 0, "sometimes": 0, "nullable": 0, "string": 0, "integer": 0, "numeric": 0,
 	"array": 0, "date": 0, "in": -1, "min": 1, "max": 1, "after": 1, "boolean": 0, "confirmed": 2, "email": 2,
-	"bail": 0,
+	"bail": 0, "uuid": 0, "date_format": 1, "between": -2,
 }
 
 func parseRules(text string, apps map[string]*Rule) ([]rule, error) {
@@ -353,15 +357,20 @@ func parseRules(text string, apps map[string]*Rule) ([]rule, error) {
 		}
 		switch {
 		case want == 0 && hasArgs, want == 1 && len(r.params) != 1, want == -1 && !hasArgs,
-			want == 2 && hasArgs && len(r.params) != 1:
+			want == 2 && hasArgs && len(r.params) != 1, want == -2 && len(r.params) != 2:
 			return nil, fmt.Errorf("rule %q has the wrong parameters", part)
 		}
 		if name == "email" && hasArgs && args != "rfc" {
 			return nil, fmt.Errorf("rule %q isn't carried: only email and email:rfc are", part)
 		}
-		if name == "min" || name == "max" {
-			if _, ok := parseDecimal(r.params[0]); !ok {
-				return nil, fmt.Errorf("rule %q needs a number", part)
+		if name == "date_format" && args != "Y-m-d" {
+			return nil, fmt.Errorf("rule %q isn't carried: only date_format:Y-m-d is", part)
+		}
+		if name == "min" || name == "max" || name == "between" {
+			for _, p := range r.params {
+				if _, ok := parseDecimal(p); !ok {
+					return nil, fmt.Errorf("rule %q needs a number", part)
+				}
 			}
 		}
 		rules = append(rules, r)

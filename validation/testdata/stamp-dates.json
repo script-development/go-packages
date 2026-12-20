@@ -1,0 +1,224 @@
+{
+    "recorded_with": {
+        "laravel/framework": "v13.44.1",
+        "php": "8.5.12"
+    },
+    "grid_sha256": "d39cb52cd172472b3d4d8d9fe9d1aafe57372b114fb89450067f33721319c5d8",
+    "grid_passes": 3652425,
+    "draws_sha256": "ce649248f67f30726949a099238357eecb6e413994b980e511ecbf93ec980759",
+    "draws_passes": 639,
+    "rows": [
+        {
+            "value": "2024-01-02",
+            "passes": true
+        },
+        {
+            "value": "0000-01-01",
+            "passes": true
+        },
+        {
+            "value": "0000-02-29",
+            "passes": true
+        },
+        {
+            "value": "0001-02-29",
+            "passes": false
+        },
+        {
+            "value": "1900-02-29",
+            "passes": false
+        },
+        {
+            "value": "2000-02-29",
+            "passes": true
+        },
+        {
+            "value": "2400-02-29",
+            "passes": true
+        },
+        {
+            "value": "2100-02-29",
+            "passes": false
+        },
+        {
+            "value": "9999-12-31",
+            "passes": true
+        },
+        {
+            "value": "10000-01-01",
+            "passes": false
+        },
+        {
+            "value": "-0001-01-01",
+            "passes": false
+        },
+        {
+            "value": "+2024-01-01",
+            "passes": false
+        },
+        {
+            "value": "-2024-01-02",
+            "passes": false
+        },
+        {
+            "value": "00000-01-01",
+            "passes": false
+        },
+        {
+            "value": "02024-01-02",
+            "passes": false
+        },
+        {
+            "value": "2024-1-02",
+            "passes": false
+        },
+        {
+            "value": "2024-01-2",
+            "passes": false
+        },
+        {
+            "value": "24-01-02",
+            "passes": false
+        },
+        {
+            "value": "2024-01-02 ",
+            "passes": false
+        },
+        {
+            "value": " 2024-01-02",
+            "passes": false
+        },
+        {
+            "value": "2024-01-02\n",
+            "passes": false
+        },
+        {
+            "value": "2024-01-02\u0000",
+            "passes": false
+        },
+        {
+            "value": "2024-01\u0000-02",
+            "passes": false
+        },
+        {
+            "value": "2024-01-02T00:00",
+            "passes": false
+        },
+        {
+            "value": "2024/01/02",
+            "passes": false
+        },
+        {
+            "value": "2024 01 02",
+            "passes": false
+        },
+        {
+            "value": "2024-01-02x",
+            "passes": false
+        },
+        {
+            "value": "2024-+1-02",
+            "passes": false
+        },
+        {
+            "value": "2024-01-+2",
+            "passes": false
+        },
+        {
+            "value": "2024- 1-02",
+            "passes": false
+        },
+        {
+            "value": "2024-01- 2",
+            "passes": false
+        },
+        {
+            "value": " 024-01-02",
+            "passes": false
+        },
+        {
+            "value": "２０２４-01-02",
+            "passes": false
+        },
+        {
+            "value": "٢٠٢٤-01-02",
+            "passes": false
+        },
+        {
+            "value": "2024−01−02",
+            "passes": false
+        },
+        {
+            "value": "1e3",
+            "passes": false
+        },
+        {
+            "value": "20240102",
+            "passes": false
+        },
+        {
+            "value": "",
+            "passes": false
+        },
+        {
+            "value": "2024-00-10",
+            "passes": false
+        },
+        {
+            "value": "2024-13-01",
+            "passes": false
+        },
+        {
+            "value": "2024-01-00",
+            "passes": false
+        },
+        {
+            "value": "2024-01-32",
+            "passes": false
+        },
+        {
+            "value": "2024-04-31",
+            "passes": false
+        },
+        {
+            "value": "2024-02-30",
+            "passes": false
+        },
+        {
+            "value": "2023-02-29",
+            "passes": false
+        },
+        {
+            "value": "2024-02-29",
+            "passes": true
+        },
+        {
+            "value": "2024/01-02",
+            "passes": false
+        },
+        {
+            "value": "2024-01/02",
+            "passes": false
+        },
+        {
+            "value": "2024001-02",
+            "passes": false
+        },
+        {
+            "value": "2024-01002",
+            "passes": false
+        },
+        {
+            "value": "2024-0a-02",
+            "passes": false
+        },
+        {
+            "value": "2024-01-0a",
+            "passes": false
+        },
+        {
+            "value": "a024-01-02",
+            "passes": false
+        }
+    ]
+}

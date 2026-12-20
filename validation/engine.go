@@ -224,7 +224,7 @@ func (v *validator) stop(a *attribute) bool {
 // attribute that has a size rule or an implicit one. Laravel stops the attribute there; each rule
 // after it would only add the same message again.
 func (v *validator) uploadFailed(a *attribute, val value) bool {
-	return val.k == kFile && !val.b && (a.has("min") || a.has("max") || a.has("required") || a.has("missing"))
+	return val.k == kFile && !val.b && (a.has("min") || a.has("max") || a.has("between") || a.has("required") || a.has("missing"))
 }
 
 // hasMessages is MessageBag::has: the key's own messages, or for a key holding "*", any key it
@@ -334,6 +334,16 @@ func (v *validator) check(a *attribute, r rule, val value) bool {
 		}
 
 		return size.cmp(limit) <= 0
+	case "between":
+		size, ok := v.size(a, val)
+		low, _ := parseDecimal(r.params[0])
+		high, _ := parseDecimal(r.params[1])
+
+		return ok && size.cmp(low) >= 0 && size.cmp(high) <= 0
+	case "uuid":
+		return isUUID(val.s)
+	case "date_format":
+		return isYMD(val.s)
 	case "date":
 		if v.isoDates {
 			return isISODate(val, v.dateOnly)
@@ -438,21 +448,23 @@ func (v *validator) addMessage(name, msg string) {
 }
 
 var lines = map[string]string{
-	"required":  "The :attribute field is required.",
-	"string":    "The :attribute field must be a string.",
-	"integer":   "The :attribute field must be an integer.",
-	"numeric":   "The :attribute field must be a number.",
-	"array":     "The :attribute field must be an array.",
-	"boolean":   "The :attribute field must be true or false.",
-	"in":        "The selected :attribute is invalid.",
-	"date":      "The :attribute field must be a valid date.",
-	"email":     "The :attribute field must be a valid email address.",
-	"missing":   "The :attribute field must be missing.",
-	"not_regex": "The :attribute field format is invalid.",
-	"regex":     "The :attribute field format is invalid.",
-	"after":     "The :attribute field must be a date after :date.",
-	"confirmed": "The :attribute field confirmation does not match.",
-	"uploaded":  "The :attribute failed to upload.",
+	"required":    "The :attribute field is required.",
+	"string":      "The :attribute field must be a string.",
+	"integer":     "The :attribute field must be an integer.",
+	"numeric":     "The :attribute field must be a number.",
+	"array":       "The :attribute field must be an array.",
+	"boolean":     "The :attribute field must be true or false.",
+	"in":          "The selected :attribute is invalid.",
+	"date":        "The :attribute field must be a valid date.",
+	"email":       "The :attribute field must be a valid email address.",
+	"missing":     "The :attribute field must be missing.",
+	"not_regex":   "The :attribute field format is invalid.",
+	"regex":       "The :attribute field format is invalid.",
+	"after":       "The :attribute field must be a date after :date.",
+	"confirmed":   "The :attribute field confirmation does not match.",
+	"uploaded":    "The :attribute failed to upload.",
+	"uuid":        "The :attribute field must be a valid UUID.",
+	"date_format": "The :attribute field must match the format :format.",
 
 	"min.numeric": "The :attribute field must be at least :min.",
 	"min.array":   "The :attribute field must have at least :min items.",
@@ -462,6 +474,11 @@ var lines = map[string]string{
 	"max.array":   "The :attribute field must not have more than :max items.",
 	"max.string":  "The :attribute field must not be greater than :max characters.",
 	"max.file":    "The :attribute field must not be greater than :max kilobytes.",
+
+	"between.numeric": "The :attribute field must be between :min and :max.",
+	"between.array":   "The :attribute field must have between :min and :max items.",
+	"between.string":  "The :attribute field must be between :min and :max characters.",
+	"between.file":    "The :attribute field must be between :min and :max kilobytes.",
 }
 
 // line is getMessage: the FormRequest's own message, then the catalog's custom line for the
@@ -475,7 +492,7 @@ func (v *validator) line(a *attribute, r rule) string {
 		return t
 	}
 	key := r.name
-	if r.name == "min" || r.name == "max" {
+	if r.name == "min" || r.name == "max" || r.name == "between" {
 		typ := "string"
 		switch val, _ := v.value(a); {
 		case a.has("numeric") || a.has("integer"):
@@ -529,6 +546,11 @@ func (v *validator) message(a *attribute, r rule) string {
 		m = replace(m, ":min", r.params[0])
 	case "max":
 		m = replace(m, ":max", r.params[0])
+	case "between":
+		m = replace(m, ":min", r.params[0])
+		m = replace(m, ":max", r.params[1])
+	case "date_format":
+		m = replace(m, ":format", r.params[0])
 	case "in":
 		joined := strings.Join(r.params, ", ")
 		titled := make([]string, len(r.params))
@@ -834,4 +856,24 @@ func summary(errors *array, c *catalog) string {
 	}
 
 	return all[0]
+}
+
+// isUUID is Str::isUuid without a version: 8-4-4-4-12 ASCII hex digits.
+func isUUID(s string) bool {
+	if len(s) != 36 {
+		return false
+	}
+	for i := 0; i < len(s); i++ {
+		c := s[i]
+		switch {
+		case i == 8 || i == 13 || i == 18 || i == 23:
+			if c != '-' {
+				return false
+			}
+		case (c < '0' || c > '9') && (c < 'a' || c > 'f') && (c < 'A' || c > 'F'):
+			return false
+		}
+	}
+
+	return true
 }

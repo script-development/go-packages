@@ -1,0 +1,1183 @@
+{
+    "rows": [
+        {
+            "name": "uuid lower",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\"}}"
+        },
+        {
+            "name": "uuid upper",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1B4E28BA-2FA1-11D2-883F-0016D3CCA427\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"code\":\"1B4E28BA-2FA1-11D2-883F-0016D3CCA427\"}}"
+        },
+        {
+            "name": "uuid mixed case",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1B4e28BA-2fa1-11D2-883f-0016d3cca427\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"code\":\"1B4e28BA-2fa1-11D2-883f-0016d3cca427\"}}"
+        },
+        {
+            "name": "uuid nil",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"00000000-0000-0000-0000-000000000000\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"code\":\"00000000-0000-0000-0000-000000000000\"}}"
+        },
+        {
+            "name": "uuid max",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"ffffffff-ffff-ffff-ffff-ffffffffffff\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"code\":\"ffffffff-ffff-ffff-ffff-ffffffffffff\"}}"
+        },
+        {
+            "name": "uuid braces",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"{1b4e28ba-2fa1-11d2-883f-0016d3cca427}\"}",
+            "status": 422,
+            "response": "{\"message\":\"The code field must be a valid UUID.\",\"errors\":{\"code\":[\"The code field must be a valid UUID.\"]}}"
+        },
+        {
+            "name": "uuid urn",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"urn:uuid:1b4e28ba-2fa1-11d2-883f-0016d3cca427\"}",
+            "status": 422,
+            "response": "{\"message\":\"The code field must be a valid UUID.\",\"errors\":{\"code\":[\"The code field must be a valid UUID.\"]}}"
+        },
+        {
+            "name": "uuid no dashes",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba2fa111d2883f0016d3cca427\"}",
+            "status": 422,
+            "response": "{\"message\":\"The code field must be a valid UUID.\",\"errors\":{\"code\":[\"The code field must be a valid UUID.\"]}}"
+        },
+        {
+            "name": "uuid spaces around",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"  1b4e28ba-2fa1-11d2-883f-0016d3cca427\\t\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\"}}"
+        },
+        {
+            "name": "uuid nbsp around",
+            "path": "/api/stamps",
+            "body": "{\"code\":\" 1b4e28ba-2fa1-11d2-883f-0016d3cca427　\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\"}}"
+        },
+        {
+            "name": "uuid space inside",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba 2fa1-11d2-883f-0016d3cca427\"}",
+            "status": 422,
+            "response": "{\"message\":\"The code field must be a valid UUID.\",\"errors\":{\"code\":[\"The code field must be a valid UUID.\"]}}"
+        },
+        {
+            "name": "uuid one short",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca42\"}",
+            "status": 422,
+            "response": "{\"message\":\"The code field must be a valid UUID.\",\"errors\":{\"code\":[\"The code field must be a valid UUID.\"]}}"
+        },
+        {
+            "name": "uuid one long",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca4277\"}",
+            "status": 422,
+            "response": "{\"message\":\"The code field must be a valid UUID.\",\"errors\":{\"code\":[\"The code field must be a valid UUID.\"]}}"
+        },
+        {
+            "name": "uuid g",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"gb4e28ba-2fa1-11d2-883f-0016d3cca427\"}",
+            "status": 422,
+            "response": "{\"message\":\"The code field must be a valid UUID.\",\"errors\":{\"code\":[\"The code field must be a valid UUID.\"]}}"
+        },
+        {
+            "name": "uuid fullwidth digit",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"１b4e28ba-2fa1-11d2-883f-0016d3cca427\"}",
+            "status": 422,
+            "response": "{\"message\":\"The code field must be a valid UUID.\",\"errors\":{\"code\":[\"The code field must be a valid UUID.\"]}}"
+        },
+        {
+            "name": "uuid dash moved",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28b-a2fa1-11d2-883f-0016d3cca427\"}",
+            "status": 422,
+            "response": "{\"message\":\"The code field must be a valid UUID.\",\"errors\":{\"code\":[\"The code field must be a valid UUID.\"]}}"
+        },
+        {
+            "name": "uuid nul after",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\\u0000\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\"}}"
+        },
+        {
+            "name": "uuid number",
+            "path": "/api/stamps",
+            "body": "{\"code\":123}",
+            "status": 422,
+            "response": "{\"message\":\"The code field must be a valid UUID.\",\"errors\":{\"code\":[\"The code field must be a valid UUID.\"]}}"
+        },
+        {
+            "name": "uuid float",
+            "path": "/api/stamps",
+            "body": "{\"code\":1.5}",
+            "status": 422,
+            "response": "{\"message\":\"The code field must be a valid UUID.\",\"errors\":{\"code\":[\"The code field must be a valid UUID.\"]}}"
+        },
+        {
+            "name": "uuid true",
+            "path": "/api/stamps",
+            "body": "{\"code\":true}",
+            "status": 422,
+            "response": "{\"message\":\"The code field must be a valid UUID.\",\"errors\":{\"code\":[\"The code field must be a valid UUID.\"]}}"
+        },
+        {
+            "name": "uuid array",
+            "path": "/api/stamps",
+            "body": "{\"code\":[\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\"]}",
+            "status": 422,
+            "response": "{\"message\":\"The code field must be a valid UUID.\",\"errors\":{\"code\":[\"The code field must be a valid UUID.\"]}}"
+        },
+        {
+            "name": "uuid object",
+            "path": "/api/stamps",
+            "body": "{\"code\":{\"a\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\"}}",
+            "status": 422,
+            "response": "{\"message\":\"The code field must be a valid UUID.\",\"errors\":{\"code\":[\"The code field must be a valid UUID.\"]}}"
+        },
+        {
+            "name": "uuid null",
+            "path": "/api/stamps",
+            "body": "{\"code\":null}",
+            "status": 422,
+            "response": "{\"message\":\"The code field is required.\",\"errors\":{\"code\":[\"The code field is required.\"]}}"
+        },
+        {
+            "name": "uuid empty",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"\"}",
+            "status": 422,
+            "response": "{\"message\":\"The code field is required.\",\"errors\":{\"code\":[\"The code field is required.\"]}}"
+        },
+        {
+            "name": "uuid absent",
+            "path": "/api/stamps",
+            "body": "{}",
+            "status": 422,
+            "response": "{\"message\":\"The code field is required.\",\"errors\":{\"code\":[\"The code field is required.\"]}}"
+        },
+        {
+            "name": "uuid long run",
+            "path": "/api/stamps",
+            "body_parts": [
+                [
+                    "{\"code\":\"",
+                    1
+                ],
+                [
+                    "a",
+                    100000
+                ],
+                [
+                    "\"}",
+                    1
+                ]
+            ],
+            "status": 422,
+            "response": "{\"message\":\"The code field must be a valid UUID.\",\"errors\":{\"code\":[\"The code field must be a valid UUID.\"]}}"
+        },
+        {
+            "name": "ref null",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"ref\":null}",
+            "status": 200,
+            "response": "{\"valid\":{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"ref\":null}}"
+        },
+        {
+            "name": "ref empty",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"ref\":\"\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"ref\":null}}"
+        },
+        {
+            "name": "ref number",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"ref\":0}",
+            "status": 422,
+            "response": "{\"message\":\"The ref field must be a valid UUID.\",\"errors\":{\"ref\":[\"The ref field must be a valid UUID.\"]}}"
+        },
+        {
+            "name": "ref valid",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"ref\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"ref\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\"}}"
+        },
+        {
+            "name": "day 2024-01-02",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"day\":\"2024-01-02\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"day\":\"2024-01-02\"}}"
+        },
+        {
+            "name": "day 0000-01-01",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"day\":\"0000-01-01\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"day\":\"0000-01-01\"}}"
+        },
+        {
+            "name": "day 0000-02-29",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"day\":\"0000-02-29\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"day\":\"0000-02-29\"}}"
+        },
+        {
+            "name": "day 1900-02-29",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"day\":\"1900-02-29\"}",
+            "status": 422,
+            "response": "{\"message\":\"The day field must match the format Y-m-d.\",\"errors\":{\"day\":[\"The day field must match the format Y-m-d.\"]}}"
+        },
+        {
+            "name": "day 2000-02-29",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"day\":\"2000-02-29\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"day\":\"2000-02-29\"}}"
+        },
+        {
+            "name": "day 2023-02-29",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"day\":\"2023-02-29\"}",
+            "status": 422,
+            "response": "{\"message\":\"The day field must match the format Y-m-d.\",\"errors\":{\"day\":[\"The day field must match the format Y-m-d.\"]}}"
+        },
+        {
+            "name": "day 2024-02-29",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"day\":\"2024-02-29\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"day\":\"2024-02-29\"}}"
+        },
+        {
+            "name": "day 2024-02-30",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"day\":\"2024-02-30\"}",
+            "status": 422,
+            "response": "{\"message\":\"The day field must match the format Y-m-d.\",\"errors\":{\"day\":[\"The day field must match the format Y-m-d.\"]}}"
+        },
+        {
+            "name": "day 2024-04-31",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"day\":\"2024-04-31\"}",
+            "status": 422,
+            "response": "{\"message\":\"The day field must match the format Y-m-d.\",\"errors\":{\"day\":[\"The day field must match the format Y-m-d.\"]}}"
+        },
+        {
+            "name": "day 2024-00-10",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"day\":\"2024-00-10\"}",
+            "status": 422,
+            "response": "{\"message\":\"The day field must match the format Y-m-d.\",\"errors\":{\"day\":[\"The day field must match the format Y-m-d.\"]}}"
+        },
+        {
+            "name": "day 2024-13-01",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"day\":\"2024-13-01\"}",
+            "status": 422,
+            "response": "{\"message\":\"The day field must match the format Y-m-d.\",\"errors\":{\"day\":[\"The day field must match the format Y-m-d.\"]}}"
+        },
+        {
+            "name": "day 2024-01-00",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"day\":\"2024-01-00\"}",
+            "status": 422,
+            "response": "{\"message\":\"The day field must match the format Y-m-d.\",\"errors\":{\"day\":[\"The day field must match the format Y-m-d.\"]}}"
+        },
+        {
+            "name": "day 2024-01-32",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"day\":\"2024-01-32\"}",
+            "status": 422,
+            "response": "{\"message\":\"The day field must match the format Y-m-d.\",\"errors\":{\"day\":[\"The day field must match the format Y-m-d.\"]}}"
+        },
+        {
+            "name": "day 9999-12-31",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"day\":\"9999-12-31\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"day\":\"9999-12-31\"}}"
+        },
+        {
+            "name": "day 10000-01-01",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"day\":\"10000-01-01\"}",
+            "status": 422,
+            "response": "{\"message\":\"The day field must match the format Y-m-d.\",\"errors\":{\"day\":[\"The day field must match the format Y-m-d.\"]}}"
+        },
+        {
+            "name": "day -0001-01-01",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"day\":\"-0001-01-01\"}",
+            "status": 422,
+            "response": "{\"message\":\"The day field must match the format Y-m-d.\",\"errors\":{\"day\":[\"The day field must match the format Y-m-d.\"]}}"
+        },
+        {
+            "name": "day +2024-01-01",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"day\":\"+2024-01-01\"}",
+            "status": 422,
+            "response": "{\"message\":\"The day field must match the format Y-m-d.\",\"errors\":{\"day\":[\"The day field must match the format Y-m-d.\"]}}"
+        },
+        {
+            "name": "day 2024-1-02",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"day\":\"2024-1-02\"}",
+            "status": 422,
+            "response": "{\"message\":\"The day field must match the format Y-m-d.\",\"errors\":{\"day\":[\"The day field must match the format Y-m-d.\"]}}"
+        },
+        {
+            "name": "day 2024-01-2",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"day\":\"2024-01-2\"}",
+            "status": 422,
+            "response": "{\"message\":\"The day field must match the format Y-m-d.\",\"errors\":{\"day\":[\"The day field must match the format Y-m-d.\"]}}"
+        },
+        {
+            "name": "day 24-01-02",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"day\":\"24-01-02\"}",
+            "status": 422,
+            "response": "{\"message\":\"The day field must match the format Y-m-d.\",\"errors\":{\"day\":[\"The day field must match the format Y-m-d.\"]}}"
+        },
+        {
+            "name": "day 2024-01-02T00:00:00",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"day\":\"2024-01-02T00:00:00\"}",
+            "status": 422,
+            "response": "{\"message\":\"The day field must match the format Y-m-d.\",\"errors\":{\"day\":[\"The day field must match the format Y-m-d.\"]}}"
+        },
+        {
+            "name": "day 2024/01/02",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"day\":\"2024/01/02\"}",
+            "status": 422,
+            "response": "{\"message\":\"The day field must match the format Y-m-d.\",\"errors\":{\"day\":[\"The day field must match the format Y-m-d.\"]}}"
+        },
+        {
+            "name": "day \\uff12\\uff10\\uff12\\uff14-01-02",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"day\":\"２０２４-01-02\"}",
+            "status": 422,
+            "response": "{\"message\":\"The day field must match the format Y-m-d.\",\"errors\":{\"day\":[\"The day field must match the format Y-m-d.\"]}}"
+        },
+        {
+            "name": "day 2024-01-02\\u0000",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"day\":\"2024-01-02\\u0000\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"day\":\"2024-01-02\"}}"
+        },
+        {
+            "name": "day  2024-01-02 ",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"day\":\" 2024-01-02 \"}",
+            "status": 200,
+            "response": "{\"valid\":{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"day\":\"2024-01-02\"}}"
+        },
+        {
+            "name": "day \\u00a02024-01-02",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"day\":\" 2024-01-02\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"day\":\"2024-01-02\"}}"
+        },
+        {
+            "name": "day 2024-01-02x",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"day\":\"2024-01-02x\"}",
+            "status": 422,
+            "response": "{\"message\":\"The day field must match the format Y-m-d.\",\"errors\":{\"day\":[\"The day field must match the format Y-m-d.\"]}}"
+        },
+        {
+            "name": "day 1e3",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"day\":\"1e3\"}",
+            "status": 422,
+            "response": "{\"message\":\"The day field must match the format Y-m-d.\",\"errors\":{\"day\":[\"The day field must match the format Y-m-d.\"]}}"
+        },
+        {
+            "name": "day 2024 01 02",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"day\":\"2024 01 02\"}",
+            "status": 422,
+            "response": "{\"message\":\"The day field must match the format Y-m-d.\",\"errors\":{\"day\":[\"The day field must match the format Y-m-d.\"]}}"
+        },
+        {
+            "name": "day number",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"day\":20240102}",
+            "status": 422,
+            "response": "{\"message\":\"The day field must match the format Y-m-d.\",\"errors\":{\"day\":[\"The day field must match the format Y-m-d.\"]}}"
+        },
+        {
+            "name": "day float",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"day\":2024.5}",
+            "status": 422,
+            "response": "{\"message\":\"The day field must match the format Y-m-d.\",\"errors\":{\"day\":[\"The day field must match the format Y-m-d.\"]}}"
+        },
+        {
+            "name": "day true",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"day\":true}",
+            "status": 422,
+            "response": "{\"message\":\"The day field must match the format Y-m-d.\",\"errors\":{\"day\":[\"The day field must match the format Y-m-d.\"]}}"
+        },
+        {
+            "name": "day array",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"day\":[\"2024-01-02\"]}",
+            "status": 422,
+            "response": "{\"message\":\"The day field must match the format Y-m-d.\",\"errors\":{\"day\":[\"The day field must match the format Y-m-d.\"]}}"
+        },
+        {
+            "name": "day null",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"day\":null}",
+            "status": 422,
+            "response": "{\"message\":\"The day field must match the format Y-m-d.\",\"errors\":{\"day\":[\"The day field must match the format Y-m-d.\"]}}"
+        },
+        {
+            "name": "day empty",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"day\":\"\"}",
+            "status": 422,
+            "response": "{\"message\":\"The day field must match the format Y-m-d.\",\"errors\":{\"day\":[\"The day field must match the format Y-m-d.\"]}}"
+        },
+        {
+            "name": "day long run",
+            "path": "/api/stamps",
+            "body_parts": [
+                [
+                    "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"day\":\"",
+                    1
+                ],
+                [
+                    "2",
+                    100000
+                ],
+                [
+                    "\"}",
+                    1
+                ]
+            ],
+            "status": 422,
+            "response": "{\"message\":\"The day field must match the format Y-m-d.\",\"errors\":{\"day\":[\"The day field must match the format Y-m-d.\"]}}"
+        },
+        {
+            "name": "count 5",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"count\":5}",
+            "status": 200,
+            "response": "{\"valid\":{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"count\":5}}"
+        },
+        {
+            "name": "tally 5",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"tally\":5}",
+            "status": 200,
+            "response": "{\"valid\":{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"tally\":5}}"
+        },
+        {
+            "name": "count string 5",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"count\":\"5\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"count\":\"5\"}}"
+        },
+        {
+            "name": "tally string 5",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"tally\":\"5\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"tally\":\"5\"}}"
+        },
+        {
+            "name": "count spaced 5",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"count\":\" 5 \"}",
+            "status": 200,
+            "response": "{\"valid\":{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"count\":\"5\"}}"
+        },
+        {
+            "name": "tally spaced 5",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"tally\":\" 5 \"}",
+            "status": 200,
+            "response": "{\"valid\":{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"tally\":\"5\"}}"
+        },
+        {
+            "name": "count 5.0",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"count\":5.0}",
+            "status": 200,
+            "response": "{\"valid\":{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"count\":5}}"
+        },
+        {
+            "name": "tally 5.0",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"tally\":5.0}",
+            "status": 200,
+            "response": "{\"valid\":{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"tally\":5}}"
+        },
+        {
+            "name": "count 5.5",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"count\":5.5}",
+            "status": 422,
+            "response": "{\"message\":\"The count field must be an integer.\",\"errors\":{\"count\":[\"The count field must be an integer.\"]}}"
+        },
+        {
+            "name": "tally 5.5",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"tally\":5.5}",
+            "status": 422,
+            "response": "{\"message\":\"The tally field must be an integer.\",\"errors\":{\"tally\":[\"The tally field must be an integer.\"]}}"
+        },
+        {
+            "name": "count string 5.5",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"count\":\"5.5\"}",
+            "status": 422,
+            "response": "{\"message\":\"The count field must be an integer.\",\"errors\":{\"count\":[\"The count field must be an integer.\"]}}"
+        },
+        {
+            "name": "tally string 5.5",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"tally\":\"5.5\"}",
+            "status": 422,
+            "response": "{\"message\":\"The tally field must be an integer.\",\"errors\":{\"tally\":[\"The tally field must be an integer.\"]}}"
+        },
+        {
+            "name": "count 1e3",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"count\":\"1e3\"}",
+            "status": 422,
+            "response": "{\"message\":\"The count field must be an integer.\",\"errors\":{\"count\":[\"The count field must be an integer.\"]}}"
+        },
+        {
+            "name": "tally 1e3",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"tally\":\"1e3\"}",
+            "status": 422,
+            "response": "{\"message\":\"The tally field must be an integer.\",\"errors\":{\"tally\":[\"The tally field must be an integer.\"]}}"
+        },
+        {
+            "name": "count float 1e3",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"count\":1e3}",
+            "status": 200,
+            "response": "{\"valid\":{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"count\":1000}}"
+        },
+        {
+            "name": "tally float 1e3",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"tally\":1e3}",
+            "status": 200,
+            "response": "{\"valid\":{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"tally\":1000}}"
+        },
+        {
+            "name": "count true",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"count\":true}",
+            "status": 422,
+            "response": "{\"message\":\"The count field must be a number.\",\"errors\":{\"count\":[\"The count field must be a number.\"]}}"
+        },
+        {
+            "name": "tally true",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"tally\":true}",
+            "status": 422,
+            "response": "{\"message\":\"The tally field must be a number.\",\"errors\":{\"tally\":[\"The tally field must be a number.\"]}}"
+        },
+        {
+            "name": "count false",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"count\":false}",
+            "status": 422,
+            "response": "{\"message\":\"The count field must be an integer. (and 1 more error)\",\"errors\":{\"count\":[\"The count field must be an integer.\",\"The count field must be a number.\"]}}"
+        },
+        {
+            "name": "tally false",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"tally\":false}",
+            "status": 422,
+            "response": "{\"message\":\"The tally field must be a number. (and 1 more error)\",\"errors\":{\"tally\":[\"The tally field must be a number.\",\"The tally field must be an integer.\"]}}"
+        },
+        {
+            "name": "count abc",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"count\":\"abc\"}",
+            "status": 422,
+            "response": "{\"message\":\"The count field must be an integer. (and 1 more error)\",\"errors\":{\"count\":[\"The count field must be an integer.\",\"The count field must be a number.\"]}}"
+        },
+        {
+            "name": "tally abc",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"tally\":\"abc\"}",
+            "status": 422,
+            "response": "{\"message\":\"The tally field must be a number. (and 1 more error)\",\"errors\":{\"tally\":[\"The tally field must be a number.\",\"The tally field must be an integer.\"]}}"
+        },
+        {
+            "name": "count array",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"count\":[]}",
+            "status": 422,
+            "response": "{\"message\":\"The count field must be an integer. (and 1 more error)\",\"errors\":{\"count\":[\"The count field must be an integer.\",\"The count field must be a number.\"]}}"
+        },
+        {
+            "name": "tally array",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"tally\":[]}",
+            "status": 422,
+            "response": "{\"message\":\"The tally field must be a number. (and 1 more error)\",\"errors\":{\"tally\":[\"The tally field must be a number.\",\"The tally field must be an integer.\"]}}"
+        },
+        {
+            "name": "count null",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"count\":null}",
+            "status": 422,
+            "response": "{\"message\":\"The count field must be an integer. (and 1 more error)\",\"errors\":{\"count\":[\"The count field must be an integer.\",\"The count field must be a number.\"]}}"
+        },
+        {
+            "name": "tally null",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"tally\":null}",
+            "status": 422,
+            "response": "{\"message\":\"The tally field must be a number. (and 1 more error)\",\"errors\":{\"tally\":[\"The tally field must be a number.\",\"The tally field must be an integer.\"]}}"
+        },
+        {
+            "name": "count 2^63",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"count\":9223372036854775808}",
+            "status": 422,
+            "response": "{\"message\":\"The count field must be an integer.\",\"errors\":{\"count\":[\"The count field must be an integer.\"]}}"
+        },
+        {
+            "name": "tally 2^63",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"tally\":9223372036854775808}",
+            "status": 422,
+            "response": "{\"message\":\"The tally field must be an integer.\",\"errors\":{\"tally\":[\"The tally field must be an integer.\"]}}"
+        },
+        {
+            "name": "count -2^63",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"count\":-9223372036854775808}",
+            "status": 200,
+            "response": "{\"valid\":{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"count\":-9223372036854775808}}"
+        },
+        {
+            "name": "tally -2^63",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"tally\":-9223372036854775808}",
+            "status": 200,
+            "response": "{\"valid\":{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"tally\":-9223372036854775808}}"
+        },
+        {
+            "name": "count 007",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"count\":\"007\"}",
+            "status": 422,
+            "response": "{\"message\":\"The count field must be an integer.\",\"errors\":{\"count\":[\"The count field must be an integer.\"]}}"
+        },
+        {
+            "name": "tally 007",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"tally\":\"007\"}",
+            "status": 422,
+            "response": "{\"message\":\"The tally field must be an integer.\",\"errors\":{\"tally\":[\"The tally field must be an integer.\"]}}"
+        },
+        {
+            "name": "count +7",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"count\":\"+7\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"count\":\"+7\"}}"
+        },
+        {
+            "name": "tally +7",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"tally\":\"+7\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"tally\":\"+7\"}}"
+        },
+        {
+            "name": "count -0",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"count\":-0}",
+            "status": 200,
+            "response": "{\"valid\":{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"count\":0}}"
+        },
+        {
+            "name": "tally -0",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"tally\":-0}",
+            "status": 200,
+            "response": "{\"valid\":{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"tally\":0}}"
+        },
+        {
+            "name": "count string vt",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"count\":\"5\\u000b\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"count\":\"5\"}}"
+        },
+        {
+            "name": "tally string vt",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"tally\":\"5\\u000b\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"tally\":\"5\"}}"
+        },
+        {
+            "name": "count hex",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"count\":\"0x1A\"}",
+            "status": 422,
+            "response": "{\"message\":\"The count field must be an integer. (and 1 more error)\",\"errors\":{\"count\":[\"The count field must be an integer.\",\"The count field must be a number.\"]}}"
+        },
+        {
+            "name": "tally hex",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"tally\":\"0x1A\"}",
+            "status": 422,
+            "response": "{\"message\":\"The tally field must be a number. (and 1 more error)\",\"errors\":{\"tally\":[\"The tally field must be a number.\",\"The tally field must be an integer.\"]}}"
+        },
+        {
+            "name": "level 1",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"level\":1}",
+            "status": 200,
+            "response": "{\"valid\":{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"level\":1}}"
+        },
+        {
+            "name": "level 7",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"level\":7}",
+            "status": 200,
+            "response": "{\"valid\":{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"level\":7}}"
+        },
+        {
+            "name": "level 0",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"level\":0}",
+            "status": 422,
+            "response": "{\"message\":\"The level field must be between 1 and 7.\",\"errors\":{\"level\":[\"The level field must be between 1 and 7.\"]}}"
+        },
+        {
+            "name": "level 8",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"level\":8}",
+            "status": 422,
+            "response": "{\"message\":\"The level field must be between 1 and 7.\",\"errors\":{\"level\":[\"The level field must be between 1 and 7.\"]}}"
+        },
+        {
+            "name": "level string 3",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"level\":\"3\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"level\":\"3\"}}"
+        },
+        {
+            "name": "level 3.5",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"level\":3.5}",
+            "status": 422,
+            "response": "{\"message\":\"The level field must be an integer.\",\"errors\":{\"level\":[\"The level field must be an integer.\"]}}"
+        },
+        {
+            "name": "level abc",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"level\":\"abc\"}",
+            "status": 422,
+            "response": "{\"message\":\"The level field must be an integer.\",\"errors\":{\"level\":[\"The level field must be an integer.\"]}}"
+        },
+        {
+            "name": "level abcdefgh",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"level\":\"abcdefgh\"}",
+            "status": 422,
+            "response": "{\"message\":\"The level field must be an integer. (and 1 more error)\",\"errors\":{\"level\":[\"The level field must be an integer.\",\"The level field must be between 1 and 7.\"]}}"
+        },
+        {
+            "name": "level true",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"level\":true}",
+            "status": 200,
+            "response": "{\"valid\":{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"level\":true}}"
+        },
+        {
+            "name": "level array 2",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"level\":[1,2]}",
+            "status": 422,
+            "response": "{\"message\":\"The level field must be an integer.\",\"errors\":{\"level\":[\"The level field must be an integer.\"]}}"
+        },
+        {
+            "name": "level null",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"level\":null}",
+            "status": 422,
+            "response": "{\"message\":\"The level field must be an integer. (and 1 more error)\",\"errors\":{\"level\":[\"The level field must be an integer.\",\"The level field must be between 1 and 7.\"]}}"
+        },
+        {
+            "name": "level 1e1001",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"level\":\"1e1001\"}",
+            "status": 422,
+            "response": "{\"message\":\"The level field must be an integer. (and 1 more error)\",\"errors\":{\"level\":[\"The level field must be an integer.\",\"The level field must be between 1 and 7.\"]}}"
+        },
+        {
+            "name": "level -1",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"level\":-1}",
+            "status": 422,
+            "response": "{\"message\":\"The level field must be between 1 and 7.\",\"errors\":{\"level\":[\"The level field must be between 1 and 7.\"]}}"
+        },
+        {
+            "name": "ratio 0.5",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"ratio\":0.5}",
+            "status": 200,
+            "response": "{\"valid\":{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"ratio\":0.5}}"
+        },
+        {
+            "name": "ratio 2.5",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"ratio\":2.5}",
+            "status": 200,
+            "response": "{\"valid\":{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"ratio\":2.5}}"
+        },
+        {
+            "name": "ratio 0.4999",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"ratio\":0.4999}",
+            "status": 422,
+            "response": "{\"message\":\"The ratio field must be between 0.5 and 2.5.\",\"errors\":{\"ratio\":[\"The ratio field must be between 0.5 and 2.5.\"]}}"
+        },
+        {
+            "name": "ratio string 2.50",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"ratio\":\"2.50\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"ratio\":\"2.50\"}}"
+        },
+        {
+            "name": "ratio 2.5000001",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"ratio\":\"2.5000001\"}",
+            "status": 422,
+            "response": "{\"message\":\"The ratio field must be between 0.5 and 2.5.\",\"errors\":{\"ratio\":[\"The ratio field must be between 0.5 and 2.5.\"]}}"
+        },
+        {
+            "name": "ratio 1e400",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"ratio\":1e400}",
+            "status": 422,
+            "response": "{\"message\":\"The ratio field must be between 0.5 and 2.5.\",\"errors\":{\"ratio\":[\"The ratio field must be between 0.5 and 2.5.\"]}}"
+        },
+        {
+            "name": "ratio string 1e0",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"ratio\":\"1e0\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"ratio\":\"1e0\"}}"
+        },
+        {
+            "name": "ratio abc",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"ratio\":\"abc\"}",
+            "status": 422,
+            "response": "{\"message\":\"The ratio field must be a number. (and 1 more error)\",\"errors\":{\"ratio\":[\"The ratio field must be a number.\",\"The ratio field must be between 0.5 and 2.5.\"]}}"
+        },
+        {
+            "name": "ratio 3",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"ratio\":3}",
+            "status": 422,
+            "response": "{\"message\":\"The ratio field must be between 0.5 and 2.5.\",\"errors\":{\"ratio\":[\"The ratio field must be between 0.5 and 2.5.\"]}}"
+        },
+        {
+            "name": "ratio array",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"ratio\":[\"a\"]}",
+            "status": 422,
+            "response": "{\"message\":\"The ratio field must be a number.\",\"errors\":{\"ratio\":[\"The ratio field must be a number.\"]}}"
+        },
+        {
+            "name": "shift -1",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"shift\":-1}",
+            "status": 200,
+            "response": "{\"valid\":{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"shift\":-1}}"
+        },
+        {
+            "name": "shift 1",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"shift\":1}",
+            "status": 200,
+            "response": "{\"valid\":{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"shift\":1}}"
+        },
+        {
+            "name": "shift 0",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"shift\":0}",
+            "status": 200,
+            "response": "{\"valid\":{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"shift\":0}}"
+        },
+        {
+            "name": "shift -1.5",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"shift\":-1.5}",
+            "status": 422,
+            "response": "{\"message\":\"The shift field must be between -1 and 1.\",\"errors\":{\"shift\":[\"The shift field must be between -1 and 1.\"]}}"
+        },
+        {
+            "name": "shift string -0.5",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"shift\":\"-0.5\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"shift\":\"-0.5\"}}"
+        },
+        {
+            "name": "shift 1e1001",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"shift\":\"1e1001\"}",
+            "status": 422,
+            "response": "{\"message\":\"The shift field must be between -1 and 1.\",\"errors\":{\"shift\":[\"The shift field must be between -1 and 1.\"]}}"
+        },
+        {
+            "name": "shift -1e1001",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"shift\":\"-1e1001\"}",
+            "status": 422,
+            "response": "{\"message\":\"The shift field must be between -1 and 1.\",\"errors\":{\"shift\":[\"The shift field must be between -1 and 1.\"]}}"
+        },
+        {
+            "name": "shift 1e-1001",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"shift\":\"1e-1001\"}",
+            "status": 422,
+            "response": "{\"message\":\"The shift field must be between -1 and 1.\",\"errors\":{\"shift\":[\"The shift field must be between -1 and 1.\"]}}"
+        },
+        {
+            "name": "shift 1e400",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"shift\":1e400}",
+            "status": 422,
+            "response": "{\"message\":\"The shift field must be between -1 and 1.\",\"errors\":{\"shift\":[\"The shift field must be between -1 and 1.\"]}}"
+        },
+        {
+            "name": "shift -1e400",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"shift\":-1e400}",
+            "status": 422,
+            "response": "{\"message\":\"The shift field must be between -1 and 1.\",\"errors\":{\"shift\":[\"The shift field must be between -1 and 1.\"]}}"
+        },
+        {
+            "name": "shift 1e999",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"shift\":\"1e999\"}",
+            "status": 422,
+            "response": "{\"message\":\"The shift field must be between -1 and 1.\",\"errors\":{\"shift\":[\"The shift field must be between -1 and 1.\"]}}"
+        },
+        {
+            "name": "shift abc",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"shift\":\"abc\"}",
+            "status": 422,
+            "response": "{\"message\":\"The shift field must be a number. (and 1 more error)\",\"errors\":{\"shift\":[\"The shift field must be a number.\",\"The shift field must be between -1 and 1.\"]}}"
+        },
+        {
+            "name": "shift x",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"shift\":\"x\"}",
+            "status": 422,
+            "response": "{\"message\":\"The shift field must be a number.\",\"errors\":{\"shift\":[\"The shift field must be a number.\"]}}"
+        },
+        {
+            "name": "label ab",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"label\":\"ab\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"label\":\"ab\"}}"
+        },
+        {
+            "name": "label abcd",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"label\":\"abcd\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"label\":\"abcd\"}}"
+        },
+        {
+            "name": "label a",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"label\":\"a\"}",
+            "status": 422,
+            "response": "{\"message\":\"The label field must be between 2 and 4 characters.\",\"errors\":{\"label\":[\"The label field must be between 2 and 4 characters.\"]}}"
+        },
+        {
+            "name": "label abcde",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"label\":\"abcde\"}",
+            "status": 422,
+            "response": "{\"message\":\"The label field must be between 2 and 4 characters.\",\"errors\":{\"label\":[\"The label field must be between 2 and 4 characters.\"]}}"
+        },
+        {
+            "name": "label two code points",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"label\":\"日本\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"label\":\"\\u65e5\\u672c\"}}"
+        },
+        {
+            "name": "label five code points",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"label\":\"日本日本日\"}",
+            "status": 422,
+            "response": "{\"message\":\"The label field must be between 2 and 4 characters.\",\"errors\":{\"label\":[\"The label field must be between 2 and 4 characters.\"]}}"
+        },
+        {
+            "name": "label 12",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"label\":12}",
+            "status": 422,
+            "response": "{\"message\":\"The label field must be a string.\",\"errors\":{\"label\":[\"The label field must be a string.\"]}}"
+        },
+        {
+            "name": "label 123456",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"label\":123456}",
+            "status": 422,
+            "response": "{\"message\":\"The label field must be a string. (and 1 more error)\",\"errors\":{\"label\":[\"The label field must be a string.\",\"The label field must be between 2 and 4 characters.\"]}}"
+        },
+        {
+            "name": "label array 2",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"label\":[\"a\",\"b\"]}",
+            "status": 422,
+            "response": "{\"message\":\"The label field must be a string.\",\"errors\":{\"label\":[\"The label field must be a string.\"]}}"
+        },
+        {
+            "name": "label array 5",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"label\":[1,2,3,4,5]}",
+            "status": 422,
+            "response": "{\"message\":\"The label field must be a string. (and 1 more error)\",\"errors\":{\"label\":[\"The label field must be a string.\",\"The label field must be between 2 and 4 characters.\"]}}"
+        },
+        {
+            "name": "label true",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"label\":true}",
+            "status": 422,
+            "response": "{\"message\":\"The label field must be a string. (and 1 more error)\",\"errors\":{\"label\":[\"The label field must be a string.\",\"The label field must be between 2 and 4 characters.\"]}}"
+        },
+        {
+            "name": "label spaced",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"label\":\"  a  \"}",
+            "status": 422,
+            "response": "{\"message\":\"The label field must be between 2 and 4 characters.\",\"errors\":{\"label\":[\"The label field must be between 2 and 4 characters.\"]}}"
+        },
+        {
+            "name": "marks empty",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"marks\":[]}",
+            "status": 422,
+            "response": "{\"message\":\"The marks field must have between 1 and 3 items.\",\"errors\":{\"marks\":[\"The marks field must have between 1 and 3 items.\"]}}"
+        },
+        {
+            "name": "marks one",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"marks\":[{\"day\":\"2024-01-02\"}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"marks\":[{\"day\":\"2024-01-02\"}]}}"
+        },
+        {
+            "name": "marks three",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"marks\":[{\"day\":\"2024-01-02\"},{\"day\":\"2024-01-02\"},{\"day\":\"2024-01-02\"}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"marks\":[{\"day\":\"2024-01-02\"},{\"day\":\"2024-01-02\"},{\"day\":\"2024-01-02\"}]}}"
+        },
+        {
+            "name": "marks four",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"marks\":[{\"day\":\"2024-01-02\"},{\"day\":\"2024-01-02\"},{\"day\":\"2024-01-02\"},{\"day\":\"2024-01-02\"}]}",
+            "status": 422,
+            "response": "{\"message\":\"The marks field must have between 1 and 3 items.\",\"errors\":{\"marks\":[\"The marks field must have between 1 and 3 items.\"]}}"
+        },
+        {
+            "name": "marks bad days",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"marks\":[{\"day\":\"2024-02-30\"},{\"day\":5},{}]}",
+            "status": 422,
+            "response": "{\"message\":\"The marks.0.day field must match the format Y-m-d. (and 2 more errors)\",\"errors\":{\"marks.0.day\":[\"The marks.0.day field must match the format Y-m-d.\"],\"marks.1.day\":[\"The marks.1.day field must match the format Y-m-d.\"],\"marks.2.day\":[\"The marks.2.day field is required.\"]}}"
+        },
+        {
+            "name": "marks string",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"marks\":\"ab\"}",
+            "status": 422,
+            "response": "{\"message\":\"The marks field must be an array.\",\"errors\":{\"marks\":[\"The marks field must be an array.\"]}}"
+        },
+        {
+            "name": "marks object",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"marks\":{\"a\":{\"day\":\"2024-01-02\"},\"b\":{\"day\":\"x\"}}}",
+            "status": 422,
+            "response": "{\"message\":\"The marks.b.day field must match the format Y-m-d.\",\"errors\":{\"marks.b.day\":[\"The marks.b.day field must match the format Y-m-d.\"]}}"
+        },
+        {
+            "name": "everything wrong",
+            "path": "/api/stamps",
+            "body": "{\"code\":1,\"ref\":1,\"day\":1,\"count\":\"x\",\"tally\":\"x\",\"level\":9,\"ratio\":9,\"label\":\"x\",\"marks\":[]}",
+            "status": 422,
+            "response": "{\"message\":\"The code field must be a valid UUID. (and 10 more errors)\",\"errors\":{\"code\":[\"The code field must be a valid UUID.\"],\"ref\":[\"The ref field must be a valid UUID.\"],\"day\":[\"The day field must match the format Y-m-d.\"],\"count\":[\"The count field must be an integer.\",\"The count field must be a number.\"],\"tally\":[\"The tally field must be a number.\",\"The tally field must be an integer.\"],\"level\":[\"The level field must be between 1 and 7.\"],\"ratio\":[\"The ratio field must be between 0.5 and 2.5.\"],\"label\":[\"The label field must be between 2 and 4 characters.\"],\"marks\":[\"The marks field must have between 1 and 3 items.\"]}}"
+        },
+        {
+            "name": "everything right",
+            "path": "/api/stamps",
+            "body": "{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"ref\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"day\":\"2024-02-29\",\"count\":\"5\",\"tally\":5,\"level\":\"7\",\"ratio\":\"0.5\",\"label\":\"abcd\",\"marks\":[{\"day\":\"0000-02-29\"}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"code\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"ref\":\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\",\"day\":\"2024-02-29\",\"count\":\"5\",\"tally\":5,\"level\":\"7\",\"ratio\":\"0.5\",\"label\":\"abcd\",\"marks\":[{\"day\":\"0000-02-29\"}]}}"
+        }
+    ],
+    "recorded_with": {
+        "laravel/framework": "v13.44.1",
+        "nesbot/carbon": "3.15.1",
+        "brick/math": "1.0.0",
+        "symfony/http-foundation": "v8.2.0",
+        "egulias/email-validator": "4.0.5",
+        "doctrine/lexer": "3.0.3",
+        "icu": "74.2",
+        "php": "8.5.12",
+        "pcre2": "10.42",
+        "post_max_size": "0"
+    }
+}
