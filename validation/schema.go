@@ -3,7 +3,9 @@ package validation
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"reflect"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -42,21 +44,85 @@ type compiled struct {
 	base     []declared
 	sets     map[string][]declared
 	apps     map[string]*Rule
+	chosen   map[string][]declared // the sets Options.Sets names, which RulesFor chooses
+	slots    bool                  // whether a rule holds a {name} parameter
 }
 
 // rulesFor is what the FormRequest's rules() returns for this input: the base rules, then the set
-// the selector names, when it is a string that is exactly one of the selector's values. A file
-// never is: rules() reads input(), which holds no files.
-func (c *compiled) rulesFor(data *array) []declared {
+// the selector names, when it is a string that is exactly one of the selector's values (a file
+// never is: rules() reads input(), which holds no files), then each set ch chooses, in its order.
+// A chosen set's rules for a path already given go after that path's own, at its place. Each
+// {name} parameter is then ch's value for it.
+func (c *compiled) rulesFor(data *array, ch Choice) ([]declared, error) {
+	rules := c.base
 	if c.selector != "" {
 		if v, ok := data.get(phpKey(c.selector)); ok && v.k == kString {
 			if set, ok := c.sets[v.s]; ok {
-				return append(append([]declared(nil), c.base...), set...)
+				rules = append(append([]declared(nil), c.base...), set...)
+			}
+		}
+	}
+	if len(ch.Sets) == 0 && !c.slots {
+		return rules, nil
+	}
+	rules = slices.Clone(rules)
+	seen := map[string]bool{}
+	for _, name := range ch.Sets {
+		set, ok := c.chosen[name]
+		if !ok {
+			return nil, fmt.Errorf("validation: RulesFor chose the set %q, which Options.Sets doesn't name", name)
+		}
+		if seen[name] {
+			continue
+		}
+		seen[name] = true
+		for _, d := range set {
+			if i := slices.IndexFunc(rules, func(r declared) bool { return slices.Equal(r.path, d.path) }); i >= 0 {
+				rules[i].rules = append(slices.Clip(rules[i].rules), d.rules...)
+			} else {
+				rules = append(rules, d)
+			}
+		}
+	}
+	if !c.slots {
+		return rules, nil
+	}
+	for i := range rules {
+		rules[i].rules = slices.Clone(rules[i].rules)
+		for j := range rules[i].rules {
+			r := &rules[i].rules[j]
+			if r.name != "min" && r.name != "max" && !r.presence() {
+				continue
+			}
+			r.params = slices.Clone(r.params)
+			for k, p := range r.params {
+				if name, ok := slot(p); ok {
+					n, ok := ch.Values[name]
+					if !ok {
+						return nil, fmt.Errorf("validation: RulesFor gave no value for {%s}", name)
+					}
+					r.params[k] = strconv.FormatInt(n, 10)
+				}
 			}
 		}
 	}
 
-	return c.base
+	return rules, nil
+}
+
+// slot reads a parameter that is a {name} placeholder.
+func slot(p string) (string, bool) {
+	if len(p) > 2 && p[0] == '{' && p[len(p)-1] == '}' && ruleName.MatchString(p[1:len(p)-1]) {
+		return p[1 : len(p)-1], true
+	}
+
+	return "", false
+}
+
+func isSlot(p string) bool {
+	_, ok := slot(p)
+
+	return ok
 }
 
 var (
@@ -69,19 +135,37 @@ var (
 	uploadType = reflect.TypeFor[Upload]()
 )
 
-func compile(t reflect.Type, apps map[string]*Rule) (*compiled, error) {
+// compile reads t's tags, where a rules.<name> or items.<name> tag for each of sets holds the
+// rules of a set the app chooses per request.
+func compile(t reflect.Type, apps map[string]*Rule, sets ...string) (*compiled, error) {
 	if t.Kind() != reflect.Struct {
 		return nil, fmt.Errorf("validation: %s is not a struct", t)
 	}
-	c := &compiled{sets: map[string][]declared{}, apps: apps}
+	c := &compiled{sets: map[string][]declared{}, apps: apps, chosen: map[string][]declared{}}
+	for _, name := range sets {
+		if !ruleName.MatchString(name) || c.chosen[name] != nil {
+			return nil, fmt.Errorf("validation: the set %q isn't snake case, or is given twice", name)
+		}
+		c.chosen[name] = []declared{}
+	}
 	setRules := map[string][]declared{}
 	var err error
 	if c.root, err = c.walk(t, nil, setRules); err != nil {
 		return nil, err
 	}
+	for name := range c.chosen {
+		if _, ok := c.sets[name]; ok {
+			return nil, fmt.Errorf("validation: %q is a select value and a set of Options.Sets", name)
+		}
+	}
 	for name, rules := range setRules {
+		if c.chosen[name] != nil {
+			c.chosen[name] = rules
+
+			continue
+		}
 		if _, ok := c.sets[name]; !ok {
-			return nil, fmt.Errorf("validation: rules.%s names no value of a select tag", name)
+			return nil, fmt.Errorf("validation: rules.%s names no value of a select tag, nor a set of Options.Sets", name)
 		}
 		c.sets[name] = rules
 	}
@@ -91,6 +175,9 @@ func compile(t reflect.Type, apps map[string]*Rule) (*compiled, error) {
 	}
 	for _, d := range c.all() {
 		for _, r := range d.rules {
+			if r.name == "min" || r.name == "max" || r.presence() {
+				c.slots = c.slots || slices.ContainsFunc(r.params, isSlot)
+			}
 			if r.name == "after" && (!known[r.params[0]] || strings.Contains(r.params[0], "*")) {
 				return nil, fmt.Errorf("validation: after:%s names no field of %s", r.params[0], t)
 			}
@@ -118,6 +205,9 @@ func compile(t reflect.Type, apps map[string]*Rule) (*compiled, error) {
 func (c *compiled) all() []declared {
 	all := append([]declared(nil), c.base...)
 	for _, set := range c.sets {
+		all = append(all, set...)
+	}
+	for _, set := range c.chosen {
 		all = append(all, set...)
 	}
 
@@ -151,7 +241,7 @@ func (c *compiled) walk(t reflect.Type, prefix []string, setRules map[string][]d
 		path := append(append([]string(nil), prefix...), key)
 
 		var base []rule
-		sets := map[string][]rule{}
+		sets, chosen, chosenItems := map[string][]rule{}, map[string][]rule{}, map[string][]rule{}
 		for name, text := range tags {
 			switch {
 			case name == "rules":
@@ -159,7 +249,18 @@ func (c *compiled) walk(t reflect.Type, prefix []string, setRules map[string][]d
 					return nil, fmt.Errorf("validation: %s: %w", where, err)
 				}
 			case strings.HasPrefix(name, "rules."):
-				if sets[name[len("rules."):]], err = parseRules(text, c.apps); err != nil {
+				into := sets
+				if c.chosen[name[len("rules."):]] != nil {
+					into = chosen
+				}
+				if into[name[len("rules."):]], err = parseRules(text, c.apps); err != nil {
+					return nil, fmt.Errorf("validation: %s: %w", where, err)
+				}
+			case strings.HasPrefix(name, "items."):
+				if c.chosen[name[len("items."):]] == nil {
+					return nil, fmt.Errorf("validation: %s: %s names no set of Options.Sets", where, name)
+				}
+				if chosenItems[name[len("items."):]], err = parseRules(text, c.apps); err != nil {
 					return nil, fmt.Errorf("validation: %s: %w", where, err)
 				}
 			}
@@ -183,23 +284,31 @@ func (c *compiled) walk(t reflect.Type, prefix []string, setRules map[string][]d
 		f := field{index: i, key: key}
 		elem := reflect.New(sf.Type).Interface().(filler).elem()
 		groups := tagged(base, sets)
+		typed := len(groups)
+		groups = append(groups, tagged(nil, chosen)...)
 		if len(groups) == 0 {
 			return nil, fmt.Errorf("validation: %s has no rules tag", where)
 		}
+		fixed := ""
 		for n, g := range groups {
-			k, err := kindOf(g.rules, elem)
-			if err != nil {
-				return nil, fmt.Errorf("validation: %s: %s: %w", where, g.tag, err)
-			}
-			if n > 0 && k != f.kind {
-				return nil, fmt.Errorf("validation: %s: %s fixes another type than %s", where, g.tag, groups[0].tag)
-			}
-			f.kind = k
 			for _, r := range g.rules {
 				if r.name == "confirmed" && r.params == nil {
 					s.confirm(key + "_confirmation")
 				}
 			}
+			// A chosen set holds beside the field's other tags, so one that fixes no type adds
+			// to theirs; the last tag still needs one fixed.
+			if n >= typed && (fixed != "" || n < len(groups)-1) && len(kinds(g.rules)) == 0 {
+				continue
+			}
+			k, err := kindOf(g.rules, elem)
+			if err != nil {
+				return nil, fmt.Errorf("validation: %s: %s: %w", where, g.tag, err)
+			}
+			if fixed != "" && k != f.kind {
+				return nil, fmt.Errorf("validation: %s: %s fixes another type than %s", where, g.tag, fixed)
+			}
+			f.kind, fixed = k, g.tag
 		}
 		if base != nil {
 			c.base = append(c.base, declared{path: path, rules: base})
@@ -207,16 +316,19 @@ func (c *compiled) walk(t reflect.Type, prefix []string, setRules map[string][]d
 		for _, name := range sortedKeys(sets) {
 			setRules[name] = append(setRules[name], declared{path: path, rules: sets[name]})
 		}
+		for _, name := range sortedKeys(chosen) {
+			setRules[name] = append(setRules[name], declared{path: path, rules: chosen[name]})
+		}
 		items, hasItems := tags["items"]
 		scalars := f.kind == kindList && elem.Elem().Kind() != reflect.Struct
-		if hasItems != scalars || scalars && len(sets) > 0 {
+		if hasItems != scalars || scalars && len(sets) > 0 || !scalars && len(chosenItems) > 0 {
 			return nil, fmt.Errorf("validation: %s: a Field[[]string] or Field[[]int64] takes an items tag beside rules, and nothing else does", where)
 		}
 		switch {
 		case f.kind == kindList && strings.Count(strings.Join(prefix, "."), "*") > 1:
 			return nil, fmt.Errorf("validation: %s is a list inside a list inside a list's items", where)
 		case scalars:
-			if f.item, err = c.items(items, elem.Elem(), path); err != nil {
+			if f.item, err = c.items(items, chosenItems, elem.Elem(), path, setRules); err != nil {
 				return nil, fmt.Errorf("validation: %s: items: %w", where, err)
 			}
 		case f.kind == kindObject:
@@ -236,23 +348,34 @@ func (c *compiled) walk(t reflect.Type, prefix []string, setRules map[string][]d
 	return s, nil
 }
 
-// items declares a list's items rules at <path>.*, right after the list's own, and returns the
-// kind they fix.
-func (c *compiled) items(text string, t reflect.Type, path []string) (fieldKind, error) {
+// items declares a list's items rules at <path>.*, right after the list's own, and each chosen
+// set's items.<name> rules there, and returns the kind they fix.
+func (c *compiled) items(text string, chosen map[string][]rule, t reflect.Type, path []string, setRules map[string][]declared) (fieldKind, error) {
 	rules, err := parseRules(text, c.apps)
 	if err != nil {
 		return 0, err
 	}
-	for _, r := range rules {
-		if r.name == "nullable" {
-			return 0, errors.New("nullable has no form in a Go slice")
+	for _, set := range append([][]rule{rules}, slices.Collect(maps.Values(chosen))...) {
+		for _, r := range set {
+			if r.name == "nullable" {
+				return 0, errors.New("nullable has no form in a Go slice")
+			}
 		}
 	}
 	k, err := kindOf(rules, t)
 	if err != nil {
 		return 0, err
 	}
-	c.base = append(c.base, declared{path: append(append([]string(nil), path...), "*"), rules: rules})
+	at := append(append([]string(nil), path...), "*")
+	c.base = append(c.base, declared{path: at, rules: rules})
+	for _, name := range sortedKeys(chosen) {
+		if len(kinds(chosen[name])) > 0 {
+			if _, err := kindOf(chosen[name], t); err != nil {
+				return 0, fmt.Errorf("items.%s: %w", name, err)
+			}
+		}
+		setRules[name] = append(setRules[name], declared{path: at, rules: chosen[name]})
+	}
 
 	return k, nil
 }
@@ -296,9 +419,9 @@ func sortedKeys(m map[string][]rule) []string {
 	return keys
 }
 
-func kindOf(rules []rule, elem reflect.Type) (fieldKind, error) {
+// kinds are the types rules fix: one, for a field's rules to hold.
+func kinds(rules []rule) map[fieldKind]bool {
 	kinds := map[fieldKind]bool{}
-	hasDate := false
 	for _, r := range rules {
 		switch r.name {
 		case "integer":
@@ -316,11 +439,18 @@ func kindOf(rules []rule, elem reflect.Type) (fieldKind, error) {
 		case "email":
 			kinds[kindString] = true
 		case "date":
-			kinds[kindDate], hasDate = true, true
+			kinds[kindDate] = true
 		case "array":
 			kinds[kindObject] = true
 		}
 	}
+
+	return kinds
+}
+
+func kindOf(rules []rule, elem reflect.Type) (fieldKind, error) {
+	kinds := kinds(rules)
+	hasDate := kinds[kindDate]
 	for _, r := range rules {
 		if r.name == "after" && !hasDate {
 			return 0, errors.New("after needs the date rule beside it")
@@ -406,7 +536,7 @@ func parseRules(text string, apps map[string]*Rule) ([]rule, error) {
 			return nil, fmt.Errorf("rule %q isn't carried: only email and email:rfc are", part)
 		}
 		if name == "min" || name == "max" {
-			if _, ok := parseDecimal(r.params[0]); !ok {
+			if _, ok := parseDecimal(r.params[0]); !ok && !isSlot(r.params[0]) {
 				return nil, fmt.Errorf("rule %q needs a number", part)
 			}
 		}
