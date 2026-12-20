@@ -142,6 +142,10 @@ type Options struct {
 	// parses it into $_POST and $_FILES and Laravel merges the files into the input. It needs a
 	// Policy.MaxBytes above 0.
 	Forms bool
+	// MaxUploadBytes is PHP's upload_max_filesize in bytes, where php.ini writes "100M": a file of
+	// a Forms body longer than it fails to upload, as PHP's UPLOAD_ERR_INI_SIZE does. Unset, it is
+	// PHP's default 2M.
+	MaxUploadBytes int64
 	// NeverTrim holds TrimStrings' except list: Str::is patterns on the dotted key
 	// (items.0.password), whose "*" matches any text, dots included. Laravel's skeleton holds
 	// password, password_confirmation and current_password; unset, every string is trimmed. An
@@ -158,13 +162,14 @@ type Options struct {
 
 // Decoder reads requests into T. MustNew builds one; it is safe for concurrent use.
 type Decoder[T any] struct {
-	schema  *compiled
-	policy  Policy
-	catalog *catalog
-	forms   bool
-	keep    *neverTrim
-	query   bool
-	stop    bool
+	schema    *compiled
+	policy    Policy
+	catalog   *catalog
+	forms     bool
+	maxUpload int64
+	keep      *neverTrim
+	query     bool
+	stop      bool
 }
 
 // MustNew reads T's tags and panics on one it can't hold: an unknown rule, a rule set no selector
@@ -173,13 +178,20 @@ type Decoder[T any] struct {
 func MustNew[T any](p Policy) *Decoder[T] { return MustNewWith[T](p, Options{}) }
 
 // MustNewWith is MustNew with Options, and panics also on a Catalog, Messages, NeverTrim or
-// Rules it can't hold, and on Forms without a MaxBytes above 0.
+// Rules it can't hold, on Forms without a MaxBytes above 0, and on a MaxUploadBytes below 0.
 func MustNewWith[T any](p Policy, o Options) *Decoder[T] {
 	if p.AllowDateOnly && !p.ISODates {
 		panic(errors.New("validation: AllowDateOnly needs ISODates"))
 	}
 	if o.Forms && p.MaxBytes <= 0 {
 		panic(errors.New("validation: Forms needs MaxBytes above 0"))
+	}
+	if o.MaxUploadBytes < 0 {
+		panic(errors.New("validation: MaxUploadBytes is below 0"))
+	}
+	maxUpload := o.MaxUploadBytes
+	if maxUpload == 0 {
+		maxUpload = uploadMaxFilesize
 	}
 	c, err := compileCatalog(o.Catalog)
 	if err != nil {
@@ -201,7 +213,7 @@ func MustNewWith[T any](p Policy, o Options) *Decoder[T] {
 		panic(err)
 	}
 
-	return &Decoder[T]{schema: s, policy: p, catalog: c, forms: o.Forms, keep: keep, query: o.Query, stop: o.StopOnFirstFailure}
+	return &Decoder[T]{schema: s, policy: p, catalog: c, forms: o.Forms, maxUpload: maxUpload, keep: keep, query: o.Query, stop: o.StopOnFirstFailure}
 }
 
 // Refusal is the answer to a request that doesn't pass.
@@ -318,7 +330,7 @@ func (d *Decoder[T]) inputs(r *http.Request) (data, query, files *array, body []
 	if ct := r.Header.Get("Content-Type"); strings.Contains(ct, "/json") || strings.Contains(ct, "+json") {
 		data = input(body)
 	} else if d.forms {
-		if post, uploads, ok := formInput(r, body); ok {
+		if post, uploads, ok := formInput(r, body, d.maxUpload); ok {
 			data, files = post, uploads
 		}
 	}
