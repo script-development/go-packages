@@ -282,7 +282,11 @@ func (d *Decoder[T]) Decode(r *http.Request) (T, *Refusal) {
 	if refusal != nil {
 		return in, refusal
 	}
-	fill(reflect.ValueOf(&in).Elem(), d.schema.root, value{k: kArray, a: valid})
+	if err := fill(reflect.ValueOf(&in).Elem(), d.schema.root, value{k: kArray, a: valid}, ""); err != nil {
+		var zero T
+
+		return zero, failure(err)
+	}
 
 	return in, nil
 }

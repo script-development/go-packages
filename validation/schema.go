@@ -321,14 +321,14 @@ func (c *compiled) walk(t reflect.Type, prefix []string, setRules map[string][]d
 		}
 		items, hasItems := tags["items"]
 		scalars := f.kind == kindList && elem.Elem().Kind() != reflect.Struct
-		if hasItems != scalars || scalars && len(sets) > 0 || !scalars && len(chosenItems) > 0 {
+		if (hasItems || len(chosenItems) > 0) != scalars || scalars && len(sets) > 0 {
 			return nil, fmt.Errorf("validation: %s: a Field[[]string] or Field[[]int64] takes an items tag beside rules, and nothing else does", where)
 		}
 		switch {
 		case f.kind == kindList && strings.Count(strings.Join(prefix, "."), "*") > 1:
 			return nil, fmt.Errorf("validation: %s is a list inside a list inside a list's items", where)
 		case scalars:
-			if f.item, err = c.items(items, chosenItems, elem.Elem(), path, setRules); err != nil {
+			if f.item, err = c.items(items, hasItems, chosenItems, elem.Elem(), path, setRules); err != nil {
 				return nil, fmt.Errorf("validation: %s: items: %w", where, err)
 			}
 		case f.kind == kindObject:
@@ -349,11 +349,15 @@ func (c *compiled) walk(t reflect.Type, prefix []string, setRules map[string][]d
 }
 
 // items declares a list's items rules at <path>.*, right after the list's own, and each chosen
-// set's items.<name> rules there, and returns the kind they fix.
-func (c *compiled) items(text string, chosen map[string][]rule, t reflect.Type, path []string, setRules map[string][]declared) (fieldKind, error) {
-	rules, err := parseRules(text, c.apps)
-	if err != nil {
-		return 0, err
+// set's items.<name> rules there, and returns the kind they fix. Without a base items tag that
+// fixes a kind, every set fixes it, so an item is either judged by a type rule or by none.
+func (c *compiled) items(text string, hasBase bool, chosen map[string][]rule, t reflect.Type, path []string, setRules map[string][]declared) (fieldKind, error) {
+	var rules []rule
+	if hasBase {
+		var err error
+		if rules, err = parseRules(text, c.apps); err != nil {
+			return 0, err
+		}
 	}
 	for _, set := range append([][]rule{rules}, slices.Collect(maps.Values(chosen))...) {
 		for _, r := range set {
@@ -362,17 +366,25 @@ func (c *compiled) items(text string, chosen map[string][]rule, t reflect.Type, 
 			}
 		}
 	}
-	k, err := kindOf(rules, t)
-	if err != nil {
-		return 0, err
-	}
 	at := append(append([]string(nil), path...), "*")
-	c.base = append(c.base, declared{path: at, rules: rules})
+	if hasBase {
+		c.base = append(c.base, declared{path: at, rules: rules})
+	}
+	typed := hasBase && (len(kinds(rules)) > 0 || len(chosen) == 0)
+	var k fieldKind
+	if typed {
+		var err error
+		if k, err = kindOf(rules, t); err != nil {
+			return 0, err
+		}
+	}
 	for _, name := range sortedKeys(chosen) {
-		if len(kinds(chosen[name])) > 0 {
-			if _, err := kindOf(chosen[name], t); err != nil {
+		if !typed || len(kinds(chosen[name])) > 0 {
+			sk, err := kindOf(chosen[name], t)
+			if err != nil {
 				return 0, fmt.Errorf("items.%s: %w", name, err)
 			}
+			k = sk
 		}
 		setRules[name] = append(setRules[name], declared{path: at, rules: chosen[name]})
 	}
@@ -586,9 +598,10 @@ func parseTag(tag reflect.StructTag) (map[string]string, error) {
 	}
 }
 
-// fill sets each field of dst from the validated input. A value that doesn't fit the field's Go
-// type, which only an item no rule judged can hold, leaves the field absent.
-func fill(dst reflect.Value, s *schema, node value) {
+// fill sets each field of dst from the validated input, whose dotted keys start with prefix. A
+// value that doesn't fit the field's Go type, which only an item no rule judged can hold, leaves
+// the field absent, unless convert refuses it.
+func fill(dst reflect.Value, s *schema, node value, prefix string) error {
 	for _, f := range s.fields {
 		v, ok := node.a.get(phpKey(f.key))
 		if !ok {
@@ -600,13 +613,52 @@ func fill(dst reflect.Value, s *schema, node value) {
 
 			continue
 		}
-		if x, ok := convert(f, into.elem(), v); ok {
+		x, ok, err := convert(f, into.elem(), v, prefix+f.key)
+		if err != nil {
+			return err
+		}
+		if ok {
 			into.set(x)
 		}
 	}
+
+	return nil
 }
 
-func convert(f field, t reflect.Type, v value) (reflect.Value, bool) {
+// convert is v as t, where at is v's dotted key. An item of a list of strings or int64s that t
+// can't hold is an error: no rule judged it, and a Go slice has no absent item.
+func convert(f field, t reflect.Type, v value, at string) (reflect.Value, bool, error) {
+	switch {
+	case f.kind == kindObject && v.k == kArray:
+		x := reflect.New(t).Elem()
+
+		return x, true, fill(x, f.elem, v, at+".")
+	case f.kind == kindList && v.k == kArray:
+		x := reflect.MakeSlice(t, v.a.len(), v.a.len())
+		for n, item := range v.a.vals {
+			switch {
+			case f.elem == nil:
+				y, ok := scalar(field{kind: f.item}, item)
+				if !ok {
+					return reflect.Value{}, false, fmt.Errorf("validation: %s.%s holds %s, which no rule judged and a %s can't hold",
+						at, v.a.keys[n].text(), phpType(item), t)
+				}
+				x.Index(n).Set(y)
+			case item.k == kArray:
+				if err := fill(x.Index(n), f.elem, item, at+"."+v.a.keys[n].text()+"."); err != nil {
+					return reflect.Value{}, false, err
+				}
+			}
+		}
+
+		return x, true, nil
+	}
+	x, ok := scalar(f, v)
+
+	return x, ok, nil
+}
+
+func scalar(f field, v value) (reflect.Value, bool) {
 	switch f.kind {
 	case kindString:
 		return reflect.ValueOf(v.s), v.k == kString
@@ -629,34 +681,16 @@ func convert(f field, t reflect.Type, v value) (reflect.Value, bool) {
 		if t, ok := parseInstant(v.s); ok && v.k == kString {
 			return reflect.ValueOf(Date{text: v.s, unix: t.unix, nsec: t.nsec, offset: t.offset}), true
 		}
-	case kindObject:
-		if v.k == kArray {
-			x := reflect.New(t).Elem()
-			fill(x, f.elem, v)
-
-			return x, true
-		}
 	case kindFile:
 		if v.k == kFile {
 			return reflect.ValueOf(v.check()), true
 		}
-	case kindList:
-		if v.k == kArray {
-			x := reflect.MakeSlice(t, v.a.len(), v.a.len())
-			for n, item := range v.a.vals {
-				switch {
-				case f.elem == nil:
-					if y, ok := convert(field{kind: f.item}, t.Elem(), item); ok {
-						x.Index(n).Set(y)
-					}
-				case item.k == kArray:
-					fill(x.Index(n), f.elem, item)
-				}
-			}
-
-			return x, true
-		}
 	}
 
 	return reflect.Value{}, false
+}
+
+// phpType names the PHP type of v, for an error.
+func phpType(v value) string {
+	return [...]string{kNull: "null", kBool: "a bool", kInt: "an int", kFloat: "a float", kString: "a string", kArray: "an array", kFile: "a file"}[v.k]
 }

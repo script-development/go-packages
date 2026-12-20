@@ -104,6 +104,34 @@
             "body": "{\"ids\":[1,3],\"picks\":[2]}",
             "status": 200,
             "response": "{\"valid\":{\"ids\":[1,3],\"picks\":[2]}}"
+        },
+        {
+            "name": "set-only items over the cap answer with the list's rules alone",
+            "path": "/api/ledger/only",
+            "body": "{\"ids\":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,\"x\",null]}",
+            "status": 422,
+            "response": "{\"message\":\"The ids field must not have more than 100 items.\",\"errors\":{\"ids\":[\"The ids field must not have more than 100 items.\"]}}"
+        },
+        {
+            "name": "set-only items at the cap are judged",
+            "path": "/api/ledger/only",
+            "body": "{\"ids\":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,\"x\",9]}",
+            "status": 422,
+            "response": "{\"message\":\"The ids.98 field must be an integer. (and 1 more error)\",\"errors\":{\"ids.98\":[\"The ids.98 field must be an integer.\"],\"ids.99\":[\"The selected ids.99 is invalid.\"]}}"
+        },
+        {
+            "name": "set-only items within the cap are judged",
+            "path": "/api/ledger/only",
+            "body": "{\"ids\":[1,\"x\",9]}",
+            "status": 422,
+            "response": "{\"message\":\"The ids.1 field must be an integer. (and 1 more error)\",\"errors\":{\"ids.1\":[\"The ids.1 field must be an integer.\"],\"ids.2\":[\"The selected ids.2 is invalid.\"]}}"
+        },
+        {
+            "name": "set-only items within the cap pass",
+            "path": "/api/ledger/only",
+            "body": "{\"ids\":[2,\"3\"]}",
+            "status": 200,
+            "response": "{\"valid\":{\"ids\":[2,\"3\"]}}"
         }
     ],
     "recorded_with": {
