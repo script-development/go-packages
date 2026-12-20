@@ -45,10 +45,11 @@ type compiled struct {
 }
 
 // rulesFor is what the FormRequest's rules() returns for this input: the base rules, then the set
-// the selector names, when it is exactly one of the selector's values.
+// the selector names, when it is a string that is exactly one of the selector's values. A file
+// never is: rules() reads input(), which holds no files.
 func (c *compiled) rulesFor(data *array) []declared {
 	if c.selector != "" {
-		if v, ok := data.get(phpKey(c.selector)); ok {
+		if v, ok := data.get(phpKey(c.selector)); ok && v.k == kString {
 			if set, ok := c.sets[v.s]; ok {
 				return append(append([]declared(nil), c.base...), set...)
 			}
