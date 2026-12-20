@@ -1,0 +1,20 @@
+<?php
+
+namespace App\Http\Requests;
+
+use Illuminate\Foundation\Http\FormRequest;
+
+class StampSetRequest extends FormRequest
+{
+    public function rules(): array
+    {
+        return [
+            'slots' => ['sometimes', 'array'],
+            'slots.*.id' => ['integer', 'distinct'],
+            'slots.*.tag' => ['sometimes', 'string', 'distinct'],
+            'slots.*.pick' => ['sometimes', 'integer', 'in_array:pool.*.code_id'],
+            'pool' => ['sometimes', 'array'],
+            'pool.*.code_id' => ['integer'],
+        ];
+    }
+}

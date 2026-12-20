@@ -181,6 +181,7 @@ func answerWith(t *testing.T, r fixtureRow, p Policy, o *Options) (int, string) 
 			route("POST "+prefix+"/never-trim", MustNew[NeverTrimAccount](p).validate)
 			route("POST "+prefix+"/remarks", MustNewWith[Remark](p, Options{Messages: remarks}).validate)
 			route("POST "+prefix+"/emails", MustNew[EmailAddress](p).validate)
+			route("POST "+prefix+"/stamp-sets", MustNew[StampSet](p).validate)
 
 			continue
 		}
@@ -191,6 +192,7 @@ func answerWith(t *testing.T, r fixtureRow, p Policy, o *Options) (int, string) 
 		route("POST "+prefix+"/accounts", MustNewWith[Account](p, *o).validate)
 		route("POST "+prefix+"/never-trim", MustNewWith[NeverTrimAccount](p, *o).validate)
 		route("POST "+prefix+"/emails", MustNewWith[EmailAddress](p, *o).validate)
+		route("POST "+prefix+"/stamp-sets", MustNewWith[StampSet](p, *o).validate)
 		withRemarks := *o
 		withRemarks.Messages = remarks
 		route("POST "+prefix+"/remarks", MustNewWith[Remark](p, withRemarks).validate)

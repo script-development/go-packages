@@ -99,6 +99,12 @@ func compile(t reflect.Type, apps map[string]*Rule) (*compiled, error) {
 					c.root.confirm(other)
 				}
 			}
+			if r.name == "distinct" && indexOf(d.path, "*") < 0 {
+				return nil, fmt.Errorf("validation: distinct on %s needs a list's items", strings.Join(d.path, "."))
+			}
+			if r.name == "in_array" && (!known[r.params[0]] || !strings.Contains(r.params[0], "*")) {
+				return nil, fmt.Errorf("validation: in_array:%s names no list items of %s", r.params[0], t)
+			}
 		}
 	}
 
@@ -321,7 +327,7 @@ func onlyText(values []string) bool {
 var params = map[string]int{
 	"required": 0, "sometimes": 0, "nullable": 0, "string": 0, "integer": 0, "numeric": 0,
 	"array": 0, "date": 0, "in": -1, "min": 1, "max": 1, "after": 1, "boolean": 0, "confirmed": 2, "email": 2,
-	"bail": 0,
+	"bail": 0, "distinct": 0, "in_array": 1,
 }
 
 func parseRules(text string, apps map[string]*Rule) ([]rule, error) {
@@ -346,6 +352,9 @@ func parseRules(text string, apps map[string]*Rule) ([]rule, error) {
 		}
 		if name == "boolean" && args == "strict" {
 			want = 1
+		}
+		if name == "distinct" && hasArgs {
+			return nil, fmt.Errorf("rule %q isn't carried: only distinct is, without strict or ignore_case", part)
 		}
 		r := rule{name: name}
 		if hasArgs {
