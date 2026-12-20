@@ -28,10 +28,10 @@
 // part.
 //
 // The rules are bail, required, sometimes, nullable, string, integer, numeric, boolean, array, in,
-// min, max, date, after, confirmed, distinct and in_array. They judge the input as Laravel does:
-// after json_decode and the skeleton's TrimStrings and ConvertEmptyStringsToNull middleware, on
-// PHP's values, with PHP's comparisons. MustNewWith also takes Options, such as a Catalog of an
-// app's own lines in its locale.
+// min, max, between, date, date_format, after, confirmed, uuid, distinct and in_array. They judge
+// the input as Laravel does: after json_decode and the skeleton's TrimStrings and
+// ConvertEmptyStringsToNull middleware, on PHP's values, with PHP's comparisons. MustNewWith also
+// takes Options, such as a Catalog of an app's own lines in its locale.
 package validation
 
 import (

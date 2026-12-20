@@ -1,0 +1,309 @@
+{
+    "rows": [
+        {
+            "name": "file as label, 1 KB",
+            "path": "/api/stamps",
+            "content_type": "multipart/form-data; boundary=b0und",
+            "body_parts": [
+                [
+                    "--b0und\r\nContent-Disposition: form-data; name=\"code\"\r\n\r\n1b4e28ba-2fa1-11d2-883f-0016d3cca427\r\n",
+                    1
+                ],
+                [
+                    "--b0und\r\nContent-Disposition: form-data; name=\"label\"; filename=\"f.txt\"\r\nContent-Type: text/plain\r\n\r\n",
+                    1
+                ],
+                [
+                    "a",
+                    1024
+                ],
+                [
+                    "\r\n",
+                    1
+                ],
+                [
+                    "--b0und--\r\n",
+                    1
+                ]
+            ],
+            "status": 422,
+            "response": "{\"message\":\"The label field must be a string. (and 1 more error)\",\"errors\":{\"label\":[\"The label field must be a string.\",\"The label field must be between 2 and 4 kilobytes.\"]}}"
+        },
+        {
+            "name": "file as label, 3 KB",
+            "path": "/api/stamps",
+            "content_type": "multipart/form-data; boundary=b0und",
+            "body_parts": [
+                [
+                    "--b0und\r\nContent-Disposition: form-data; name=\"code\"\r\n\r\n1b4e28ba-2fa1-11d2-883f-0016d3cca427\r\n",
+                    1
+                ],
+                [
+                    "--b0und\r\nContent-Disposition: form-data; name=\"label\"; filename=\"f.txt\"\r\nContent-Type: text/plain\r\n\r\n",
+                    1
+                ],
+                [
+                    "a",
+                    3072
+                ],
+                [
+                    "\r\n",
+                    1
+                ],
+                [
+                    "--b0und--\r\n",
+                    1
+                ]
+            ],
+            "status": 422,
+            "response": "{\"message\":\"The label field must be a string.\",\"errors\":{\"label\":[\"The label field must be a string.\"]}}"
+        },
+        {
+            "name": "file as label, 5 KB",
+            "path": "/api/stamps",
+            "content_type": "multipart/form-data; boundary=b0und",
+            "body_parts": [
+                [
+                    "--b0und\r\nContent-Disposition: form-data; name=\"code\"\r\n\r\n1b4e28ba-2fa1-11d2-883f-0016d3cca427\r\n",
+                    1
+                ],
+                [
+                    "--b0und\r\nContent-Disposition: form-data; name=\"label\"; filename=\"f.txt\"\r\nContent-Type: text/plain\r\n\r\n",
+                    1
+                ],
+                [
+                    "a",
+                    5000
+                ],
+                [
+                    "\r\n",
+                    1
+                ],
+                [
+                    "--b0und--\r\n",
+                    1
+                ]
+            ],
+            "status": 422,
+            "response": "{\"message\":\"The label field must be a string. (and 1 more error)\",\"errors\":{\"label\":[\"The label field must be a string.\",\"The label field must be between 2 and 4 kilobytes.\"]}}"
+        },
+        {
+            "name": "file as label, failed upload",
+            "path": "/api/stamps",
+            "content_type": "multipart/form-data; boundary=b0und",
+            "body_parts": [
+                [
+                    "--b0und\r\nContent-Disposition: form-data; name=\"code\"\r\n\r\n1b4e28ba-2fa1-11d2-883f-0016d3cca427\r\n",
+                    1
+                ],
+                [
+                    "--b0und\r\nContent-Disposition: form-data; name=\"MAX_FILE_SIZE\"\r\n\r\n1\r\n",
+                    1
+                ],
+                [
+                    "--b0und\r\nContent-Disposition: form-data; name=\"label\"; filename=\"f.txt\"\r\nContent-Type: text/plain\r\n\r\n",
+                    1
+                ],
+                [
+                    "a",
+                    2
+                ],
+                [
+                    "\r\n",
+                    1
+                ],
+                [
+                    "--b0und--\r\n",
+                    1
+                ]
+            ],
+            "status": 422,
+            "response": "{\"message\":\"The label failed to upload.\",\"errors\":{\"label\":[\"The label failed to upload.\"]}}"
+        },
+        {
+            "name": "file as level, 9 KB",
+            "path": "/api/stamps",
+            "content_type": "multipart/form-data; boundary=b0und",
+            "body_parts": [
+                [
+                    "--b0und\r\nContent-Disposition: form-data; name=\"code\"\r\n\r\n1b4e28ba-2fa1-11d2-883f-0016d3cca427\r\n",
+                    1
+                ],
+                [
+                    "--b0und\r\nContent-Disposition: form-data; name=\"level\"; filename=\"f.txt\"\r\nContent-Type: text/plain\r\n\r\n",
+                    1
+                ],
+                [
+                    "a",
+                    9216
+                ],
+                [
+                    "\r\n",
+                    1
+                ],
+                [
+                    "--b0und--\r\n",
+                    1
+                ]
+            ],
+            "status": 422,
+            "response": "{\"message\":\"The level field must be an integer. (and 1 more error)\",\"errors\":{\"level\":[\"The level field must be an integer.\",\"The level field must be between 1 and 7.\"]}}"
+        },
+        {
+            "name": "file as marks, 5 KB",
+            "path": "/api/stamps",
+            "content_type": "multipart/form-data; boundary=b0und",
+            "body_parts": [
+                [
+                    "--b0und\r\nContent-Disposition: form-data; name=\"code\"\r\n\r\n1b4e28ba-2fa1-11d2-883f-0016d3cca427\r\n",
+                    1
+                ],
+                [
+                    "--b0und\r\nContent-Disposition: form-data; name=\"marks\"; filename=\"f.txt\"\r\nContent-Type: text/plain\r\n\r\n",
+                    1
+                ],
+                [
+                    "a",
+                    5120
+                ],
+                [
+                    "\r\n",
+                    1
+                ],
+                [
+                    "--b0und--\r\n",
+                    1
+                ]
+            ],
+            "status": 422,
+            "response": "{\"message\":\"The marks field must be an array. (and 1 more error)\",\"errors\":{\"marks\":[\"The marks field must be an array.\",\"The marks field must have between 1 and 3 items.\"]}}"
+        },
+        {
+            "name": "file as code",
+            "path": "/api/stamps",
+            "content_type": "multipart/form-data; boundary=b0und",
+            "body_parts": [
+                [
+                    "--b0und\r\nContent-Disposition: form-data; name=\"code\"; filename=\"f.txt\"\r\nContent-Type: text/plain\r\n\r\n",
+                    1
+                ],
+                [
+                    "a",
+                    36
+                ],
+                [
+                    "\r\n",
+                    1
+                ],
+                [
+                    "--b0und--\r\n",
+                    1
+                ]
+            ],
+            "status": 422,
+            "response": "{\"message\":\"The code field must be a valid UUID.\",\"errors\":{\"code\":[\"The code field must be a valid UUID.\"]}}"
+        },
+        {
+            "name": "file as day",
+            "path": "/api/stamps",
+            "content_type": "multipart/form-data; boundary=b0und",
+            "body_parts": [
+                [
+                    "--b0und\r\nContent-Disposition: form-data; name=\"code\"\r\n\r\n1b4e28ba-2fa1-11d2-883f-0016d3cca427\r\n",
+                    1
+                ],
+                [
+                    "--b0und\r\nContent-Disposition: form-data; name=\"day\"; filename=\"f.txt\"\r\nContent-Type: text/plain\r\n\r\n",
+                    1
+                ],
+                [
+                    "a",
+                    10
+                ],
+                [
+                    "\r\n",
+                    1
+                ],
+                [
+                    "--b0und--\r\n",
+                    1
+                ]
+            ],
+            "status": 422,
+            "response": "{\"message\":\"The day field must match the format Y-m-d.\",\"errors\":{\"day\":[\"The day field must match the format Y-m-d.\"]}}"
+        },
+        {
+            "name": "file named as a uuid as code",
+            "path": "/api/stamps",
+            "content_type": "multipart/form-data; boundary=b0und",
+            "body_parts": [
+                [
+                    "--b0und\r\nContent-Disposition: form-data; name=\"code\"; filename=\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\"\r\nContent-Type: text/plain\r\n\r\n",
+                    1
+                ],
+                [
+                    "a",
+                    36
+                ],
+                [
+                    "\r\n",
+                    1
+                ],
+                [
+                    "--b0und--\r\n",
+                    1
+                ]
+            ],
+            "status": 422,
+            "response": "{\"message\":\"The code field must be a valid UUID.\",\"errors\":{\"code\":[\"The code field must be a valid UUID.\"]}}"
+        },
+        {
+            "name": "file named as a date as day",
+            "path": "/api/stamps",
+            "content_type": "multipart/form-data; boundary=b0und",
+            "body_parts": [
+                [
+                    "--b0und\r\nContent-Disposition: form-data; name=\"code\"\r\n\r\n1b4e28ba-2fa1-11d2-883f-0016d3cca427\r\n",
+                    1
+                ],
+                [
+                    "--b0und\r\nContent-Disposition: form-data; name=\"day\"; filename=\"2026-01-01\"\r\nContent-Type: text/plain\r\n\r\n",
+                    1
+                ],
+                [
+                    "a",
+                    10
+                ],
+                [
+                    "\r\n",
+                    1
+                ],
+                [
+                    "--b0und--\r\n",
+                    1
+                ]
+            ],
+            "status": 422,
+            "response": "{\"message\":\"The day field must match the format Y-m-d.\",\"errors\":{\"day\":[\"The day field must match the format Y-m-d.\"]}}"
+        }
+    ],
+    "recorded_with": {
+        "laravel/framework": "v13.46.0",
+        "nesbot/carbon": "3.15.2",
+        "brick/math": "1.0.0",
+        "symfony/http-foundation": "v8.2.2",
+        "egulias/email-validator": "4.0.5",
+        "doctrine/lexer": "3.0.3",
+        "icu": "74.2",
+        "php": "8.5.12",
+        "pcre2": "10.42",
+        "post_max_size": "0",
+        "max_input_vars": "1000",
+        "max_input_nesting_level": "64",
+        "upload_max_filesize": "2M",
+        "max_file_uploads": "20",
+        "max_multipart_body_parts": "-1",
+        "display_errors": "",
+        "arg_separator.input": "&"
+    }
+}

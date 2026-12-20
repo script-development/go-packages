@@ -95,6 +95,7 @@ func answerForm(t *testing.T, method, path, contentType string, body []byte, o O
 	route("POST /api/hex/entries", entries, true)
 	route("POST /api/notes", MustNewWith[Note](Policy{MaxBytes: noBound}, o).validate, false)
 	route("POST /api/emails", MustNewWith[EmailAddress](Policy{MaxBytes: noBound}, o).validate, false)
+	route("POST /api/stamps", MustNewWith[Stamp](Policy{MaxBytes: noBound}, o).validate, false)
 	route("POST /api/stamp-picks", MustNewWith[StampPicks](Policy{MaxBytes: noBound}, o).validate, false)
 	route("POST /api/stamp-sets", MustNewWith[StampSet](Policy{MaxBytes: noBound}, o).validate, false)
 	route("POST /api/crates/{crate}", MustNewWith[Crate](Policy{MaxBytes: noBound}, o).validate, false)

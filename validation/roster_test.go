@@ -194,7 +194,7 @@ func TestRosterMustNewRefuses(t *testing.T) {
 		}, "items: its rules don't fit a Field[int64]"},
 		{"items with two types", func() {
 			MustNew[struct {
-				A Field[[]int64] `json:"a" rules:"array" items:"integer|numeric"`
+				A Field[[]int64] `json:"a" rules:"array" items:"integer|string"`
 			}](Policy{MaxBytes: noBound})
 		}, "items: its rules need exactly one of"},
 		{"an empty items tag", func() {
