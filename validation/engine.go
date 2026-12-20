@@ -46,7 +46,7 @@ func (a *attribute) has(name string) bool {
 	return false
 }
 
-// declared is a rule from a tag: a path whose segments may hold one "*".
+// declared is a rule from a tag: a path whose segments may hold two "*".
 type declared struct {
 	path  []string
 	rules []rule
@@ -113,30 +113,40 @@ func newValidator(data *array, rules []declared, c *catalog) *validator {
 }
 
 func (v *validator) expand(d declared) {
-	star := indexOf(d.path, "*")
-	prefix, suffix := keysOf(d.path[:star]), keysOf(d.path[star+1:])
-	items, ok := lookup(v.root(), prefix)
-	if !ok || items.k != kArray {
-		return
-	}
 	pattern := strings.Join(d.path, ".")
 	var held []*attribute
-	for n, k := range items.a.keys {
-		path := append(append(append(make([]key, 0, len(prefix)+1+len(suffix)), prefix...), k), suffix...)
-		a := newAttribute(path, d.rules)
-		a.pattern, a.star = pattern, star
-		v.implicit[a.enc] = true
-		v.implicit[pattern] = true
-		// Laravel fills a path that ends in a key with null before it reads the keys, but not one
-		// that ends in "*": an item that is a non-empty array is found there only through its
-		// own keys, and added after every other item.
-		if item := items.a.vals[n]; len(suffix) == 0 && item.k == kArray && item.a.len() > 0 {
-			held = append(held, a)
-
-			continue
+	var walk func(node value, at []key, rest []string)
+	walk = func(node value, at []key, rest []string) {
+		star := indexOf(rest, "*")
+		prefix := append(append([]key(nil), at...), keysOf(rest[:star])...)
+		items, ok := lookup(node, keysOf(rest[:star]))
+		if !ok || items.k != kArray {
+			return
 		}
-		v.attrs = append(v.attrs, a)
+		suffix := rest[star+1:]
+		for n, k := range items.a.keys {
+			path := append(append(make([]key, 0, len(prefix)+1+len(suffix)), prefix...), k)
+			if indexOf(suffix, "*") >= 0 {
+				walk(items.a.vals[n], path, suffix)
+
+				continue
+			}
+			a := newAttribute(append(path, keysOf(suffix)...), d.rules)
+			a.pattern, a.star = pattern, indexOf(d.path, "*")
+			v.implicit[a.enc] = true
+			v.implicit[pattern] = true
+			// Laravel fills a path that ends in a key with null before it reads the keys, but not one
+			// that ends in "*": an item that is a non-empty array is found there only through its
+			// own keys, and added after every other item.
+			if item := items.a.vals[n]; len(suffix) == 0 && item.k == kArray && item.a.len() > 0 {
+				held = append(held, a)
+
+				continue
+			}
+			v.attrs = append(v.attrs, a)
+		}
 	}
+	walk(v.root(), nil, d.path)
 	v.attrs = append(v.attrs, held...)
 }
 
