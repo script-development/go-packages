@@ -91,16 +91,18 @@ func (v *validator) distinct(a *attribute, val value) bool {
 	}
 	_, compare := distinctGroups(val)
 	for _, g := range compare {
-		candidates, ok := set.groups[g]
+		candidates := set.groups[g]
 		if id, isEqualTo := strings.CutPrefix(g, "equal-to:"); isEqualTo {
-			if candidates, ok = set.equalTo[id]; !ok {
+			equal, ok := set.equalTo[id]
+			if !ok {
 				for n := range set.vals {
 					if looseEqual(set.vals[n], val) {
-						candidates = append(candidates, n)
+						equal = append(equal, n)
 					}
 				}
-				set.equalTo[id] = candidates
+				set.equalTo[id] = equal
 			}
+			candidates = equal
 		}
 		for _, n := range candidates {
 			if set.items[n] != a.path[a.star] && looseEqual(set.vals[n], val) {
