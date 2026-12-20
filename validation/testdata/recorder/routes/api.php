@@ -84,3 +84,7 @@ Route::post('/trimform/hex', function (Requests\TrimFormRequest $request) {
 
     return response()->json(['valid' => $hex($valid)]);
 });
+
+Route::post('/roster', fn (Requests\RosterRequest $request) => response()->json(['valid' => $request->validated()]));
+Route::post('/plain/roster', fn (Requests\PlainRosterRequest $request) => response()->json(['valid' => $request->validated()]));
+Route::post('/known/roster', fn (Requests\KnownRosterRequest $request) => response()->json(['valid' => $request->validated()]));

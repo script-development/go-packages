@@ -21,8 +21,9 @@
 // `rules` hold whatever the request holds. One top-level field may carry `select`: its values name
 // rule sets, and a field's `rules.<value>` hold only when the selector is exactly that string, as
 // a FormRequest whose rules() matches on it. The rules are the base ones, then the chosen set's.
-// A struct field is a nested object whose keys are dotted (mark.code), and a slice of structs a
-// list or object whose items each get the item's rules (readings.*.label).
+// A struct field is a nested object whose keys are dotted (mark.code), a slice of structs a list
+// or object whose items each get the item's rules (readings.*.label), and a []string or []int64
+// one whose items each get its items tag's rules (names.*).
 //
 // The rules are bail, required, sometimes, nullable, string, integer, numeric, boolean, array, in,
 // min, max, date, after and confirmed. They judge the input as Laravel does: after json_decode and

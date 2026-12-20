@@ -106,12 +106,22 @@ func (v *validator) expand(d declared) {
 	if !ok || items.k != kArray {
 		return
 	}
-	for _, k := range items.a.keys {
+	var held []*attribute
+	for n, k := range items.a.keys {
 		path := append(append(append(make([]key, 0, len(prefix)+1+len(suffix)), prefix...), k), suffix...)
 		a := newAttribute(path, d.rules)
 		v.implicit[a.enc] = true
+		// Laravel fills a path that ends in a key with null before it reads the keys, but not one
+		// that ends in "*": an item that is a non-empty array is found there only through its
+		// own keys, and added after every other item.
+		if item := items.a.vals[n]; len(suffix) == 0 && item.k == kArray && item.a.len() > 0 {
+			held = append(held, a)
+
+			continue
+		}
 		v.attrs = append(v.attrs, a)
 	}
+	v.attrs = append(v.attrs, held...)
 }
 
 // placeholderKey is the attribute as Laravel holds it, with each "." and "*" inside a key
