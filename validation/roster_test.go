@@ -1,10 +1,12 @@
 package validation
 
 import (
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
 	"strings"
+	"sync/atomic"
 	"testing"
 )
 
@@ -150,5 +152,43 @@ func TestRosterMustNewRefuses(t *testing.T) {
 			}()
 			c.new()
 		})
+	}
+}
+
+// TestRosterMaxBytes holds a list of scalars to MaxBytes: a body read past it is answered 413
+// before any item is judged.
+func TestRosterMaxBytes(t *testing.T) {
+	t.Parallel()
+
+	var judged atomic.Int64
+	counted := Rule{Name: "counted", Check: func(string, any, []string) bool {
+		judged.Add(1)
+
+		return true
+	}}
+	type list struct {
+		Names Field[[]string] `json:"names" rules:"array" items:"string|counted"`
+	}
+	body := `{"names":[` + strings.Repeat(`"a",`, 999) + `"a"]}`
+	for _, c := range []struct {
+		max    int64
+		status int
+		judged int64
+	}{
+		{noBound, http.StatusOK, 1000},
+		{1024, http.StatusRequestEntityTooLarge, 0},
+	} {
+		judged.Store(0)
+		// A body of unknown length, so that only the bytes read can find it too long.
+		req := httptest.NewRequest(http.MethodPost, "/", io.MultiReader(strings.NewReader(body)))
+		req.Header.Set("Content-Type", "application/json")
+		_, refusal := MustNewWith[list](Policy{MaxBytes: c.max}, Options{Rules: []Rule{counted}}).validate(req)
+		status := http.StatusOK
+		if refusal != nil {
+			status = refusal.Status
+		}
+		if status != c.status || judged.Load() != c.judged {
+			t.Errorf("MaxBytes %d: got %d with %d items judged, want %d with %d", c.max, status, judged.Load(), c.status, c.judged)
+		}
 	}
 }
