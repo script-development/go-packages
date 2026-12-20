@@ -433,22 +433,37 @@ func TestFieldHoldsNoInterface(t *testing.T) {
 
 // TestPlaceholderGrowth holds what keys' own placeholders add to messages to maxGrowth: an item key
 // that holds ":index" n times, under a numeric segment of 19 digits, makes a message of about three
-// times the key, and past the bound the answer is the 500 PHP gives once memory_limit stops it.
+// times the key, once for each :attribute in the line, and past the bound the answer is the 500 PHP
+// gives once memory_limit stops it.
 func TestPlaceholderGrowth(t *testing.T) {
 	t.Parallel()
 
 	for _, c := range []struct {
 		repeat int
+		line   string
 		status int
-	}{{1000, http.StatusUnprocessableEntity}, {1_300_000, http.StatusInternalServerError}} {
+	}{
+		{1000, "", http.StatusUnprocessableEntity},
+		{1_300_000, "", http.StatusInternalServerError},
+		{1_000_000, ":attribute.", http.StatusUnprocessableEntity},
+		{1_000_000, ":attribute, :attribute.", http.StatusInternalServerError},
+	} {
 		key := strings.Repeat(":index", c.repeat)
 		req := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(`{"kind":"sample","group":"g","weight":1,"readings":{"9223372036854775807":{"label":"a","value":1,"`+key+`":1}}}`))
 		req.Header.Set("Content-Type", "application/json")
-		_, refusal := MustNew[Entry](Policy{KnownFields: true}).Decode(req)
-		if refusal == nil || refusal.Status != c.status {
-			t.Fatalf("%d placeholders: %+v", c.repeat, refusal)
+		var o Options
+		if c.line != "" {
+			o.Catalog = Catalog{Lines: map[string]string{"missing": c.line}}
 		}
-		if c.status == http.StatusUnprocessableEntity && strings.Count(string(refusal.Body), "9223372036854775807") != 2*c.repeat+3 {
+		_, refusal := MustNewWith[Entry](Policy{KnownFields: true}, o).Decode(req)
+		if refusal == nil || refusal.Status != c.status {
+			status := http.StatusOK
+			if refusal != nil {
+				status = refusal.Status
+			}
+			t.Fatalf("%d placeholders, line %q: answered %d", c.repeat, c.line, status)
+		}
+		if c.line == "" && c.status == http.StatusUnprocessableEntity && strings.Count(string(refusal.Body), "9223372036854775807") != 2*c.repeat+3 {
 			t.Errorf("the key's placeholders weren't filled: %.300s", refusal.Body)
 		}
 	}

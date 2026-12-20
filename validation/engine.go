@@ -534,10 +534,16 @@ func (v *validator) line(a *attribute, r rule) string {
 func (v *validator) message(a *attribute, r rule) string {
 	line := v.line(a, r)
 	key := a.name
-	shown := v.displayable(key)
-	shown = v.indexPlaceholder("", shown, key, "index", func(n int64) string { return strconv.FormatInt(n, 10) })
+	written := v.displayable(key)
+	shown := v.indexPlaceholder("", written, key, "index", func(n int64) string { return strconv.FormatInt(n, 10) })
 	shown = v.indexPlaceholder("", shown, key, "position", func(n int64) string { return strconv.FormatInt(n+1, 10) })
 	shown = v.indexPlaceholder("", shown, key, "ordinal-position", func(n int64) string { return ordinal(n + 1) })
+	// The expansion was counted once; each further copy the line holds adds it again.
+	if copies := strings.Count(line, ":attribute") + strings.Count(line, ":ATTRIBUTE") + strings.Count(line, ":Attribute"); copies > 1 {
+		if v.grown += (copies - 1) * (len(shown) - len(written)); v.grown > maxGrowth {
+			v.exhausted = true
+		}
+	}
 	values := map[string]string{":attribute": shown, ":ATTRIBUTE": strings.ToUpper(shown), ":Attribute": ucfirst(shown)}
 	if strings.Contains(line, ":input") {
 		if val, _ := v.value(a); val.k != kArray && val.k != kFile {
