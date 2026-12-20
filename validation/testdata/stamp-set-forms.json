@@ -175,6 +175,14 @@
             "body_base64": "LS1iMHVuZA0KQ29udGVudC1EaXNwb3NpdGlvbjogZm9ybS1kYXRhOyBuYW1lPSJzbG90c1swXVt0YWddIjsgZmlsZW5hbWU9ImYudHh0Ig0KDQphDQotLWIwdW5kDQpDb250ZW50LURpc3Bvc2l0aW9uOiBmb3JtLWRhdGE7IG5hbWU9InNsb3RzWzFdW3RhZ10iOyBmaWxlbmFtZT0iZi50eHQiDQpDb250ZW50LVR5cGU6IHRleHQvcGxhaW4NCg0KYWJj",
             "status": 422,
             "response": "{\"message\":\"The slots.0.tag field must be a string. (and 1 more error)\",\"errors\":{\"slots.0.tag\":[\"The slots.0.tag field must be a string.\"],\"slots.1.tag\":[\"The slots.1.tag field must be a string.\"]}}"
+        },
+        {
+            "name": "files of two names, the second twice",
+            "path": "/api/stamp-sets",
+            "content_type": "multipart/form-data; boundary=b0und",
+            "body_base64": "LS1iMHVuZA0KQ29udGVudC1EaXNwb3NpdGlvbjogZm9ybS1kYXRhOyBuYW1lPSJzbG90c1swXVt0YWddIjsgZmlsZW5hbWU9ImYudHh0Ig0KQ29udGVudC1UeXBlOiB0ZXh0L3BsYWluDQoNCmENCi0tYjB1bmQNCkNvbnRlbnQtRGlzcG9zaXRpb246IGZvcm0tZGF0YTsgbmFtZT0ic2xvdHNbMV1bdGFnXSI7IGZpbGVuYW1lPSJnLnR4dCINCkNvbnRlbnQtVHlwZTogdGV4dC9wbGFpbg0KDQphDQotLWIwdW5kDQpDb250ZW50LURpc3Bvc2l0aW9uOiBmb3JtLWRhdGE7IG5hbWU9InNsb3RzWzJdW3RhZ10iOyBmaWxlbmFtZT0iZy50eHQiDQpDb250ZW50LVR5cGU6IHRleHQvcGxhaW4NCg0KYQ0KLS1iMHVuZC0tDQo=",
+            "status": 422,
+            "response": "{\"message\":\"The slots.0.tag field must be a string. (and 4 more errors)\",\"errors\":{\"slots.0.tag\":[\"The slots.0.tag field must be a string.\"],\"slots.1.tag\":[\"The slots.1.tag field must be a string.\",\"The slots.1.tag field has a duplicate value.\"],\"slots.2.tag\":[\"The slots.2.tag field must be a string.\",\"The slots.2.tag field has a duplicate value.\"]}}"
         }
     ],
     "recorded_with": {
