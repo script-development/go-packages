@@ -217,6 +217,7 @@ func TestMustNewRefuses(t *testing.T) {
 		{"AllowDateOnly without ISODates", func() { MustNew[Round](Policy{AllowDateOnly: true, MaxBytes: noBound}) }, "AllowDateOnly needs ISODates"},
 		{"MaxBytes 0", func() { MustNew[Round](Policy{}) }, "MustNew needs MaxBytes above 0"},
 		{"MaxBytes -1", func() { MustNew[Round](Policy{MaxBytes: -1}) }, "MustNew needs MaxBytes above 0"},
+		{"MaxUploadBytes -1", func() { MustNewWith[Round](Policy{MaxBytes: noBound}, Options{MaxUploadBytes: -1}) }, "MaxUploadBytes is below 0"},
 		{"Forms with MaxBytes 0", func() { MustNewWith[Round](Policy{}, Options{Forms: true}) }, "MustNew needs MaxBytes above 0"},
 		{"Forms with MaxBytes -1", func() { MustNewWith[Round](Policy{MaxBytes: -1}, Options{Forms: true}) }, "MustNew needs MaxBytes above 0"},
 		{"email:strict", func() { mustCompile(`json:"a" rules:"email:strict"`) }, `rule "email:strict" `},
