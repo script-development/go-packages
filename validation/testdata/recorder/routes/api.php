@@ -85,6 +85,12 @@ Route::post('/trimform/hex', function (Requests\TrimFormRequest $request) {
     return response()->json(['valid' => $hex($valid)]);
 });
 
+Route::middleware(App\Http\Middleware\LedgerTables::class)->group(function () {
+    Route::post('/ledger', fn (Requests\LedgerRequest $request) => response()->json(['valid' => $request->validated()]));
+    Route::post('/ledger/object', fn (Requests\LedgerObjectRequest $request) => response()->json(['valid' => $request->validated()]));
+    Route::post('/ledger/catalog', fn (Requests\LedgerRequest $request) => response()->json(['valid' => $request->validated()]))
+        ->middleware(App\Http\Middleware\LedgerLocale::class);
+});
 Route::post('/roster', fn (Requests\RosterRequest $request) => response()->json(['valid' => $request->validated()]));
 Route::post('/plain/roster', fn (Requests\PlainRosterRequest $request) => response()->json(['valid' => $request->validated()]));
 Route::post('/known/roster', fn (Requests\KnownRosterRequest $request) => response()->json(['valid' => $request->validated()]));
