@@ -30,10 +30,10 @@ func answerTally(t *testing.T, r fixtureRow) (int, string) {
 		policy Policy
 		stop   bool
 	}{
-		{"/api/tallies", Policy{}, false},
-		{"/api/first/tallies", Policy{}, true},
-		{"/api/first/plain/tallies", Policy{PlainText: true}, true},
-		{"/api/first/known/tallies", Policy{KnownFields: true}, true},
+		{"/api/tallies", Policy{MaxBytes: noBound}, false},
+		{"/api/first/tallies", Policy{MaxBytes: noBound}, true},
+		{"/api/first/plain/tallies", Policy{PlainText: true, MaxBytes: noBound}, true},
+		{"/api/first/known/tallies", Policy{KnownFields: true, MaxBytes: noBound}, true},
 	} {
 		if r.Path == route.path {
 			d := MustNewWith[Tally](route.policy, Options{StopOnFirstFailure: route.stop})
@@ -76,7 +76,7 @@ func TestBailScanBound(t *testing.T) {
 			fmt.Fprintf(&b, `"x%07d*":{"name":7}`, i)
 		}
 		b.WriteString("}}")
-		status, body := serveBody(t, MustNew[Tally](Policy{}).validate, []byte(b.String()))
+		status, body := serveBody(t, MustNew[Tally](Policy{MaxBytes: noBound}).validate, []byte(b.String()))
 		if status != c.status {
 			t.Fatalf("%d items: got %d %s", c.items, status, clip(body))
 		}

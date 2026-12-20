@@ -10,7 +10,7 @@
 //		Weight validation.Field[int64]  `json:"weight" rules.sample:"required|integer|min:1|max:5000"`
 //	}
 //
-//	var entries = validation.MustNew[Entry](validation.Policy{})
+//	var entries = validation.MustNew[Entry](validation.Policy{MaxBytes: 8 << 20})
 //
 //	in, refusal := entries.Decode(r)
 //	if refusal != nil {
@@ -109,11 +109,12 @@ func (d Date) Time() time.Time {
 	return time.Unix(d.unix, int64(d.nsec)).In(time.FixedZone("", int(d.offset)))
 }
 
-// Policy chooses stricter behaviour for one Input. The zero Policy answers as Laravel does, and
-// each Policy only adds refusals to Laravel's: what Laravel refuses stays refused.
+// Policy chooses stricter behaviour for one Input. One that sets only MaxBytes answers as Laravel
+// does, and each other setting only adds refusals to Laravel's: what Laravel refuses stays refused.
 type Policy struct {
-	// MaxBytes, when above 0, answers a body longer than it with Laravel's 413 for post_max_size,
-	// by its Content-Length and by the bytes read, before anything is parsed.
+	// MaxBytes answers a body longer than it with Laravel's 413 for post_max_size, by its
+	// Content-Length and by the bytes read, before anything is parsed. MustNew panics on one that
+	// isn't above 0.
 	MaxBytes int64
 	// ISODates takes a date only as YYYY-MM-DD[T ]hh:mm:ss[.f{1,9}][Z|±hh:mm], a real date and
 	// time, in UTC without an offset; anything else gets the date rule's message.
@@ -139,8 +140,7 @@ type Options struct {
 	// Catalog's.
 	Messages []Line
 	// Forms also reads an application/x-www-form-urlencoded or multipart/form-data body, as PHP
-	// parses it into $_POST and $_FILES and Laravel merges the files into the input. It needs a
-	// Policy.MaxBytes above 0.
+	// parses it into $_POST and $_FILES and Laravel merges the files into the input.
 	Forms bool
 	// NeverTrim holds TrimStrings' except list: Str::is patterns on the dotted key
 	// (items.0.password), whose "*" matches any text, dots included. Laravel's skeleton holds
@@ -173,13 +173,13 @@ type Decoder[T any] struct {
 func MustNew[T any](p Policy) *Decoder[T] { return MustNewWith[T](p, Options{}) }
 
 // MustNewWith is MustNew with Options, and panics also on a Catalog, Messages, NeverTrim or
-// Rules it can't hold, and on Forms without a MaxBytes above 0.
+// Rules it can't hold.
 func MustNewWith[T any](p Policy, o Options) *Decoder[T] {
 	if p.AllowDateOnly && !p.ISODates {
 		panic(errors.New("validation: AllowDateOnly needs ISODates"))
 	}
-	if o.Forms && p.MaxBytes <= 0 {
-		panic(errors.New("validation: Forms needs MaxBytes above 0"))
+	if p.MaxBytes <= 0 {
+		panic(errors.New("validation: MustNew needs MaxBytes above 0"))
 	}
 	c, err := compileCatalog(o.Catalog)
 	if err != nil {
