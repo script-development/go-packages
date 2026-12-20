@@ -690,7 +690,6 @@ func scalar(f field, v value) (reflect.Value, bool) {
 	return reflect.Value{}, false
 }
 
-// phpType names the PHP type of v, for an error.
 func phpType(v value) string {
 	return [...]string{kNull: "null", kBool: "a bool", kInt: "an int", kFloat: "a float", kString: "a string", kArray: "an array", kFile: "a file"}[v.k]
 }
