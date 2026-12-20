@@ -187,7 +187,7 @@ func TestRuleSees(t *testing.T) {
 	req.Header.Set("Content-Type", "multipart/form-data; boundary=b")
 	d.validate(req)
 	wantAttrs := []string{"items.0.v a,b", "items.1.v a,b", "items.2.v a,b", "items.3.v a,b", "items.4.v a,b", "items.5.v a,b", "blob c,d"}
-	wantValues := []any{nil, true, int64(7), 1.5, "s", []any{int64(1), []any{"x"}}, Upload{Size: 5, Uploaded: true}}
+	wantValues := []any{nil, true, int64(7), 1.5, "s", []any{int64(1), []any{"x"}}, Upload{Size: 5, Uploaded: true, Name: "f", Bytes: []byte("hello")}}
 	if !reflect.DeepEqual(got, wantAttrs) || !reflect.DeepEqual(values, wantValues) {
 		t.Errorf("got %q %#v\nwant %q %#v", got, values, wantAttrs, wantValues)
 	}
@@ -328,7 +328,7 @@ func TestRuleMustNew(t *testing.T) {
 		}, `the Catalog holds lines under "max_bytes"`},
 		{"another rule by name", func() {
 			MustNewWith[One](Policy{}, Options{Rules: []Rule{{Name: "max_bytes", ByName: true, Check: check}}})
-		}, "only regex runs by name"},
+		}, "only regex, image, mimes and dimensions run by name"},
 		{"regex by name with Params", func() {
 			MustNewWith[One](Policy{}, Options{Rules: []Rule{{Name: "regex", ByName: true, Params: []string{"p"}, Check: check}}})
 		}, "without Key or Params"},

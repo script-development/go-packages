@@ -1,0 +1,361 @@
+{
+    "rows": [
+        {
+            "name": "png",
+            "path": "/api/snapshots",
+            "content_type": "multipart/form-data; boundary=snap",
+            "body_base64": "LS1zbmFwDQpDb250ZW50LURpc3Bvc2l0aW9uOiBmb3JtLWRhdGE7IG5hbWU9InBpY3R1cmUiOyBmaWxlbmFtZT0iYS5wbmciDQpDb250ZW50LVR5cGU6IGltYWdlL3BuZw0KDQqJUE5HDQoaCgAAAA1JSERSAAAAAwAAAAIIAgAAABIW8U0AAAAJcEhZcwAADsQAAA7EAZUrDhsAAAAVSURBVAjXYzwhJ8fAwMDAwMDEAAMAEy4BCEWHJMoAAAAASUVORK5CYIINCi0tc25hcC0tDQo=",
+            "status": 200,
+            "response": "{\"valid\":{\"picture\":{}}}"
+        },
+        {
+            "name": "jpeg",
+            "path": "/api/snapshots",
+            "content_type": "multipart/form-data; boundary=snap",
+            "body_base64": "LS1zbmFwDQpDb250ZW50LURpc3Bvc2l0aW9uOiBmb3JtLWRhdGE7IG5hbWU9InBpY3R1cmUiOyBmaWxlbmFtZT0iYS5qcGciDQpDb250ZW50LVR5cGU6IGltYWdlL2pwZWcNCg0K/9j/4AAQSkZJRgABAQEAYABgAAD//gA7Q1JFQVRPUjogZ2QtanBlZyB2MS4wICh1c2luZyBJSkcgSlBFRyB2ODApLCBxdWFsaXR5ID0gNTAK/9sAQwAQCwwODAoQDg0OEhEQExgoGhgWFhgxIyUdKDozPTw5Mzg3QEhcTkBEV0U3OFBtUVdfYmdoZz5NcXlwZHhcZWdj/9sAQwEREhIYFRgvGhovY0I4QmNjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2Nj/8AAEQgABAAEAwEiAAIRAQMRAf/EAB8AAAEFAQEBAQEBAAAAAAAAAAABAgMEBQYHCAkKC//EALUQAAIBAwMCBAMFBQQEAAABfQECAwAEEQUSITFBBhNRYQcicRQygZGhCCNCscEVUtHwJDNicoIJChYXGBkaJSYnKCkqNDU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6g4SFhoeIiYqSk5SVlpeYmZqio6Slpqeoqaqys7S1tre4ubrCw8TFxsfIycrS09TV1tfY2drh4uPk5ebn6Onq8fLz9PX29/j5+v/EAB8BAAMBAQEBAQEBAQEAAAAAAAABAgMEBQYHCAkKC//EALURAAIBAgQEAwQHBQQEAAECdwABAgMRBAUhMQYSQVEHYXETIjKBCBRCkaGxwQkjM1LwFWJy0QoWJDThJfEXGBkaJicoKSo1Njc4OTpDREVGR0hJSlNUVVZXWFlaY2RlZmdoaWpzdHV2d3h5eoKDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uLj5OXm5+jp6vLz9PX29/j5+v/aAAwDAQACEQMRAD8AWiiivFPnj//ZDQotLXNuYXAtLQ0K",
+            "status": 200,
+            "response": "{\"valid\":{\"picture\":{}}}"
+        },
+        {
+            "name": "gif",
+            "path": "/api/snapshots",
+            "content_type": "multipart/form-data; boundary=snap",
+            "body_base64": "LS1zbmFwDQpDb250ZW50LURpc3Bvc2l0aW9uOiBmb3JtLWRhdGE7IG5hbWU9InBpY3R1cmUiOyBmaWxlbmFtZT0iYS5naWYiDQpDb250ZW50LVR5cGU6IGltYWdlL2dpZg0KDQpHSUY4N2ECAAIAgAAAAAD/AAAALAAAAAACAAIAAAIChFEAOw0KLS1zbmFwLS0NCg==",
+            "status": 200,
+            "response": "{\"valid\":{\"picture\":{}}}"
+        },
+        {
+            "name": "text named png",
+            "path": "/api/snapshots",
+            "content_type": "multipart/form-data; boundary=snap",
+            "body": "--snap\r\nContent-Disposition: form-data; name=\"picture\"; filename=\"a.png\"\r\nContent-Type: image/png\r\n\r\njust some words\n\r\n--snap--\r\n",
+            "status": 422,
+            "response": "{\"message\":\"The picture field must be an image. (and 2 more errors)\",\"errors\":{\"picture\":[\"The picture field must be an image.\",\"The picture field must be a file of type: jpeg, png, jpg, gif.\",\"The picture field has invalid image dimensions.\"]}}"
+        },
+        {
+            "name": "png wider than max_width",
+            "path": "/api/snapshots",
+            "content_type": "multipart/form-data; boundary=snap",
+            "body_base64": "LS1zbmFwDQpDb250ZW50LURpc3Bvc2l0aW9uOiBmb3JtLWRhdGE7IG5hbWU9InBpY3R1cmUiOyBmaWxlbmFtZT0iYS5wbmciDQpDb250ZW50LVR5cGU6IGltYWdlL3BuZw0KDQqJUE5HDQoaCgAAAA1JSERSAAAAQQAAAAEIAgAAAA7NVH4AAAAJcEhZcwAADsQAAA7EAZUrDhsAAAAMSURBVAjXY2AY+gAAAMQAAYKWEh0AAAAASUVORK5CYIINCi0tc25hcC0tDQo=",
+            "status": 422,
+            "response": "{\"message\":\"The picture field has invalid image dimensions.\",\"errors\":{\"picture\":[\"The picture field has invalid image dimensions.\"]}}"
+        },
+        {
+            "name": "png named php",
+            "path": "/api/snapshots",
+            "content_type": "multipart/form-data; boundary=snap",
+            "body_base64": "LS1zbmFwDQpDb250ZW50LURpc3Bvc2l0aW9uOiBmb3JtLWRhdGE7IG5hbWU9InBpY3R1cmUiOyBmaWxlbmFtZT0iYS5waHAiDQpDb250ZW50LVR5cGU6IGltYWdlL3BuZw0KDQqJUE5HDQoaCgAAAA1JSERSAAAAAwAAAAIIAgAAABIW8U0AAAAJcEhZcwAADsQAAA7EAZUrDhsAAAAVSURBVAjXYzwhJ8fAwMDAwMDEAAMAEy4BCEWHJMoAAAAASUVORK5CYIINCi0tc25hcC0tDQo=",
+            "status": 422,
+            "response": "{\"message\":\"The picture field must be an image. (and 1 more error)\",\"errors\":{\"picture\":[\"The picture field must be an image.\",\"The picture field must be a file of type: jpeg, png, jpg, gif.\"]}}"
+        },
+        {
+            "name": "text past max fails every rule in order",
+            "path": "/api/snapshots",
+            "content_type": "multipart/form-data; boundary=snap",
+            "body": "--snap\r\nContent-Disposition: form-data; name=\"picture\"; filename=\"a.png\"\r\nContent-Type: image/png\r\n\r\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\n--snap--\r\n",
+            "status": 422,
+            "response": "{\"message\":\"The picture field must be an image. (and 3 more errors)\",\"errors\":{\"picture\":[\"The picture field must be an image.\",\"The picture field must be a file of type: jpeg, png, jpg, gif.\",\"The picture field must not be greater than 2 kilobytes.\",\"The picture field has invalid image dimensions.\"]}}"
+        },
+        {
+            "name": "jpeg past max fails max only",
+            "path": "/api/snapshots",
+            "content_type": "multipart/form-data; boundary=snap",
+            "body_base64": "LS1zbmFwDQpDb250ZW50LURpc3Bvc2l0aW9uOiBmb3JtLWRhdGE7IG5hbWU9InBpY3R1cmUiOyBmaWxlbmFtZT0iYS5qcGciDQpDb250ZW50LVR5cGU6IGltYWdlL2pwZWcNCg0K/9j/4AAQSkZJRgABAQEAYABgAAD//gA7Q1JFQVRPUjogZ2QtanBlZyB2MS4wICh1c2luZyBJSkcgSlBFRyB2ODApLCBxdWFsaXR5ID0gNTAK/9sAQwAQCwwODAoQDg0OEhEQExgoGhgWFhgxIyUdKDozPTw5Mzg3QEhcTkBEV0U3OFBtUVdfYmdoZz5NcXlwZHhcZWdj/9sAQwEREhIYFRgvGhovY0I4QmNjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2Nj/8AAEQgABAAEAwEiAAIRAQMRAf/EAB8AAAEFAQEBAQEBAAAAAAAAAAABAgMEBQYHCAkKC//EALUQAAIBAwMCBAMFBQQEAAABfQECAwAEEQUSITFBBhNRYQcicRQygZGhCCNCscEVUtHwJDNicoIJChYXGBkaJSYnKCkqNDU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6g4SFhoeIiYqSk5SVlpeYmZqio6Slpqeoqaqys7S1tre4ubrCw8TFxsfIycrS09TV1tfY2drh4uPk5ebn6Onq8fLz9PX29/j5+v/EAB8BAAMBAQEBAQEBAQEAAAAAAAABAgMEBQYHCAkKC//EALURAAIBAgQEAwQHBQQEAAECdwABAgMRBAUhMQYSQVEHYXETIjKBCBRCkaGxwQkjM1LwFWJy0QoWJDThJfEXGBkaJicoKSo1Njc4OTpDREVGR0hJSlNUVVZXWFlaY2RlZmdoaWpzdHV2d3h5eoKDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uLj5OXm5+jp6vLz9PX29/j5+v/aAAwDAQACEQMRAD8AWiiivFPnj//ZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA0KLS1zbmFwLS0NCg==",
+            "status": 422,
+            "response": "{\"message\":\"The picture field must not be greater than 2 kilobytes.\",\"errors\":{\"picture\":[\"The picture field must not be greater than 2 kilobytes.\"]}}"
+        },
+        {
+            "name": "cancelled by MAX_FILE_SIZE",
+            "path": "/api/snapshots",
+            "content_type": "multipart/form-data; boundary=snap",
+            "body_base64": "LS1zbmFwDQpDb250ZW50LURpc3Bvc2l0aW9uOiBmb3JtLWRhdGE7IG5hbWU9Ik1BWF9GSUxFX1NJWkUiDQoNCjEwDQotLXNuYXANCkNvbnRlbnQtRGlzcG9zaXRpb246IGZvcm0tZGF0YTsgbmFtZT0icGljdHVyZSI7IGZpbGVuYW1lPSJhLnBuZyINCkNvbnRlbnQtVHlwZTogaW1hZ2UvcG5nDQoNColQTkcNChoKAAAADUlIRFIAAAADAAAAAggCAAAAEhbxTQAAAAlwSFlzAAAOxAAADsQBlSsOGwAAABVJREFUCNdjPCEnx8DAwMDAwMQAAwATLgEIRYckygAAAABJRU5ErkJggg0KLS1zbmFwLS0NCg==",
+            "status": 422,
+            "response": "{\"message\":\"The picture failed to upload.\",\"errors\":{\"picture\":[\"The picture failed to upload.\"]}}"
+        },
+        {
+            "name": "cancelled past upload_max_filesize",
+            "path": "/api/snapshots",
+            "content_type": "multipart/form-data; boundary=snap",
+            "body_parts": [
+                [
+                    "--snap\r\nContent-Disposition: form-data; name=\"picture\"; filename=\"a.png\"\r\nContent-Type: image/png\r\n\r\n",
+                    1
+                ],
+                [
+                    "x",
+                    2097153
+                ],
+                [
+                    "\r\n--snap--\r\n",
+                    1
+                ]
+            ],
+            "status": 422,
+            "response": "{\"message\":\"The picture failed to upload.\",\"errors\":{\"picture\":[\"The picture failed to upload.\"]}}"
+        },
+        {
+            "name": "upload without its closing boundary",
+            "path": "/api/snapshots",
+            "content_type": "multipart/form-data; boundary=snap",
+            "body_base64": "LS1zbmFwDQpDb250ZW50LURpc3Bvc2l0aW9uOiBmb3JtLWRhdGE7IG5hbWU9InBpY3R1cmUiOyBmaWxlbmFtZT0iYS5wbmciDQpDb250ZW50LVR5cGU6IGltYWdlL3BuZw0KDQqJUE5HDQoaCgAAAA1JSERSAAAAAwAAAAIIAgAAABIW8U0AAAAJcEhZcwAADsQAAA7EAZUrDhsAAAAVSURBVAjXYzwhJ8fAwMDAwMDEAAMAEy4BCEWHJMoAAAAASUVORK5CYIINCg==",
+            "status": 422,
+            "response": "{\"message\":\"The picture failed to upload.\",\"errors\":{\"picture\":[\"The picture failed to upload.\"]}}"
+        },
+        {
+            "name": "no file",
+            "path": "/api/snapshots",
+            "content_type": "multipart/form-data; boundary=snap",
+            "body": "--snap\r\nContent-Disposition: form-data; name=\"other\"\r\n\r\nx\r\n--snap--\r\n",
+            "status": 200,
+            "response": "{\"valid\":[]}"
+        },
+        {
+            "name": "file input left empty",
+            "path": "/api/snapshots",
+            "content_type": "multipart/form-data; boundary=snap",
+            "body": "--snap\r\nContent-Disposition: form-data; name=\"picture\"; filename=\"\"\r\nContent-Type: application/octet-stream\r\n\r\n\r\n--snap--\r\n",
+            "status": 200,
+            "response": "{\"valid\":[]}"
+        },
+        {
+            "name": "text in place of the file",
+            "path": "/api/snapshots",
+            "content_type": "multipart/form-data; boundary=snap",
+            "body": "--snap\r\nContent-Disposition: form-data; name=\"picture\"\r\n\r\nx\r\n--snap--\r\n",
+            "status": 422,
+            "response": "{\"message\":\"The picture field must be an image. (and 2 more errors)\",\"errors\":{\"picture\":[\"The picture field must be an image.\",\"The picture field must be a file of type: jpeg, png, jpg, gif.\",\"The picture field has invalid image dimensions.\"]}}"
+        },
+        {
+            "name": "zero bytes",
+            "path": "/api/snapshots",
+            "content_type": "multipart/form-data; boundary=snap",
+            "body": "--snap\r\nContent-Disposition: form-data; name=\"picture\"; filename=\"a.png\"\r\nContent-Type: image/png\r\n\r\n\r\n--snap--\r\n",
+            "status": 422,
+            "response": "{\"message\":\"The picture field must be an image. (and 2 more errors)\",\"errors\":{\"picture\":[\"The picture field must be an image.\",\"The picture field must be a file of type: jpeg, png, jpg, gif.\",\"The picture field has invalid image dimensions.\"]}}"
+        },
+        {
+            "name": "fr text past max",
+            "path": "/api/fr/snapshots",
+            "content_type": "multipart/form-data; boundary=snap",
+            "body": "--snap\r\nContent-Disposition: form-data; name=\"picture\"; filename=\"a.png\"\r\nContent-Type: image/png\r\n\r\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\n--snap--\r\n",
+            "status": 422,
+            "response": "{\"message\":\"Une image, picture. (and 3 more errors)\",\"errors\":{\"picture\":[\"Une image, picture.\",\"Types jpeg, png, jpg, gif, :Values, :VALUES.\",\"The picture field must not be greater than 2 kilobytes.\",\"Au plus 64 sur 64 (64x, :width, :MAX_WIDTH).\"]}}"
+        },
+        {
+            "name": "fr png wider than max_width",
+            "path": "/api/fr/snapshots",
+            "content_type": "multipart/form-data; boundary=snap",
+            "body_base64": "LS1zbmFwDQpDb250ZW50LURpc3Bvc2l0aW9uOiBmb3JtLWRhdGE7IG5hbWU9InBpY3R1cmUiOyBmaWxlbmFtZT0iYS5wbmciDQpDb250ZW50LVR5cGU6IGltYWdlL3BuZw0KDQqJUE5HDQoaCgAAAA1JSERSAAAAQQAAAAEIAgAAAA7NVH4AAAAJcEhZcwAADsQAAA7EAZUrDhsAAAAMSURBVAjXY2AY+gAAAMQAAYKWEh0AAAAASUVORK5CYIINCi0tc25hcC0tDQo=",
+            "status": 422,
+            "response": "{\"message\":\"Au plus 64 sur 64 (64x, :width, :MAX_WIDTH).\",\"errors\":{\"picture\":[\"Au plus 64 sur 64 (64x, :width, :MAX_WIDTH).\"]}}"
+        },
+        {
+            "name": "frame with a key given twice and one without a value",
+            "path": "/api/snapshots",
+            "content_type": "multipart/form-data; boundary=snap",
+            "body_base64": "LS1zbmFwDQpDb250ZW50LURpc3Bvc2l0aW9uOiBmb3JtLWRhdGE7IG5hbWU9ImZyYW1lIjsgZmlsZW5hbWU9ImEucG5nIg0KQ29udGVudC1UeXBlOiBpbWFnZS9wbmcNCg0KiVBORw0KGgoAAAANSUhEUgAAAEEAAAABCAIAAAAOzVR+AAAACXBIWXMAAA7EAAAOxAGVKw4bAAAADElEQVQI12NgGPoAAADEAAGClhIdAAAAAElFTkSuQmCCDQotLXNuYXAtLQ0K",
+            "status": 422,
+            "response": "{\"message\":\"The frame field has invalid image dimensions.\",\"errors\":{\"frame\":[\"The frame field has invalid image dimensions.\"]}}"
+        },
+        {
+            "name": "fr frame with a key given twice and one without a value",
+            "path": "/api/fr/snapshots",
+            "content_type": "multipart/form-data; boundary=snap",
+            "body_base64": "LS1zbmFwDQpDb250ZW50LURpc3Bvc2l0aW9uOiBmb3JtLWRhdGE7IG5hbWU9ImZyYW1lIjsgZmlsZW5hbWU9ImEucG5nIg0KQ29udGVudC1UeXBlOiBpbWFnZS9wbmcNCg0KiVBORw0KGgoAAAANSUhEUgAAAEEAAAABCAIAAAAOzVR+AAAACXBIWXMAAA7EAAAOxAGVKw4bAAAADElEQVQI12NgGPoAAADEAAGClhIdAAAAAElFTkSuQmCCDQotLXNuYXAtLQ0K",
+            "status": 422,
+            "response": "{\"message\":\"Au plus 8 sur :max_height (8x, , :MAX_WIDTH).\",\"errors\":{\"frame\":[\"Au plus 8 sur :max_height (8x, , :MAX_WIDTH).\"]}}"
+        },
+        {
+            "name": "frame within its dimensions",
+            "path": "/api/snapshots",
+            "content_type": "multipart/form-data; boundary=snap",
+            "body_base64": "LS1zbmFwDQpDb250ZW50LURpc3Bvc2l0aW9uOiBmb3JtLWRhdGE7IG5hbWU9ImZyYW1lIjsgZmlsZW5hbWU9ImEucG5nIg0KQ29udGVudC1UeXBlOiBpbWFnZS9wbmcNCg0KiVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAIAAAASFvFNAAAACXBIWXMAAA7EAAAOxAGVKw4bAAAAFUlEQVQI12M8ISfHwMDAwMDAxAADABMuAQhFhyTKAAAAAElFTkSuQmCCDQotLXNuYXAtLQ0K",
+            "status": 200,
+            "response": "{\"valid\":{\"frame\":{}}}"
+        },
+        {
+            "name": "frame cancelled by MAX_FILE_SIZE",
+            "path": "/api/snapshots",
+            "content_type": "multipart/form-data; boundary=snap",
+            "body_base64": "LS1zbmFwDQpDb250ZW50LURpc3Bvc2l0aW9uOiBmb3JtLWRhdGE7IG5hbWU9Ik1BWF9GSUxFX1NJWkUiDQoNCjEwDQotLXNuYXANCkNvbnRlbnQtRGlzcG9zaXRpb246IGZvcm0tZGF0YTsgbmFtZT0iZnJhbWUiOyBmaWxlbmFtZT0iYS5wbmciDQpDb250ZW50LVR5cGU6IGltYWdlL3BuZw0KDQqJUE5HDQoaCgAAAA1JSERSAAAAAwAAAAIIAgAAABIW8U0AAAAJcEhZcwAADsQAAA7EAZUrDhsAAAAVSURBVAjXYzwhJ8fAwMDAwMDEAAMAEy4BCEWHJMoAAAAASUVORK5CYIINCi0tc25hcC0tDQo=",
+            "status": 422,
+            "response": "{\"message\":\"The frame failed to upload.\",\"errors\":{\"frame\":[\"The frame failed to upload.\"]}}"
+        },
+        {
+            "name": "icon cancelled by MAX_FILE_SIZE",
+            "path": "/api/snapshots",
+            "content_type": "multipart/form-data; boundary=snap",
+            "body_base64": "LS1zbmFwDQpDb250ZW50LURpc3Bvc2l0aW9uOiBmb3JtLWRhdGE7IG5hbWU9Ik1BWF9GSUxFX1NJWkUiDQoNCjEwDQotLXNuYXANCkNvbnRlbnQtRGlzcG9zaXRpb246IGZvcm0tZGF0YTsgbmFtZT0iaWNvbiI7IGZpbGVuYW1lPSJhLnBuZyINCkNvbnRlbnQtVHlwZTogaW1hZ2UvcG5nDQoNColQTkcNChoKAAAADUlIRFIAAAADAAAAAggCAAAAEhbxTQAAAAlwSFlzAAAOxAAADsQBlSsOGwAAABVJREFUCNdjPCEnx8DAwMDAwMQAAwATLgEIRYckygAAAABJRU5ErkJggg0KLS1zbmFwLS0NCg==",
+            "status": 422,
+            "response": "{\"message\":\"The icon failed to upload.\",\"errors\":{\"icon\":[\"The icon failed to upload.\"]}}"
+        },
+        {
+            "name": "cover cancelled by MAX_FILE_SIZE",
+            "path": "/api/snapshots",
+            "content_type": "multipart/form-data; boundary=snap",
+            "body_base64": "LS1zbmFwDQpDb250ZW50LURpc3Bvc2l0aW9uOiBmb3JtLWRhdGE7IG5hbWU9Ik1BWF9GSUxFX1NJWkUiDQoNCjEwDQotLXNuYXANCkNvbnRlbnQtRGlzcG9zaXRpb246IGZvcm0tZGF0YTsgbmFtZT0iY292ZXIiOyBmaWxlbmFtZT0iYS5wbmciDQpDb250ZW50LVR5cGU6IGltYWdlL3BuZw0KDQqJUE5HDQoaCgAAAA1JSERSAAAAAwAAAAIIAgAAABIW8U0AAAAJcEhZcwAADsQAAA7EAZUrDhsAAAAVSURBVAjXYzwhJ8fAwMDAwMDEAAMAEy4BCEWHJMoAAAAASUVORK5CYIINCi0tc25hcC0tDQo=",
+            "status": 422,
+            "response": "{\"message\":\"The cover failed to upload.\",\"errors\":{\"cover\":[\"The cover failed to upload.\"]}}"
+        },
+        {
+            "name": "icon and cover pass a png",
+            "path": "/api/snapshots",
+            "content_type": "multipart/form-data; boundary=snap",
+            "body_base64": "LS1zbmFwDQpDb250ZW50LURpc3Bvc2l0aW9uOiBmb3JtLWRhdGE7IG5hbWU9Imljb24iOyBmaWxlbmFtZT0iYS5wbmciDQpDb250ZW50LVR5cGU6IGltYWdlL3BuZw0KDQqJUE5HDQoaCgAAAA1JSERSAAAAAwAAAAIIAgAAABIW8U0AAAAJcEhZcwAADsQAAA7EAZUrDhsAAAAVSURBVAjXYzwhJ8fAwMDAwMDEAAMAEy4BCEWHJMoAAAAASUVORK5CYIINCi0tc25hcA0KQ29udGVudC1EaXNwb3NpdGlvbjogZm9ybS1kYXRhOyBuYW1lPSJjb3ZlciI7IGZpbGVuYW1lPSJiLnBuZyINCkNvbnRlbnQtVHlwZTogaW1hZ2UvcG5nDQoNColQTkcNChoKAAAADUlIRFIAAAADAAAAAggCAAAAEhbxTQAAAAlwSFlzAAAOxAAADsQBlSsOGwAAABVJREFUCNdjPCEnx8DAwMDAwMQAAwATLgEIRYckygAAAABJRU5ErkJggg0KLS1zbmFwLS0NCg==",
+            "status": 200,
+            "response": "{\"valid\":{\"icon\":{},\"cover\":{}}}"
+        },
+        {
+            "name": "cover refuses a gif",
+            "path": "/api/snapshots",
+            "content_type": "multipart/form-data; boundary=snap",
+            "body_base64": "LS1zbmFwDQpDb250ZW50LURpc3Bvc2l0aW9uOiBmb3JtLWRhdGE7IG5hbWU9ImNvdmVyIjsgZmlsZW5hbWU9ImEuZ2lmIg0KQ29udGVudC1UeXBlOiBpbWFnZS9naWYNCg0KR0lGODdhAgACAIAAAAAA/wAAACwAAAAAAgACAAACAoRRADsNCi0tc25hcC0tDQo=",
+            "status": 422,
+            "response": "{\"message\":\"The cover field must be a file of type: png.\",\"errors\":{\"cover\":[\"The cover field must be a file of type: png.\"]}}"
+        },
+        {
+            "name": "echo name plain",
+            "path": "/api/snapshots/echo",
+            "content_type": "multipart/form-data; boundary=snap",
+            "body_base64": "LS1zbmFwDQpDb250ZW50LURpc3Bvc2l0aW9uOiBmb3JtLWRhdGE7IG5hbWU9InBpY3R1cmUiOyBmaWxlbmFtZT0iYS5wbmciDQpDb250ZW50LVR5cGU6IGltYWdlL3BuZw0KDQqJUE5HDQoaCgAAAA1JSERSAAAAAwAAAAIIAgAAABIW8U0AAAAJcEhZcwAADsQAAA7EAZUrDhsAAAAVSURBVAjXYzwhJ8fAwMDAwMDEAAMAEy4BCEWHJMoAAAAASUVORK5CYIINCi0tc25hcC0tDQo=",
+            "status": 200,
+            "response": "{\"file\":{\"name\":\"612e706e67\",\"uploaded\":true,\"size\":99,\"sha256\":\"03aa8ca0b27c715f08080aa6f356dfa9cece07543d3a8be3d478fd1463dc3888\"}}"
+        },
+        {
+            "name": "echo name with slashes",
+            "path": "/api/snapshots/echo",
+            "content_type": "multipart/form-data; boundary=snap",
+            "body_base64": "LS1zbmFwDQpDb250ZW50LURpc3Bvc2l0aW9uOiBmb3JtLWRhdGE7IG5hbWU9InBpY3R1cmUiOyBmaWxlbmFtZT0iZGlyL3N1Yi9hLnBuZyINCkNvbnRlbnQtVHlwZTogaW1hZ2UvcG5nDQoNColQTkcNChoKAAAADUlIRFIAAAADAAAAAggCAAAAEhbxTQAAAAlwSFlzAAAOxAAADsQBlSsOGwAAABVJREFUCNdjPCEnx8DAwMDAwMQAAwATLgEIRYckygAAAABJRU5ErkJggg0KLS1zbmFwLS0NCg==",
+            "status": 200,
+            "response": "{\"file\":{\"name\":\"612e706e67\",\"uploaded\":true,\"size\":99,\"sha256\":\"03aa8ca0b27c715f08080aa6f356dfa9cece07543d3a8be3d478fd1463dc3888\"}}"
+        },
+        {
+            "name": "echo name with backslashes",
+            "path": "/api/snapshots/echo",
+            "content_type": "multipart/form-data; boundary=snap",
+            "body_base64": "LS1zbmFwDQpDb250ZW50LURpc3Bvc2l0aW9uOiBmb3JtLWRhdGE7IG5hbWU9InBpY3R1cmUiOyBmaWxlbmFtZT0iQzpcXGRpclxcYS5wbmciDQpDb250ZW50LVR5cGU6IGltYWdlL3BuZw0KDQqJUE5HDQoaCgAAAA1JSERSAAAAAwAAAAIIAgAAABIW8U0AAAAJcEhZcwAADsQAAA7EAZUrDhsAAAAVSURBVAjXYzwhJ8fAwMDAwMDEAAMAEy4BCEWHJMoAAAAASUVORK5CYIINCi0tc25hcC0tDQo=",
+            "status": 200,
+            "response": "{\"file\":{\"name\":\"612e706e67\",\"uploaded\":true,\"size\":99,\"sha256\":\"03aa8ca0b27c715f08080aa6f356dfa9cece07543d3a8be3d478fd1463dc3888\"}}"
+        },
+        {
+            "name": "echo name with both separators",
+            "path": "/api/snapshots/echo",
+            "content_type": "multipart/form-data; boundary=snap",
+            "body_base64": "LS1zbmFwDQpDb250ZW50LURpc3Bvc2l0aW9uOiBmb3JtLWRhdGE7IG5hbWU9InBpY3R1cmUiOyBmaWxlbmFtZT0iYVxcYi9jLnBuZyINCkNvbnRlbnQtVHlwZTogaW1hZ2UvcG5nDQoNColQTkcNChoKAAAADUlIRFIAAAADAAAAAggCAAAAEhbxTQAAAAlwSFlzAAAOxAAADsQBlSsOGwAAABVJREFUCNdjPCEnx8DAwMDAwMQAAwATLgEIRYckygAAAABJRU5ErkJggg0KLS1zbmFwLS0NCg==",
+            "status": 200,
+            "response": "{\"file\":{\"name\":\"632e706e67\",\"uploaded\":true,\"size\":99,\"sha256\":\"03aa8ca0b27c715f08080aa6f356dfa9cece07543d3a8be3d478fd1463dc3888\"}}"
+        },
+        {
+            "name": "echo name ending in a slash",
+            "path": "/api/snapshots/echo",
+            "content_type": "multipart/form-data; boundary=snap",
+            "body_base64": "LS1zbmFwDQpDb250ZW50LURpc3Bvc2l0aW9uOiBmb3JtLWRhdGE7IG5hbWU9InBpY3R1cmUiOyBmaWxlbmFtZT0idHJhaWxpbmcvIg0KQ29udGVudC1UeXBlOiBpbWFnZS9wbmcNCg0KiVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAIAAAASFvFNAAAACXBIWXMAAA7EAAAOxAGVKw4bAAAAFUlEQVQI12M8ISfHwMDAwMDAxAADABMuAQhFhyTKAAAAAElFTkSuQmCCDQotLXNuYXAtLQ0K",
+            "status": 200,
+            "response": "{\"file\":{\"name\":\"\",\"uploaded\":true,\"size\":99,\"sha256\":\"03aa8ca0b27c715f08080aa6f356dfa9cece07543d3a8be3d478fd1463dc3888\"}}"
+        },
+        {
+            "name": "echo name in UTF-8",
+            "path": "/api/snapshots/echo",
+            "content_type": "multipart/form-data; boundary=snap",
+            "body_base64": "LS1zbmFwDQpDb250ZW50LURpc3Bvc2l0aW9uOiBmb3JtLWRhdGE7IG5hbWU9InBpY3R1cmUiOyBmaWxlbmFtZT0iw7wucG5nIg0KQ29udGVudC1UeXBlOiBpbWFnZS9wbmcNCg0KiVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAIAAAASFvFNAAAACXBIWXMAAA7EAAAOxAGVKw4bAAAAFUlEQVQI12M8ISfHwMDAwMDAxAADABMuAQhFhyTKAAAAAElFTkSuQmCCDQotLXNuYXAtLQ0K",
+            "status": 200,
+            "response": "{\"file\":{\"name\":\"c3bc2e706e67\",\"uploaded\":true,\"size\":99,\"sha256\":\"03aa8ca0b27c715f08080aa6f356dfa9cece07543d3a8be3d478fd1463dc3888\"}}"
+        },
+        {
+            "name": "echo name not UTF-8",
+            "path": "/api/snapshots/echo",
+            "content_type": "multipart/form-data; boundary=snap",
+            "body_base64": "LS1zbmFwDQpDb250ZW50LURpc3Bvc2l0aW9uOiBmb3JtLWRhdGE7IG5hbWU9InBpY3R1cmUiOyBmaWxlbmFtZT0ieP8ucG5nIg0KQ29udGVudC1UeXBlOiBpbWFnZS9wbmcNCg0KiVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAIAAAASFvFNAAAACXBIWXMAAA7EAAAOxAGVKw4bAAAAFUlEQVQI12M8ISfHwMDAwMDAxAADABMuAQhFhyTKAAAAAElFTkSuQmCCDQotLXNuYXAtLQ0K",
+            "status": 200,
+            "response": "{\"file\":{\"name\":\"78ff2e706e67\",\"uploaded\":true,\"size\":99,\"sha256\":\"03aa8ca0b27c715f08080aa6f356dfa9cece07543d3a8be3d478fd1463dc3888\"}}"
+        },
+        {
+            "name": "echo name with an escaped quote",
+            "path": "/api/snapshots/echo",
+            "content_type": "multipart/form-data; boundary=snap",
+            "body_base64": "LS1zbmFwDQpDb250ZW50LURpc3Bvc2l0aW9uOiBmb3JtLWRhdGE7IG5hbWU9InBpY3R1cmUiOyBmaWxlbmFtZT0icVwidW90ZS5wbmciDQpDb250ZW50LVR5cGU6IGltYWdlL3BuZw0KDQqJUE5HDQoaCgAAAA1JSERSAAAAAwAAAAIIAgAAABIW8U0AAAAJcEhZcwAADsQAAA7EAZUrDhsAAAAVSURBVAjXYzwhJ8fAwMDAwMDEAAMAEy4BCEWHJMoAAAAASUVORK5CYIINCi0tc25hcC0tDQo=",
+            "status": 200,
+            "response": "{\"file\":{\"name\":\"7122756f74652e706e67\",\"uploaded\":true,\"size\":99,\"sha256\":\"03aa8ca0b27c715f08080aa6f356dfa9cece07543d3a8be3d478fd1463dc3888\"}}"
+        },
+        {
+            "name": "echo name cut at NUL",
+            "path": "/api/snapshots/echo",
+            "content_type": "multipart/form-data; boundary=snap",
+            "body_base64": "LS1zbmFwDQpDb250ZW50LURpc3Bvc2l0aW9uOiBmb3JtLWRhdGE7IG5hbWU9InBpY3R1cmUiOyBmaWxlbmFtZT0iYS5wbmcALnBocCINCkNvbnRlbnQtVHlwZTogaW1hZ2UvcG5nDQoNColQTkcNChoKAAAADUlIRFIAAAADAAAAAggCAAAAEhbxTQAAAAlwSFlzAAAOxAAADsQBlSsOGwAAABVJREFUCNdjPCEnx8DAwMDAwMQAAwATLgEIRYckygAAAABJRU5ErkJggg0KLS1zbmFwLS0NCg==",
+            "status": 200,
+            "response": "{\"file\":{\"name\":\"612e706e67\",\"uploaded\":true,\"size\":99,\"sha256\":\"03aa8ca0b27c715f08080aa6f356dfa9cece07543d3a8be3d478fd1463dc3888\"}}"
+        },
+        {
+            "name": "echo cancelled keeps the name",
+            "path": "/api/snapshots/echo",
+            "content_type": "multipart/form-data; boundary=snap",
+            "body_base64": "LS1zbmFwDQpDb250ZW50LURpc3Bvc2l0aW9uOiBmb3JtLWRhdGE7IG5hbWU9Ik1BWF9GSUxFX1NJWkUiDQoNCjEwDQotLXNuYXANCkNvbnRlbnQtRGlzcG9zaXRpb246IGZvcm0tZGF0YTsgbmFtZT0icGljdHVyZSI7IGZpbGVuYW1lPSJkL2EucG5nIg0KQ29udGVudC1UeXBlOiBpbWFnZS9wbmcNCg0KiVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAIAAAASFvFNAAAACXBIWXMAAA7EAAAOxAGVKw4bAAAAFUlEQVQI12M8ISfHwMDAwMDAxAADABMuAQhFhyTKAAAAAElFTkSuQmCCDQotLXNuYXAtLQ0K",
+            "status": 200,
+            "response": "{\"file\":{\"name\":\"612e706e67\",\"uploaded\":false,\"size\":null,\"sha256\":null}}"
+        },
+        {
+            "name": "echo upload without its closing boundary",
+            "path": "/api/snapshots/echo",
+            "content_type": "multipart/form-data; boundary=snap",
+            "body_base64": "LS1zbmFwDQpDb250ZW50LURpc3Bvc2l0aW9uOiBmb3JtLWRhdGE7IG5hbWU9InBpY3R1cmUiOyBmaWxlbmFtZT0iYS5wbmciDQpDb250ZW50LVR5cGU6IGltYWdlL3BuZw0KDQqJUE5HDQoaCgAAAA1JSERSAAAAAwAAAAIIAgAAABIW8U0AAAAJcEhZcwAADsQAAA7EAZUrDhsAAAAVSURBVAjXYzwhJ8fAwMDAwMDEAAMAEy4BCEWHJMoAAAAASUVORK5CYIINCg==",
+            "status": 200,
+            "response": "{\"file\":{\"name\":\"612e706e67\",\"uploaded\":false,\"size\":null,\"sha256\":null}}"
+        },
+        {
+            "name": "echo zero bytes",
+            "path": "/api/snapshots/echo",
+            "content_type": "multipart/form-data; boundary=snap",
+            "body": "--snap\r\nContent-Disposition: form-data; name=\"picture\"; filename=\"a.png\"\r\nContent-Type: image/png\r\n\r\n\r\n--snap--\r\n",
+            "status": 200,
+            "response": "{\"file\":{\"name\":\"612e706e67\",\"uploaded\":true,\"size\":0,\"sha256\":\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}}"
+        },
+        {
+            "name": "echo upload_max_filesize exactly",
+            "path": "/api/snapshots/echo",
+            "content_type": "multipart/form-data; boundary=snap",
+            "body_parts": [
+                [
+                    "--snap\r\nContent-Disposition: form-data; name=\"picture\"; filename=\"a.png\"\r\nContent-Type: image/png\r\n\r\n",
+                    1
+                ],
+                [
+                    "x",
+                    2097152
+                ],
+                [
+                    "\r\n--snap--\r\n",
+                    1
+                ]
+            ],
+            "status": 200,
+            "response": "{\"file\":{\"name\":\"612e706e67\",\"uploaded\":true,\"size\":2097152,\"sha256\":\"6932fd31e5daf4739b9fa78ff777b2831b0995cc1d0b0093cac80601902013bc\"}}"
+        },
+        {
+            "name": "echo no file",
+            "path": "/api/snapshots/echo",
+            "content_type": "multipart/form-data; boundary=snap",
+            "body": "--snap--\r\n",
+            "status": 200,
+            "response": "{\"file\":null}"
+        }
+    ],
+    "recorded_with": {
+        "laravel/framework": "v13.44.1",
+        "nesbot/carbon": "3.15.1",
+        "brick/math": "1.0.0",
+        "symfony/http-foundation": "v8.2.0",
+        "egulias/email-validator": "4.0.5",
+        "doctrine/lexer": "3.0.3",
+        "icu": "74.2",
+        "php": "8.5.12",
+        "pcre2": "10.42",
+        "post_max_size": "0",
+        "max_input_vars": "1000",
+        "max_input_nesting_level": "64",
+        "upload_max_filesize": "2M",
+        "max_file_uploads": "20",
+        "max_multipart_body_parts": "-1",
+        "display_errors": "",
+        "arg_separator.input": "&"
+    }
+}

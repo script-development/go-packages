@@ -22,8 +22,9 @@ type Rule struct {
 	// Key is the rule's line in validation.php; empty, it is Name.
 	Key string
 	// ByName runs the rule as the one Laravel holds by Name in a rule string, with its message
-	// found as a built-in rule's is. Only regex is held: its parameter is the rest of the tag,
-	// commas included, and Key and Params stay empty.
+	// found as a built-in rule's is, and Key and Params stay empty. Held are regex, whose parameter
+	// is the rest of the tag, commas included, and image, mimes and dimensions, whose parameters
+	// are the tag's, split on commas, and which a file that failed to upload fails as "uploaded".
 	ByName bool
 	// Check reports whether value passes, given the attribute's dotted key and the tag's
 	// parameters. value is nil, a bool, an int64, a float64, a string, an []any of an array's
@@ -31,14 +32,21 @@ type Rule struct {
 	Check func(attribute string, value any, params []string) bool
 }
 
-// Upload is a file a form sent, as a Rule's Check sees it: its size in bytes, and whether it
-// uploaded.
+// Upload is a file a form sent, as a Rule's Check sees it: its size in bytes, whether it uploaded,
+// the name the client gave it after its last "/" or "\", as getClientOriginalName gives it, and
+// the bytes it uploaded, none when it didn't. Bytes is the request body's own memory, capped at
+// its length: keeping it keeps the body, and a change to it is seen by every later Check and by
+// the filled field.
 type Upload struct {
 	Size     int64
 	Uploaded bool
+	Name     string
+	Bytes    []byte
 }
 
 var ruleName = regexp.MustCompile(`^[a-z][a-z0-9_]*$`)
+
+var heldByName = map[string]bool{"regex": true, "image": true, "mimes": true, "dimensions": true}
 
 // compileRules copies the rules and their Params, so that the app's slices can't change a
 // Decoder.
@@ -56,8 +64,8 @@ func compileRules(rules []Rule, c *catalog) (map[string]*Rule, error) {
 			return nil, fmt.Errorf("validation: rule %q is given twice", r.Name)
 		case r.Check == nil:
 			return nil, fmt.Errorf("validation: rule %q has no Check", r.Name)
-		case r.ByName && r.Name != "regex":
-			return nil, fmt.Errorf("validation: rule %q: only regex runs by name", r.Name)
+		case r.ByName && !heldByName[r.Name]:
+			return nil, fmt.Errorf("validation: rule %q: only regex, image, mimes and dimensions run by name", r.Name)
 		case r.ByName && (r.Key != "" || r.Params != nil):
 			return nil, fmt.Errorf("validation: rule %q runs by name, without Key or Params", r.Name)
 		}
@@ -96,10 +104,20 @@ func (r *Rule) lineKey() string {
 func parseRule(app *Rule, part, args string, hasArgs bool) (rule, error) {
 	r := rule{name: app.Name, app: app}
 	switch {
-	case app.ByName && (!hasArgs || args == ""):
+	case app.ByName && app.Name == "regex" && (!hasArgs || args == ""):
 		return r, fmt.Errorf("rule %q needs a pattern", part)
-	case app.ByName:
+	case app.ByName && app.Name == "regex":
 		r.params = []string{args}
+
+		return r, nil
+	case app.ByName && hasArgs && (args == "" || strings.Contains(args, `"`)):
+		// Laravel reads these parameters with str_getcsv, which takes a quote as CSV's and an
+		// empty list as one null.
+		return r, fmt.Errorf("rule %q has a parameter list that is empty or holds a quote", part)
+	case app.ByName:
+		if hasArgs {
+			r.params = strings.Split(args, ",")
+		}
 
 		return r, nil
 	case hasArgs:
@@ -204,7 +222,12 @@ func (v value) check() any {
 	case kString:
 		return v.s
 	case kFile:
-		return Upload{Size: v.i, Uploaded: v.b}
+		u := Upload{Size: v.i, Uploaded: v.b, Name: v.s}
+		if v.bytes != nil {
+			u.Bytes = *v.bytes
+		}
+
+		return u
 	}
 	items := make([]any, len(v.a.vals))
 	for i, item := range v.a.vals {

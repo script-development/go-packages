@@ -221,10 +221,24 @@ func (v *validator) stop(a *attribute) bool {
 }
 
 // uploadFailed is validateAttribute's first test: a file that didn't upload fails every rule of an
-// attribute that has a size rule or an implicit one. Laravel stops the attribute there; each rule
-// after it would only add the same message again.
+// attribute that has a size rule, a file rule or an implicit one. Laravel stops the attribute
+// there; each rule after it would only add the same message again.
 func (v *validator) uploadFailed(a *attribute, val value) bool {
-	return val.k == kFile && !val.b && (a.has("min") || a.has("max") || a.has("required") || a.has("missing"))
+	if val.k != kFile || val.b {
+		return false
+	}
+	for _, r := range a.rules {
+		switch r.name {
+		case "min", "max", "required", "missing":
+			return true
+		case "image", "mimes", "dimensions":
+			if r.app.ByName {
+				return true
+			}
+		}
+	}
+
+	return false
 }
 
 // hasMessages is MessageBag::has: the key's own messages, or for a key holding "*", any key it
@@ -454,6 +468,10 @@ var lines = map[string]string{
 	"confirmed": "The :attribute field confirmation does not match.",
 	"uploaded":  "The :attribute failed to upload.",
 
+	"image":      "The :attribute field must be an image.",
+	"mimes":      "The :attribute field must be a file of type: :values.",
+	"dimensions": "The :attribute field has invalid image dimensions.",
+
 	"min.numeric": "The :attribute field must be at least :min.",
 	"min.array":   "The :attribute field must have at least :min items.",
 	"min.string":  "The :attribute field must be at least :min characters.",
@@ -540,9 +558,39 @@ func (v *validator) message(a *attribute, r rule) string {
 		m = replace(m, ":Values", strings.Join(titled, ", "))
 	case "after":
 		m = replace(m, ":date", v.displayable(r.params[0]))
+	case "mimes":
+		if r.app.ByName {
+			m = replace(m, ":values", strings.Join(r.params, ", "))
+		}
+	case "dimensions":
+		if r.app.ByName {
+			for _, p := range namedParameters(r.params) {
+				m = replace(m, ":"+p[0], p[1])
+			}
+		}
 	}
 
 	return m
+}
+
+// namedParameters is parseNamedParameters: each parameter split at its first "=", a key given
+// again keeping its first place and taking the later value, and a value without "=" null, which
+// str_replace takes as "".
+func namedParameters(params []string) [][2]string {
+	var out [][2]string
+	at := map[string]int{}
+	for _, p := range params {
+		k, val, _ := strings.Cut(p, "=")
+		if i, ok := at[k]; ok {
+			out[i][1] = val
+
+			continue
+		}
+		at[k] = len(out)
+		out = append(out, [2]string{k, val})
+	}
+
+	return out
 }
 
 // fill is str_replace, counting against maxGrowth only what it adds at matches in the request's
