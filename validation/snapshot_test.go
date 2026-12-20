@@ -226,9 +226,9 @@ func TestSnapshotRefusals(t *testing.T) {
 		f    func()
 		want string
 	}{
-		{"a quote in the parameters", func() { MustNewWith[Quoted](Policy{}, Options{Rules: snapshotRules()}) }, "holds a quote or a backslash"},
-		{"an empty parameter list", func() { MustNewWith[Empty](Policy{}, Options{Rules: snapshotRules()}) }, "nothing after its colon"},
-		{"a type rule on an Upload", func() { MustNewWith[Typed](Policy{}, Options{Rules: snapshotRules()}) }, "don't fit a Field[validation.Upload]"},
+		{"a quote in the parameters", func() { MustNewWith[Quoted](Policy{MaxBytes: noBound}, Options{Rules: snapshotRules()}) }, "holds a quote or a backslash"},
+		{"an empty parameter list", func() { MustNewWith[Empty](Policy{MaxBytes: noBound}, Options{Rules: snapshotRules()}) }, "nothing after its colon"},
+		{"a type rule on an Upload", func() { MustNewWith[Typed](Policy{MaxBytes: noBound}, Options{Rules: snapshotRules()}) }, "don't fit a Field[validation.Upload]"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			defer func() {

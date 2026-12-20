@@ -1,0 +1,128 @@
+{
+    "rows": [
+        {
+            "name": "receipt under the raised limit",
+            "path": "/api/ledger/uploads",
+            "content_type": "multipart/form-data; boundary=ledger",
+            "body_parts": [
+                [
+                    "--ledger\r\nContent-Disposition: form-data; name=\"receipt\"; filename=\"a.pdf\"\r\nContent-Type: application/pdf\r\n\r\n",
+                    1
+                ],
+                [
+                    "x",
+                    2621440
+                ],
+                [
+                    "\r\n--ledger--\r\n",
+                    1
+                ]
+            ],
+            "status": 200,
+            "response": "{\"file\":{\"name\":\"612e706466\",\"uploaded\":true,\"size\":2621440,\"sha256\":\"8cdc524a0e8319aad10e40d6beaf80db9f2acdd168be5f2015367f04713c00ff\"}}"
+        },
+        {
+            "name": "scan under the raised limit past max",
+            "path": "/api/ledger/uploads",
+            "content_type": "multipart/form-data; boundary=ledger",
+            "body_parts": [
+                [
+                    "--ledger\r\nContent-Disposition: form-data; name=\"scan\"; filename=\"a.pdf\"\r\nContent-Type: application/pdf\r\n\r\n",
+                    1
+                ],
+                [
+                    "x",
+                    2621440
+                ],
+                [
+                    "\r\n--ledger--\r\n",
+                    1
+                ]
+            ],
+            "status": 422,
+            "response": "{\"message\":\"The scan field must not be greater than 2048 kilobytes.\",\"errors\":{\"scan\":[\"The scan field must not be greater than 2048 kilobytes.\"]}}"
+        },
+        {
+            "name": "receipt over the raised limit",
+            "path": "/api/ledger/uploads",
+            "content_type": "multipart/form-data; boundary=ledger",
+            "body_parts": [
+                [
+                    "--ledger\r\nContent-Disposition: form-data; name=\"receipt\"; filename=\"a.pdf\"\r\nContent-Type: application/pdf\r\n\r\n",
+                    1
+                ],
+                [
+                    "x",
+                    3670016
+                ],
+                [
+                    "\r\n--ledger--\r\n",
+                    1
+                ]
+            ],
+            "status": 422,
+            "response": "{\"message\":\"The receipt failed to upload.\",\"errors\":{\"receipt\":[\"The receipt failed to upload.\"]}}"
+        },
+        {
+            "name": "receipt at the raised limit",
+            "path": "/api/ledger/uploads",
+            "content_type": "multipart/form-data; boundary=ledger",
+            "body_parts": [
+                [
+                    "--ledger\r\nContent-Disposition: form-data; name=\"receipt\"; filename=\"a.pdf\"\r\nContent-Type: application/pdf\r\n\r\n",
+                    1
+                ],
+                [
+                    "x",
+                    3145728
+                ],
+                [
+                    "\r\n--ledger--\r\n",
+                    1
+                ]
+            ],
+            "status": 200,
+            "response": "{\"file\":{\"name\":\"612e706466\",\"uploaded\":true,\"size\":3145728,\"sha256\":\"3bea8a9a07c1e8dcaa4c1b816815c35a29b4fb585ba6ecc70ea44840a794cfb3\"}}"
+        },
+        {
+            "name": "receipt a byte past the raised limit",
+            "path": "/api/ledger/uploads",
+            "content_type": "multipart/form-data; boundary=ledger",
+            "body_parts": [
+                [
+                    "--ledger\r\nContent-Disposition: form-data; name=\"receipt\"; filename=\"a.pdf\"\r\nContent-Type: application/pdf\r\n\r\n",
+                    1
+                ],
+                [
+                    "x",
+                    3145729
+                ],
+                [
+                    "\r\n--ledger--\r\n",
+                    1
+                ]
+            ],
+            "status": 422,
+            "response": "{\"message\":\"The receipt failed to upload.\",\"errors\":{\"receipt\":[\"The receipt failed to upload.\"]}}"
+        }
+    ],
+    "recorded_with": {
+        "laravel/framework": "v13.46.0",
+        "nesbot/carbon": "3.15.2",
+        "brick/math": "1.0.0",
+        "symfony/http-foundation": "v8.2.2",
+        "egulias/email-validator": "4.0.5",
+        "doctrine/lexer": "3.0.3",
+        "icu": "74.2",
+        "php": "8.5.12",
+        "pcre2": "10.42",
+        "post_max_size": "0",
+        "max_input_vars": "1000",
+        "max_input_nesting_level": "64",
+        "upload_max_filesize": "3M",
+        "max_file_uploads": "20",
+        "max_multipart_body_parts": "-1",
+        "display_errors": "",
+        "arg_separator.input": "&"
+    }
+}

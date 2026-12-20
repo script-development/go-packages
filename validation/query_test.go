@@ -98,11 +98,11 @@ func TestFixturesWithQuery(t *testing.T) {
 		file, postMax string
 		policy        Policy
 	}{
-		{"entries.json", "0", Policy{}},
-		{"crates.json", "0", Policy{}},
-		{"rounds.json", "0", Policy{}},
-		{"plain.json", "0", Policy{PlainText: true}},
-		{"known.json", "0", Policy{KnownFields: true}},
+		{"entries.json", "0", Policy{MaxBytes: noBound}},
+		{"crates.json", "0", Policy{MaxBytes: noBound}},
+		{"rounds.json", "0", Policy{MaxBytes: noBound}},
+		{"plain.json", "0", Policy{PlainText: true, MaxBytes: noBound}},
+		{"known.json", "0", Policy{KnownFields: true, MaxBytes: noBound}},
 		{"max-bytes.json", "1K", Policy{MaxBytes: 1024}},
 	} {
 		for _, r := range loadRecorded(t, c.file, c.postMax).Rows {

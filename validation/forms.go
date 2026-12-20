@@ -7,7 +7,8 @@ import (
 	"strings"
 )
 
-// PHP's defaults for the limits on a form body, which the port holds fixed.
+// PHP's defaults for the limits on a form body, which the port holds fixed but for
+// upload_max_filesize, which Options.MaxUploadBytes sets.
 const (
 	maxInputVars      = 1000
 	maxInputNesting   = 64
@@ -22,7 +23,7 @@ const (
 // formInput is a form body as Laravel's Request reads it: what PHP parsed into $_POST, and the
 // files of $_FILES, which mergeFiles adds once the middleware has run. ok is false when the body
 // isn't a form: its Content-Type, as PHP matches it, names neither form type.
-func formInput(r *http.Request, body []byte) (post, files *array, ok bool) {
+func formInput(r *http.Request, body []byte, maxUpload int64) (post, files *array, ok bool) {
 	ct := r.Header.Get("Content-Type")
 	media := ct
 	if i := strings.IndexAny(ct, ";, "); i >= 0 {
@@ -40,7 +41,7 @@ func formInput(r *http.Request, body []byte) (post, files *array, ok bool) {
 	if media == formURLEncoded {
 		return urlencoded(body), newArray(), true
 	}
-	post, files, failed := multipart(body, ct)
+	post, files, failed := multipart(body, ct, maxUpload)
 	// Symfony reads any other method's body through request_parse_body(), which throws where PHP
 	// would warn, and then keeps the empty $_POST.
 	if failed && r.Method != http.MethodPost {
@@ -539,7 +540,7 @@ func boundaryOf(ct string) (string, bool) {
 // boundary, past max_multipart_body_parts, max_input_vars or max_file_uploads, or a part with
 // neither name nor filename. Parsing goes on past max_input_vars and max_file_uploads, and stops
 // at the others.
-func multipart(body []byte, ct string) (post, files *array, failed bool) {
+func multipart(body []byte, ct string, maxUpload int64) (post, files *array, failed bool) {
 	b, ok := boundaryOf(cString([]byte(ct)))
 	if !ok {
 		return newArray(), newArray(), true
@@ -633,7 +634,7 @@ func multipart(body []byte, ct string) (post, files *array, failed bool) {
 			uploadsLeft--
 			for !cancelled && len(chunk) > 0 {
 				size := file.i + int64(len(chunk))
-				if size > uploadMaxFilesize || (maxFileSize != 0 && size > maxFileSize) {
+				if size > maxUpload || (maxFileSize != 0 && size > maxFileSize) {
 					file, cancelled = value{k: kFile, s: name}, true
 
 					break

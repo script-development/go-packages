@@ -110,5 +110,5 @@ func TestNeverTrimRefused(t *testing.T) {
 			t.Errorf("panicked with %v", r)
 		}
 	}()
-	MustNewWith[NeverTrimAccount](Policy{}, Options{NeverTrim: []string{"password", "pass\xff*"}})
+	MustNewWith[NeverTrimAccount](Policy{MaxBytes: noBound}, Options{NeverTrim: []string{"password", "pass\xff*"}})
 }

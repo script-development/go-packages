@@ -231,7 +231,7 @@ func TestFixtures(t *testing.T) {
 		for _, name := range []string{"entries.json", "crates.json", "rounds.json", "flags.json", "confirmed.json", "messages.json"} {
 			for _, r := range loadFixture(t, name).Rows {
 				t.Run(b.name+"/"+strings.TrimSuffix(name, ".json")+"/"+r.Name, func(t *testing.T) {
-					status, body := answerWith(t, r, Policy{}, b.options)
+					status, body := answerWith(t, r, Policy{MaxBytes: noBound}, b.options)
 					if status != r.Status || body != r.Response {
 						t.Errorf("got %d %s\nLaravel %d %s", status, clip(body), r.Status, clip(r.Response))
 					}
@@ -258,7 +258,7 @@ func TestNeverTrim(t *testing.T) {
 		} {
 			for _, r := range loadFixture(t, name).Rows {
 				t.Run(b.name+"/"+strings.TrimSuffix(name, ".json")+"/"+r.Name, func(t *testing.T) {
-					status, body := answerWith(t, r, Policy{}, &o)
+					status, body := answerWith(t, r, Policy{MaxBytes: noBound}, &o)
 					if status != r.Status || body != r.Response {
 						t.Errorf("got %d %s\nLaravel %d %s", status, clip(body), r.Status, clip(r.Response))
 					}
@@ -282,7 +282,7 @@ func TestDivergent(t *testing.T) {
 		for _, name := range []string{"dates-divergent.json", "confirmed-divergent.json", "email-divergent.json"} {
 			for _, r := range loadFixture(t, name).Rows {
 				t.Run(b.name+"/"+r.Name, func(t *testing.T) {
-					if status, body := answerWith(t, r, Policy{}, b.options); status == r.Status && body == r.Response {
+					if status, body := answerWith(t, r, Policy{MaxBytes: noBound}, b.options); status == r.Status && body == r.Response {
 						t.Errorf("answers as Laravel does, so it isn't a divergence: %d %s", status, clip(body))
 					}
 					if !strings.Contains(string(readme), "`"+r.Name+"`") {
@@ -312,8 +312,8 @@ func TestPolicyFixtures(t *testing.T) {
 		file, postMax string
 		policy        Policy
 	}{
-		{"plain.json", "0", Policy{PlainText: true}},
-		{"known.json", "0", Policy{KnownFields: true}},
+		{"plain.json", "0", Policy{PlainText: true, MaxBytes: noBound}},
+		{"known.json", "0", Policy{KnownFields: true, MaxBytes: noBound}},
 		{"max-bytes.json", "1K", Policy{MaxBytes: 1024}},
 	} {
 		for _, b := range builds {
