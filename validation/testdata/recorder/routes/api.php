@@ -123,6 +123,9 @@ Route::post('/trimform/hex', function (Requests\TrimFormRequest $request) {
 Route::middleware(App\Http\Middleware\LedgerTables::class)->group(function () {
     Route::post('/ledger', fn (Requests\LedgerRequest $request) => response()->json(['valid' => $request->validated()]));
     Route::post('/ledger/object', fn (Requests\LedgerObjectRequest $request) => response()->json(['valid' => $request->validated()]));
+    Route::post('/ledger/caps', fn (Requests\LedgerCapRequest $request) => response()->json(['valid' => $request->validated()]));
+    Route::post('/ledger/members/{member}', fn (Requests\LedgerMemberRequest $request) => response()->json(['valid' => $request->validated()]));
+    Route::post('/ledger/ids', fn (Requests\LedgerIdsRequest $request) => response()->json(['valid' => $request->validated()]));
     Route::post('/ledger/catalog', fn (Requests\LedgerRequest $request) => response()->json(['valid' => $request->validated()]))
         ->middleware(App\Http\Middleware\LedgerLocale::class);
 });

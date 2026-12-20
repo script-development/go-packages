@@ -624,6 +624,7 @@ func multipart(body []byte, ct string, maxUpload int64) (post, files *array, fai
 		}
 		name := clientName(*filename)
 		file := value{k: kFile, b: true, s: name}
+		code := 0
 		cancelled := *filename == ""
 		if cancelled {
 			file = value{}
@@ -635,7 +636,10 @@ func multipart(body []byte, ct string, maxUpload int64) (post, files *array, fai
 			for !cancelled && len(chunk) > 0 {
 				size := file.i + int64(len(chunk))
 				if size > maxUpload || (maxFileSize != 0 && size > maxFileSize) {
-					file, cancelled = value{k: kFile, s: name}, true
+					file, cancelled, code = value{k: kFile, s: name}, true, 2
+					if size > maxUpload {
+						code = 1
+					}
 
 					break
 				}
@@ -643,13 +647,16 @@ func multipart(body []byte, ct string, maxUpload int64) (post, files *array, fai
 				chunk = m.read(multipartFillUnit, &end)
 			}
 			if !cancelled && !end {
-				file = value{k: kFile, s: name}
+				file, code = value{k: kFile, s: name}, 3
 			}
 			if file.b {
 				last := start + int(file.i)
 				uploaded := body[start:last:last]
 				file.bytes = &uploaded
 			}
+		}
+		if file.k == kFile {
+			file.literal = fileIdentity(code, h, *filename)
 		}
 		field := *param + "[name]"
 		if open := strings.IndexByte(*param, '['); open >= 0 && strings.HasSuffix(*param, "]") {
@@ -659,6 +666,22 @@ func multipart(body []byte, ct string, maxUpload int64) (post, files *array, fai
 	}
 
 	return vars.root, uploadedFiles(uploads.root), failed
+}
+
+// fileIdentity is what PHP's == compares two of Laravel's UploadedFiles by: PHP's upload error,
+// the client's type, which PHP cuts at ";" and leaves empty for a failed upload and Symfony reads
+// as application/octet-stream when it is "" or "0", and the client's path with each "\" as "/".
+func fileIdentity(code int, h []mimeHeader, filename string) string {
+	typ := ""
+	if code == 0 {
+		typ, _ = headerValue(h, "Content-Type")
+		typ, _, _ = strings.Cut(typ, ";")
+	}
+	if typ == "" || typ == "0" {
+		typ = "application/octet-stream"
+	}
+
+	return strconv.Itoa(code) + "\x00" + typ + "\x00" + strings.ReplaceAll(filename, `\`, "/")
 }
 
 // clientName is php_ap_basename: what follows the last "/" or "\".

@@ -305,6 +305,7 @@ func TestStampTags(t *testing.T) {
 		{i64, "integer|between:a,2", "needs a number"},
 		{i64, "integer|between:1, 7", "needs a number"},
 		{i64, "integer|between:1,", "needs a number"},
+		{i64, "integer|between:{low},7", "needs a number"},
 	} {
 		tag := reflect.StructTag(`json:"a" rules:"` + c.rules + `"`)
 		_, err := compile(reflect.StructOf([]reflect.StructField{{Name: "A", Type: c.typ, Tag: tag}}), nil)

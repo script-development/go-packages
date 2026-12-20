@@ -37,10 +37,12 @@ package validation
 import (
 	"bytes"
 	"errors"
+	"fmt"
 	"io"
 	"math"
 	"net/http"
 	"reflect"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -160,6 +162,32 @@ type Options struct {
 	// message, no attribute after it, in Laravel's order, is judged.
 	StopOnFirstFailure bool
 	Rules              []Rule
+	// Prepare is a FormRequest's prepareForValidation: it reads the input as $request->input()
+	// holds it then, the route parameters merged and without files, and returns what it would
+	// merge(), each key set as Arr::set sets it. A value is nil, a bool, an int64, a string or an
+	// []any list of these; any other answers 500, as does an error, which the Refusal's Err holds.
+	Prepare func(r *http.Request, in Data) ([]Merge, error)
+	// RulesFor is what a FormRequest's rules() reads per request: run after Prepare on the input
+	// as $request->input() holds it then, it chooses the sets of Sets that hold and fills each
+	// {name} parameter. A name it doesn't know, a value it doesn't give and an error answer 500.
+	RulesFor func(r *http.Request, in Data) (Choice, error)
+	// Sets names the sets of rules RulesFor chooses among: a field's rules.<set> tag, and a scalar
+	// list's items.<set>, hold when RulesFor chooses the set, beside its rules and items tags.
+	Sets []string
+}
+
+// Merge is one key and value a Prepare merges into the input.
+type Merge struct {
+	Key   string
+	Value any
+}
+
+// Choice is the rules RulesFor chooses for one request: the sets that hold, in the order rules()
+// adds them, and a value for each {name}, which stands for a whole parameter of min, max, and of
+// exists and unique run by name.
+type Choice struct {
+	Sets   []string
+	Values map[string]int64
 }
 
 // Decoder reads requests into T. MustNew builds one; it is safe for concurrent use.
@@ -172,6 +200,8 @@ type Decoder[T any] struct {
 	keep      *neverTrim
 	query     bool
 	stop      bool
+	prepare   func(*http.Request, Data) ([]Merge, error)
+	choose    func(*http.Request, Data) (Choice, error)
 }
 
 // MustNew reads T's tags and panics on one it can't hold: an unknown rule, a rule set no selector
@@ -180,7 +210,7 @@ type Decoder[T any] struct {
 func MustNew[T any](p Policy) *Decoder[T] { return MustNewWith[T](p, Options{}) }
 
 // MustNewWith is MustNew with Options, and panics also on a Catalog, Messages, NeverTrim or
-// Rules it can't hold, on a MaxUploadBytes below 0, and on Forms beside distinct.
+// Rules it can't hold, and on a MaxUploadBytes below 0.
 func MustNewWith[T any](p Policy, o Options) *Decoder[T] {
 	if p.AllowDateOnly && !p.ISODates {
 		panic(errors.New("validation: AllowDateOnly needs ISODates"))
@@ -203,18 +233,12 @@ func MustNewWith[T any](p Policy, o Options) *Decoder[T] {
 	if err != nil {
 		panic(err)
 	}
-	s, err := compile(reflect.TypeFor[T](), apps)
+	s, err := compile(reflect.TypeFor[T](), apps, o.Sets...)
 	if err != nil {
 		panic(err)
 	}
-	if o.Forms {
-		for _, d := range s.all() {
-			for _, r := range d.rules {
-				if r.name == "distinct" {
-					panic(errors.New("validation: distinct isn't carried with Forms"))
-				}
-			}
-		}
+	if (s.slots || len(o.Sets) > 0) && o.RulesFor == nil {
+		panic(errors.New("validation: a {name} parameter or Sets needs RulesFor"))
 	}
 	if c.messages, err = compileMessages(o.Messages); err != nil {
 		panic(err)
@@ -224,7 +248,10 @@ func MustNewWith[T any](p Policy, o Options) *Decoder[T] {
 		panic(err)
 	}
 
-	return &Decoder[T]{schema: s, policy: p, catalog: c, forms: o.Forms, maxUpload: maxUpload, keep: keep, query: o.Query, stop: o.StopOnFirstFailure}
+	return &Decoder[T]{
+		schema: s, policy: p, catalog: c, forms: o.Forms, maxUpload: maxUpload, keep: keep, query: o.Query,
+		stop: o.StopOnFirstFailure, prepare: o.Prepare, choose: o.RulesFor,
+	}
 }
 
 // Refusal is the answer to a request that doesn't pass.
@@ -282,13 +309,41 @@ func (d *Decoder[T]) validate(r *http.Request) (*array, *Refusal) {
 	for _, name := range d.schema.params {
 		data.set(phpKey(name), value{k: kString, s: r.PathValue(name)})
 	}
+	if d.prepare != nil {
+		in := data
+		if query != nil {
+			in = &array{keys: slices.Clone(data.keys), vals: slices.Clone(data.vals)}
+			join(in, query)
+		}
+		merges, err := d.prepare(r, Data{in})
+		if err != nil {
+			return nil, failure(err)
+		}
+		for _, m := range merges {
+			v, err := phpValue(m.Value)
+			if err != nil {
+				return nil, failure(err)
+			}
+			set(data, keysOf(strings.Split(m.Key, ".")), v)
+		}
+	}
 	if query != nil {
 		join(data, query)
+	}
+	var choice Choice
+	if d.choose != nil {
+		var err error
+		if choice, err = d.choose(r, Data{data}); err != nil {
+			return nil, failure(err)
+		}
 	}
 	if files != nil {
 		mergeFiles(data, files)
 	}
-	rules := d.schema.rulesFor(data)
+	rules, err := d.schema.rulesFor(data, choice)
+	if err != nil {
+		return nil, failure(err)
+	}
 	if d.policy.PlainText {
 		rules = plainText(rules)
 	}
@@ -302,7 +357,7 @@ func (d *Decoder[T]) validate(r *http.Request) (*array, *Refusal) {
 	v.ctx = r.Context()
 	if !v.passes() {
 		if v.err != nil {
-			return nil, &Refusal{Status: serverError.Status, Body: serverError.Body, err: v.err}
+			return nil, failure(v.err)
 		}
 		if v.exhausted {
 			return nil, serverError
@@ -312,6 +367,38 @@ func (d *Decoder[T]) validate(r *http.Request) (*array, *Refusal) {
 	}
 
 	return v.validated(), nil
+}
+
+// failure is Laravel's 500 for an exception thrown in the app's code, with the error it holds.
+func failure(err error) *Refusal {
+	return &Refusal{Status: serverError.Status, Body: serverError.Body, err: err}
+}
+
+// phpValue is a value a Prepare merges, as PHP holds it.
+func phpValue(x any) (value, error) {
+	switch x := x.(type) {
+	case nil:
+		return value{k: kNull}, nil
+	case bool:
+		return value{k: kBool, b: x}, nil
+	case int64:
+		return value{k: kInt, i: x, literal: strconv.FormatInt(x, 10)}, nil
+	case string:
+		return value{k: kString, s: x}, nil
+	case []any:
+		a := newArray()
+		for i, item := range x {
+			v, err := phpValue(item)
+			if err != nil {
+				return value{}, err
+			}
+			a.set(key{isInt: true, i: int64(i)}, v)
+		}
+
+		return value{k: kArray, a: a}, nil
+	}
+
+	return value{}, fmt.Errorf("validation: Prepare merged a %T", x)
 }
 
 // inputs is validate up to the route parameters: the input and query as the global middleware
