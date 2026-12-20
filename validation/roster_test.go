@@ -16,8 +16,24 @@ type Roster struct {
 	Codes Field[[]string] `json:"codes" rules:"sometimes|array" items:"bail|string|max:3|max_bytes:4"`
 }
 
+type RosterTeams struct {
+	Teams Field[[]RosterTeam] `json:"teams" rules:"sometimes|array"`
+}
+
+type RosterTeam struct {
+	Name  Field[string]       `json:"name" rules:"required|string"`
+	Days  Field[[]int64]      `json:"days" rules:"sometimes|array|max:7" items:"integer|min:1|max:7"`
+	Slots Field[[]RosterSlot] `json:"slots" rules:"sometimes|array"`
+}
+
+type RosterSlot struct {
+	Day  Field[string] `json:"day" rules:"bail|required|string|max:10"`
+	Open Field[bool]   `json:"open" rules:"required|boolean"`
+}
+
 // answerRoster serves one row as the recorder's roster routes do: with RosterRequest::messages(),
-// and with PlainText or KnownFields under plain and known.
+// and with PlainText or KnownFields under plain and known; the roster-teams routes with lists
+// inside a list's items.
 func answerRoster(t *testing.T, r fixtureRow) (int, string) {
 	t.Helper()
 	var src [][2]string
@@ -33,6 +49,14 @@ func answerRoster(t *testing.T, r fixtureRow) (int, string) {
 	} {
 		if r.Path == path {
 			return serveBody(t, MustNewWith[Roster](p, o).validate, r.body(t))
+		}
+	}
+	for path, p := range map[string]Policy{
+		"/api/roster-teams":       {MaxBytes: noBound},
+		"/api/known/roster-teams": {KnownFields: true, MaxBytes: noBound},
+	} {
+		if r.Path == path {
+			return serveBody(t, MustNewWith[RosterTeams](p, o).validate, r.body(t))
 		}
 	}
 	t.Fatalf("no route %s", r.Path)
@@ -51,6 +75,45 @@ func TestRosterRows(t *testing.T) {
 				t.Errorf("got %d %s\nLaravel %d %s", status, body, r.Status, r.Response)
 			}
 		})
+	}
+}
+
+// TestRosterTeamRows holds each row of roster-nested.json, lists inside a list's items, to
+// Laravel's answer.
+func TestRosterTeamRows(t *testing.T) {
+	t.Parallel()
+
+	for _, r := range loadFixture(t, "roster-nested.json").Rows {
+		t.Run(r.Name, func(t *testing.T) {
+			if status, body := answerRoster(t, r); status != r.Status || body != r.Response {
+				t.Errorf("got %d %s\nLaravel %d %s", status, body, r.Status, r.Response)
+			}
+		})
+	}
+}
+
+// TestRosterTeamFill holds what Decode fills lists inside a list's items with.
+func TestRosterTeamFill(t *testing.T) {
+	t.Parallel()
+
+	in, refusal := MustNew[RosterTeams](Policy{MaxBytes: noBound}).Decode(rosterRequest(
+		`{"teams":{"q":{"name":"a","days":{"k":2,"0":"5"},"slots":[{"day":"mon","open":"1"},{"day":"tue","open":false}]},"r":{"name":"b"}}}`))
+	if refusal != nil {
+		t.Fatal(string(refusal.Body))
+	}
+	teams, _ := in.Teams.Get()
+	if len(teams) != 2 {
+		t.Fatalf("got %d teams", len(teams))
+	}
+	days, _ := teams[0].Days.Get()
+	slots, _ := teams[0].Slots.Get()
+	if !reflect.DeepEqual(days, []int64{2, 5}) || len(slots) != 2 {
+		t.Fatalf("got days %v, %d slots", days, len(slots))
+	}
+	day, _ := slots[1].Day.Get()
+	open, ok := slots[0].Open.Get()
+	if day != "tue" || !open || !ok || !teams[1].Days.Absent() || !teams[1].Slots.Absent() {
+		t.Errorf("got %+v", teams)
 	}
 }
 
@@ -139,6 +202,15 @@ func TestRosterMustNewRefuses(t *testing.T) {
 				A Field[[]string] `json:"a" rules:"array" items:""`
 			}](Policy{MaxBytes: noBound})
 		}, "items: an empty rules tag"},
+		{"a list three deep", func() {
+			MustNew[struct {
+				A Field[[]struct {
+					B Field[[]struct {
+						C Field[[]string] `json:"c" rules:"array" items:"string"`
+					}] `json:"b" rules:"array"`
+				}] `json:"a" rules:"array"`
+			}](Policy{MaxBytes: noBound})
+		}, "is a list inside a list inside a list's items"},
 		{"a list of booleans", func() {
 			MustNew[struct {
 				A Field[[]bool] `json:"a" rules:"array" items:"boolean"`

@@ -108,15 +108,6 @@ func TestMustNewRefuses(t *testing.T) {
 				A Field[[]string] `json:"a" rules:"array"`
 			}](Policy{MaxBytes: noBound})
 		}, "takes an items tag beside rules"},
-		{"a list in a list", func() {
-			MustNew[struct {
-				A Field[[]struct {
-					B Field[[]struct {
-						C Field[string] `json:"c" rules:"string"`
-					}] `json:"b" rules:"array"`
-				}] `json:"a" rules:"array"`
-			}](Policy{MaxBytes: noBound})
-		}, "is a list inside a list's items"},
 		{"rules and a set", func() {
 			MustNew[struct {
 				K Field[string] `json:"k" select:"x" rules:"string"`
