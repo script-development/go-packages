@@ -8,7 +8,11 @@ class LedgerOnlyRequest extends FormRequest
 {
     public function rules(): array
     {
-        $rules = ['ids' => ['nullable', 'array', 'max:100']];
+        $rules = [
+            'ids' => ['nullable', 'array', 'max:100'],
+            'picks' => ['sometimes', 'array'],
+            'picks.*' => ['integer'],
+        ];
         $ids = $this->input('ids');
         if (! (is_array($ids) && count($ids) > 100)) {
             $rules['ids.*'] = ['integer', 'exists:ledger_accounts,id'];

@@ -29,7 +29,8 @@ type LedgerIds struct {
 }
 
 type LedgerOnly struct {
-	Ids Field[[]int64] `json:"ids" rules:"nullable|array|max:100" items.within:"integer|exists:ledger_accounts,id"`
+	Ids   Field[[]int64] `json:"ids" rules:"nullable|array|max:100" items.within:"integer|exists:ledger_accounts,id"`
+	Picks Field[[]int64] `json:"picks" rules:"sometimes|array" items:"integer"`
 }
 
 type LedgerMember struct {
@@ -288,6 +289,9 @@ func TestLedgerRulesMustNew(t *testing.T) {
 	type ItemsOneSetUntyped struct {
 		A Field[[]int64] `json:"a" rules:"array" items.extra:"integer" items.more:"min:1"`
 	}
+	type ItemsUntyped struct {
+		A Field[[]int64] `json:"a" rules:"array" items:"min:1"`
+	}
 	type ItemsSetTyped struct {
 		A Field[[]int64] `json:"a" rules:"array" items:"min:1" items.extra:"integer"`
 	}
@@ -326,6 +330,9 @@ func TestLedgerRulesMustNew(t *testing.T) {
 		{"items.<set> fixing another type", func() {
 			MustNewWith[ItemsClash](Policy{MaxBytes: noBound}, Options{Sets: []string{"extra"}, RulesFor: choose})
 		}, "items.extra: "},
+		{"items fixing no type, and no set", func() {
+			MustNewWith[ItemsUntyped](Policy{MaxBytes: noBound}, Options{})
+		}, "items: its rules need exactly one of"},
 		{"a set alone fixing no item type", func() {
 			MustNewWith[ItemsOnlyUntyped](Policy{MaxBytes: noBound}, Options{Sets: []string{"extra"}, RulesFor: choose})
 		}, "items.extra: its rules need exactly one of"},

@@ -132,6 +132,13 @@
             "body": "{\"ids\":[2,\"3\"]}",
             "status": 200,
             "response": "{\"valid\":{\"ids\":[2,\"3\"]}}"
+        },
+        {
+            "name": "set-only items are judged after the items given in rules()",
+            "path": "/api/ledger/only",
+            "body": "{\"ids\":[1,\"x\"],\"picks\":[\"y\"]}",
+            "status": 422,
+            "response": "{\"message\":\"The picks.0 field must be an integer. (and 1 more error)\",\"errors\":{\"picks.0\":[\"The picks.0 field must be an integer.\"],\"ids.1\":[\"The ids.1 field must be an integer.\"]}}"
         }
     ],
     "recorded_with": {
