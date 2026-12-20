@@ -621,18 +621,20 @@ func multipart(body []byte, ct string) (post, files *array, failed bool) {
 		if skip {
 			continue
 		}
-		file := value{k: kFile, b: true}
+		name := clientName(*filename)
+		file := value{k: kFile, b: true, s: name}
 		cancelled := *filename == ""
 		if cancelled {
 			file = value{}
 		} else {
 			end := false
 			chunk := m.read(multipartFillUnit, &end)
+			start := len(body) - len(m.src) - m.n - len(chunk)
 			uploadsLeft--
 			for !cancelled && len(chunk) > 0 {
 				size := file.i + int64(len(chunk))
 				if size > uploadMaxFilesize || (maxFileSize != 0 && size > maxFileSize) {
-					file, cancelled = value{k: kFile}, true
+					file, cancelled = value{k: kFile, s: name}, true
 
 					break
 				}
@@ -640,7 +642,12 @@ func multipart(body []byte, ct string) (post, files *array, failed bool) {
 				chunk = m.read(multipartFillUnit, &end)
 			}
 			if !cancelled && !end {
-				file = value{k: kFile}
+				file = value{k: kFile, s: name}
+			}
+			if file.b {
+				last := start + int(file.i)
+				uploaded := body[start:last:last]
+				file.bytes = &uploaded
 			}
 		}
 		field := *param + "[name]"
@@ -651,6 +658,11 @@ func multipart(body []byte, ct string) (post, files *array, failed bool) {
 	}
 
 	return vars.root, uploadedFiles(uploads.root), failed
+}
+
+// clientName is php_ap_basename: what follows the last "/" or "\".
+func clientName(filename string) string {
+	return filename[strings.LastIndexAny(filename, `/\`)+1:]
 }
 
 // closedBrackets is rfc1867's rule for a file's name: its brackets balanced, and nothing but "["
