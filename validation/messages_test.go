@@ -42,7 +42,7 @@ func loadMessages(t *testing.T) []Line {
 func TestMessagesGerman(t *testing.T) {
 	t.Parallel()
 
-	validate := MustNewWith[Remark](Policy{}, Options{Catalog: loadCatalog(t), Messages: loadMessages(t)}).validate
+	validate := MustNewWith[Remark](Policy{MaxBytes: noBound}, Options{Catalog: loadCatalog(t), Messages: loadMessages(t)}).validate
 	for _, r := range loadFixture(t, "messages-de.json").Rows {
 		t.Run(r.Name, func(t *testing.T) {
 			if status, body := serveBody(t, validate, r.body(t)); status != r.Status || body != r.Response {
@@ -60,7 +60,7 @@ type Recast struct {
 func TestRecastRows(t *testing.T) {
 	t.Parallel()
 
-	validate := MustNewWith[Recast](Policy{}, Options{Messages: []Line{{"shade.in", "Pick :values or :Values."}}}).validate
+	validate := MustNewWith[Recast](Policy{MaxBytes: noBound}, Options{Messages: []Line{{"shade.in", "Pick :values or :Values."}}}).validate
 	for _, r := range loadFixture(t, "recast.json").Rows {
 		t.Run(r.Name, func(t *testing.T) {
 			if status, body := serveBody(t, validate, r.body(t)); status != r.Status || body != r.Response {
@@ -73,7 +73,7 @@ func TestRecastRows(t *testing.T) {
 // TestMessagesPatternsOnALongKey times the patterns once on a 1 MiB key of segments, and once on
 // one of a single character.
 func TestMessagesPatternsOnALongKey(t *testing.T) {
-	validate := MustNewWith[Remark](Policy{}, Options{Messages: []Line{{"items.*.x.*.label", "a"}, {"*.*.label", "b"}}}).validate
+	validate := MustNewWith[Remark](Policy{MaxBytes: noBound}, Options{Messages: []Line{{"items.*.x.*.label", "a"}, {"*.*.label", "b"}}}).validate
 	for _, c := range []struct{ key, want string }{
 		{strings.Repeat("x.", 1<<19), `"message":"The items.x.`},
 		{strings.Repeat("x", 1<<20), `"message":"b"`},
@@ -109,7 +109,7 @@ func TestMessagesRefused(t *testing.T) {
 					t.Errorf("panicked with %v, not %q", r, c.want)
 				}
 			}()
-			MustNewWith[Remark](Policy{}, Options{Messages: c.messages})
+			MustNewWith[Remark](Policy{MaxBytes: noBound}, Options{Messages: c.messages})
 		})
 	}
 }

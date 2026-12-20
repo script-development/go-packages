@@ -47,13 +47,13 @@ func TestRefusalErrors(t *testing.T) {
 		file, postMax string
 		policy        Policy
 	}{
-		{"entries.json", "0", Policy{}},
-		{"crates.json", "0", Policy{}},
-		{"rounds.json", "0", Policy{}},
-		{"flags.json", "0", Policy{}},
-		{"confirmed.json", "0", Policy{}},
-		{"plain.json", "0", Policy{PlainText: true}},
-		{"known.json", "0", Policy{KnownFields: true}},
+		{"entries.json", "0", Policy{MaxBytes: noBound}},
+		{"crates.json", "0", Policy{MaxBytes: noBound}},
+		{"rounds.json", "0", Policy{MaxBytes: noBound}},
+		{"flags.json", "0", Policy{MaxBytes: noBound}},
+		{"confirmed.json", "0", Policy{MaxBytes: noBound}},
+		{"plain.json", "0", Policy{PlainText: true, MaxBytes: noBound}},
+		{"known.json", "0", Policy{KnownFields: true, MaxBytes: noBound}},
 		{"max-bytes.json", "1K", Policy{MaxBytes: 1024}},
 	} {
 		for _, r := range loadRecorded(t, c.file, c.postMax).Rows {
@@ -97,7 +97,7 @@ func TestRefusalErrorsNil(t *testing.T) {
 
 	req := httptest.NewRequest(http.MethodPost, "/api/entries", failingReader{})
 	req.Header.Set("Content-Type", "application/json")
-	if _, f := MustNew[Entry](Policy{}).Decode(req); f != unreadable || f.Errors() != nil {
+	if _, f := MustNew[Entry](Policy{MaxBytes: noBound}).Decode(req); f != unreadable || f.Errors() != nil {
 		t.Errorf("unreadable body: %v", f)
 	}
 	if e := (&Refusal{Status: http.StatusUnprocessableEntity, Body: []byte(`{}`)}).Errors(); e != nil {
@@ -110,7 +110,7 @@ func TestRefusalErrorsMutation(t *testing.T) {
 
 	req := httptest.NewRequest(http.MethodPost, "/api/entries", strings.NewReader(`{}`))
 	req.Header.Set("Content-Type", "application/json")
-	_, f := MustNew[Entry](Policy{}).Decode(req)
+	_, f := MustNew[Entry](Policy{MaxBytes: noBound}).Decode(req)
 	body, errs := string(f.Body), string(f.Errors())
 	e := f.Errors()
 	e[0] = 'x'
@@ -129,7 +129,7 @@ func ExampleRefusal_Errors() {
 	}
 	req := httptest.NewRequest(http.MethodPost, "/notes", strings.NewReader(`{"title": ""}`))
 	req.Header.Set("Content-Type", "application/json")
-	if _, refusal := MustNew[Note](Policy{}).Decode(req); refusal != nil && refusal.Errors() != nil {
+	if _, refusal := MustNew[Note](Policy{MaxBytes: noBound}).Decode(req); refusal != nil && refusal.Errors() != nil {
 		fmt.Printf(`{"errors":%s,"message":"The given data was invalid."}`+"\n", refusal.Errors())
 	}
 	// Output:

@@ -16,7 +16,7 @@ func answerOf[T any](t *testing.T, target, body string) string {
 	mux := http.NewServeMux()
 	var got string
 	mux.HandleFunc("POST /x/{crate}", func(w http.ResponseWriter, r *http.Request) {
-		valid, refusal := MustNew[T](Policy{}).validate(r)
+		valid, refusal := MustNew[T](Policy{MaxBytes: noBound}).validate(r)
 		if refusal != nil {
 			got = string(refusal.Body)
 

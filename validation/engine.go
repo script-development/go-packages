@@ -120,14 +120,24 @@ func (v *validator) expand(d declared) {
 		return
 	}
 	pattern := strings.Join(d.path, ".")
-	for _, k := range items.a.keys {
+	var held []*attribute
+	for n, k := range items.a.keys {
 		path := append(append(append(make([]key, 0, len(prefix)+1+len(suffix)), prefix...), k), suffix...)
 		a := newAttribute(path, d.rules)
 		a.pattern, a.star = pattern, star
 		v.implicit[a.enc] = true
 		v.implicit[pattern] = true
+		// Laravel fills a path that ends in a key with null before it reads the keys, but not one
+		// that ends in "*": an item that is a non-empty array is found there only through its
+		// own keys, and added after every other item.
+		if item := items.a.vals[n]; len(suffix) == 0 && item.k == kArray && item.a.len() > 0 {
+			held = append(held, a)
+
+			continue
+		}
 		v.attrs = append(v.attrs, a)
 	}
+	v.attrs = append(v.attrs, held...)
 }
 
 // placeholderKey is the attribute as Laravel holds it, with each "." and "*" inside a key
@@ -244,10 +254,24 @@ func (v *validator) stop(a *attribute) bool {
 }
 
 // uploadFailed is validateAttribute's first test: a file that didn't upload fails every rule of an
-// attribute that has a size rule or an implicit one. Laravel stops the attribute there; each rule
-// after it would only add the same message again.
+// attribute that has a size rule, a file rule or an implicit one. Laravel stops the attribute
+// there; each rule after it would only add the same message again.
 func (v *validator) uploadFailed(a *attribute, val value) bool {
-	return val.k == kFile && !val.b && (a.has("min") || a.has("max") || a.has("required") || a.has("missing"))
+	if val.k != kFile || val.b {
+		return false
+	}
+	for _, r := range a.rules {
+		switch r.name {
+		case "min", "max", "required", "missing":
+			return true
+		case "image", "mimes", "dimensions":
+			if r.app.ByName {
+				return true
+			}
+		}
+	}
+
+	return false
 }
 
 // hasMessages is MessageBag::has: the key's own messages, or for a key holding "*", any key it
@@ -495,6 +519,10 @@ var lines = map[string]string{
 	"exists":    "The selected :attribute is invalid.",
 	"unique":    "The :attribute has already been taken.",
 
+	"image":      "The :attribute field must be an image.",
+	"mimes":      "The :attribute field must be a file of type: :values.",
+	"dimensions": "The :attribute field has invalid image dimensions.",
+
 	"min.numeric": "The :attribute field must be at least :min.",
 	"min.array":   "The :attribute field must have at least :min items.",
 	"min.string":  "The :attribute field must be at least :min characters.",
@@ -553,11 +581,19 @@ func (v *validator) line(a *attribute, r rule) string {
 func (v *validator) message(a *attribute, r rule) string {
 	line := v.line(a, r)
 	key := a.name
-	shown := v.displayable(key)
-	shown = v.indexPlaceholder("", shown, key, "index", func(n int64) string { return strconv.FormatInt(n, 10) })
-	shown = v.indexPlaceholder("", shown, key, "position", func(n int64) string { return strconv.FormatInt(n+1, 10) })
-	shown = v.indexPlaceholder("", shown, key, "ordinal-position", func(n int64) string { return ordinal(n + 1) })
-	values := map[string]string{":attribute": shown, ":ATTRIBUTE": strings.ToUpper(shown), ":Attribute": ucfirst(shown)}
+	values := map[string]string{}
+	// The expansion counts against maxGrowth once for each copy the line shows, and not at all for a
+	// line that shows none, since no copy of it reaches the answer.
+	if copies := strings.Count(line, ":attribute") + strings.Count(line, ":ATTRIBUTE") + strings.Count(line, ":Attribute"); copies > 0 {
+		written := v.displayable(key)
+		shown := v.indexPlaceholder("", written, key, "index", func(n int64) string { return strconv.FormatInt(n, 10) })
+		shown = v.indexPlaceholder("", shown, key, "position", func(n int64) string { return strconv.FormatInt(n+1, 10) })
+		shown = v.indexPlaceholder("", shown, key, "ordinal-position", func(n int64) string { return ordinal(n + 1) })
+		if v.grown += (copies - 1) * (len(shown) - len(written)); v.grown > maxGrowth {
+			v.exhausted = true
+		}
+		values[":attribute"], values[":ATTRIBUTE"], values[":Attribute"] = shown, strings.ToUpper(shown), ucfirst(shown)
+	}
 	if strings.Contains(line, ":input") {
 		if val, _ := v.value(a); val.k != kArray && val.k != kFile {
 			values[":input"] = displayableValue(val)
@@ -586,6 +622,16 @@ func (v *validator) message(a *attribute, r rule) string {
 		case "in_array":
 			other := v.displayable(r.params[0])
 			m = strtr(m, map[string]string{":other": other, ":OTHER": strings.ToUpper(other), ":Other": ucfirst(other)})
+		case "mimes":
+			if r.app.ByName {
+				m = replace(m, ":values", strings.Join(r.params, ", "))
+			}
+		case "dimensions":
+			if r.app.ByName {
+				for _, p := range namedParameters(r.params) {
+					m = replace(m, ":"+p[0], p[1])
+				}
+			}
 		}
 		parts[i] = m
 	}
@@ -628,6 +674,26 @@ func holdPlaceholders(line string, values map[string]string) (parts, held []stri
 	}
 
 	return append(parts, line[last:]), held
+}
+
+// namedParameters is parseNamedParameters: each parameter split at its first "=", a key given
+// again keeping its first place and taking the later value, and a value without "=" null, which
+// str_replace takes as "".
+func namedParameters(params []string) [][2]string {
+	var out [][2]string
+	at := map[string]int{}
+	for _, p := range params {
+		k, val, _ := strings.Cut(p, "=")
+		if i, ok := at[k]; ok {
+			out[i][1] = val
+
+			continue
+		}
+		at[k] = len(out)
+		out = append(out, [2]string{k, val})
+	}
+
+	return out
 }
 
 // fill is str_replace, counting against maxGrowth only what it adds at matches in the request's

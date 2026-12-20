@@ -45,7 +45,7 @@ func TestStampSets(t *testing.T) {
 	for _, b := range builds {
 		for _, r := range loadFixture(t, "stamp-sets.json").Rows {
 			t.Run(b.name+"/"+r.Name, func(t *testing.T) {
-				status, body := answerWith(t, r, Policy{}, b.options)
+				status, body := answerWith(t, r, Policy{MaxBytes: noBound}, b.options)
 				if status != r.Status || body != r.Response {
 					t.Errorf("got %d %s\nLaravel %d %s", status, clip(body), r.Status, clip(r.Response))
 				}
@@ -120,7 +120,7 @@ func TestStampSetTags(t *testing.T) {
 // TestStampSetAdversarialInputs times distinct over lists whose values all fall in one of
 // Laravel's groups and none equals another: integer texts past int64, and ints past 2^53.
 func TestStampSetAdversarialInputs(t *testing.T) {
-	d := MustNew[StampSet](Policy{})
+	d := MustNew[StampSet](Policy{MaxBytes: noBound})
 	for name, item := range map[string]func(int) string{
 		"integer texts past int64": func(i int) string {
 			return `{"id":` + strconv.Itoa(i) + `,"tag":"` + strings.Repeat("9", 400) + strconv.Itoa(i) + `"}`

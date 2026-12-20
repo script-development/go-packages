@@ -152,7 +152,7 @@ func FuzzDecode(f *testing.F) {
 	} {
 		f.Add([]byte(s))
 	}
-	entries, rounds := MustNew[Entry](Policy{}), MustNew[Round](Policy{})
+	entries, rounds := MustNew[Entry](Policy{MaxBytes: noBound}), MustNew[Round](Policy{MaxBytes: noBound})
 	f.Fuzz(func(t *testing.T, b []byte) {
 		for _, validate := range []func(*http.Request) (*array, *Refusal){entries.validate, rounds.validate} {
 			req := httptest.NewRequest(http.MethodPost, "/", bytes.NewReader(b))

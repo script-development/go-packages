@@ -83,7 +83,7 @@ func answerParcel(t *testing.T, r fixtureRow, c Catalog) (int, string) {
 	for _, route := range []struct {
 		path   string
 		policy Policy
-	}{{"/api/de/parcels", Policy{}}, {"/api/de/plain/parcels", Policy{PlainText: true}}, {"/api/de/known/parcels", Policy{KnownFields: true}}} {
+	}{{"/api/de/parcels", Policy{MaxBytes: noBound}}, {"/api/de/plain/parcels", Policy{PlainText: true, MaxBytes: noBound}}, {"/api/de/known/parcels", Policy{KnownFields: true, MaxBytes: noBound}}} {
 		if r.Path == route.path {
 			return serveBody(t, MustNewWith[Parcel](route.policy, Options{Catalog: c}).validate, r.body(t))
 		}
@@ -125,7 +125,7 @@ func TestCatalogRows(t *testing.T) {
 
 func parcelMessages(t *testing.T, c Catalog, body string) string {
 	t.Helper()
-	_, got := serveBody(t, MustNewWith[Parcel](Policy{}, Options{Catalog: c}).validate, []byte(body))
+	_, got := serveBody(t, MustNewWith[Parcel](Policy{MaxBytes: noBound}, Options{Catalog: c}).validate, []byte(body))
 
 	return got
 }
@@ -178,7 +178,7 @@ func TestCatalogGrowth(t *testing.T) {
 
 	key := strings.Repeat("a", 9<<20)
 	c := Catalog{Lines: map[string]string{"required": ":Attribute, :ATTRIBUTE"}}
-	status, body := serveBody(t, MustNewWith[Parcel](Policy{}, Options{Catalog: c}).validate,
+	status, body := serveBody(t, MustNewWith[Parcel](Policy{MaxBytes: noBound}, Options{Catalog: c}).validate,
 		[]byte(`{"title":"abc","size":"small","tags":{"`+key+`":{}}}`))
 	if status != http.StatusUnprocessableEntity || !strings.Contains(body, strings.ToUpper(key)) {
 		t.Fatalf("%d %.300s", status, body)
@@ -233,7 +233,7 @@ func TestMustNewWithRefuses(t *testing.T) {
 					t.Errorf("panicked with %v, not %q", r, c.want)
 				}
 			}()
-			MustNewWith[Parcel](Policy{}, Options{Catalog: c.catalog})
+			MustNewWith[Parcel](Policy{MaxBytes: noBound}, Options{Catalog: c.catalog})
 		})
 	}
 }
