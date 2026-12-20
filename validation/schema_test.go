@@ -107,7 +107,7 @@ func TestMustNewRefuses(t *testing.T) {
 			MustNew[struct {
 				A Field[[]string] `json:"a" rules:"array"`
 			}](Policy{MaxBytes: noBound})
-		}, "don't fit a Field[[]string]"},
+		}, "takes an items tag beside rules"},
 		{"a list in a list", func() {
 			MustNew[struct {
 				A Field[[]struct {

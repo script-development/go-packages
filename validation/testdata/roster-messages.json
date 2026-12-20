@@ -1,0 +1,5 @@
+[
+    ["names.*.string", "Name :position must be text."],
+    ["ids.*", "Id :index is not one we take."],
+    ["codes.*.max", "Code :attribute runs past :max."]
+]

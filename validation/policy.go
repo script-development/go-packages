@@ -93,7 +93,7 @@ func (c *compiled) unknown(data *array) []declared {
 				walk(v.a, f.elem, at)
 			case kindList:
 				for i, item := range v.a.vals {
-					if item.k == kArray {
+					if item.k == kArray && f.elem != nil {
 						walk(item.a, f.elem, append(append([]key(nil), at...), v.a.keys[i]))
 					}
 				}
