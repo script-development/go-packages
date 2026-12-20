@@ -1,0 +1,55 @@
+{
+    "rows": [
+        {
+            "name": "pick under a key that isn't UTF-8",
+            "path": "/api/stamp-picks",
+            "content_type": "application/x-www-form-urlencoded",
+            "body": "pool%5B%FF%5D%5Bcode_id%5D=3&slots%5B0%5D%5Bpick%5D=3",
+            "status": 422,
+            "response": "{\"message\":\"The slots.0.pick field must exist in pool.*.code_id.\",\"errors\":{\"slots.0.pick\":[\"The slots.0.pick field must exist in pool.*.code_id.\"]}}"
+        },
+        {
+            "name": "pick under a UTF-8 key",
+            "path": "/api/stamp-picks",
+            "content_type": "application/x-www-form-urlencoded",
+            "body": "pool%5B%C3%A9%5D%5Bcode_id%5D=3&slots%5B0%5D%5Bpick%5D=3",
+            "status": 200,
+            "response": "{\"valid\":{\"slots\":[{\"pick\":\"3\"}],\"pool\":{\"\\u00e9\":{\"code_id\":\"3\"}}}}"
+        },
+        {
+            "name": "pick under a key with a dot",
+            "path": "/api/stamp-picks",
+            "content_type": "application/x-www-form-urlencoded",
+            "body": "pool%5Ba.b%5D%5Bcode_id%5D=3&slots%5B0%5D%5Bpick%5D=3",
+            "status": 200,
+            "response": "{\"valid\":{\"slots\":[{\"pick\":\"3\"}],\"pool\":{\"a.b\":{\"code_id\":\"3\"}}}}"
+        },
+        {
+            "name": "pick under a deeper key that isn't UTF-8",
+            "path": "/api/stamp-picks",
+            "content_type": "application/x-www-form-urlencoded",
+            "body": "pool%5B0%5D%5B%FF%5D%5Bcode_id%5D=3&slots%5B0%5D%5Bpick%5D=3",
+            "status": 422,
+            "response": "{\"message\":\"The slots.0.pick field must exist in pool.*.code_id.\",\"errors\":{\"slots.0.pick\":[\"The slots.0.pick field must exist in pool.*.code_id.\"]}}"
+        }
+    ],
+    "recorded_with": {
+        "laravel/framework": "v13.46.0",
+        "nesbot/carbon": "3.15.2",
+        "brick/math": "1.0.0",
+        "symfony/http-foundation": "v8.2.2",
+        "egulias/email-validator": "4.0.5",
+        "doctrine/lexer": "3.0.3",
+        "icu": "74.2",
+        "php": "8.5.12",
+        "pcre2": "10.42",
+        "post_max_size": "0",
+        "max_input_vars": "1000",
+        "max_input_nesting_level": "64",
+        "upload_max_filesize": "2M",
+        "max_file_uploads": "20",
+        "max_multipart_body_parts": "-1",
+        "display_errors": "",
+        "arg_separator.input": "&"
+    }
+}

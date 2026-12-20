@@ -182,6 +182,8 @@ func answerWith(t *testing.T, r fixtureRow, p Policy, o *Options) (int, string) 
 			route("POST "+prefix+"/remarks", MustNewWith[Remark](p, Options{Messages: remarks}).validate)
 			route("POST "+prefix+"/emails", MustNew[EmailAddress](p).validate)
 			route("POST "+prefix+"/stamps", MustNew[Stamp](p).validate)
+			route("POST "+prefix+"/stamp-sets", MustNew[StampSet](p).validate)
+			route("POST "+prefix+"/stamp-sets-named", MustNewWith[StampSet](p, Options{Catalog: Catalog{Attributes: stampNames}}).validate)
 
 			continue
 		}
@@ -193,6 +195,12 @@ func answerWith(t *testing.T, r fixtureRow, p Policy, o *Options) (int, string) 
 		route("POST "+prefix+"/never-trim", MustNewWith[NeverTrimAccount](p, *o).validate)
 		route("POST "+prefix+"/emails", MustNewWith[EmailAddress](p, *o).validate)
 		route("POST "+prefix+"/stamps", MustNewWith[Stamp](p, *o).validate)
+		if !o.Forms {
+			route("POST "+prefix+"/stamp-sets", MustNewWith[StampSet](p, *o).validate)
+			named := *o
+			named.Catalog.Attributes = stampNames
+			route("POST "+prefix+"/stamp-sets-named", MustNewWith[StampSet](p, named).validate)
+		}
 		withRemarks := *o
 		withRemarks.Messages = remarks
 		route("POST "+prefix+"/remarks", MustNewWith[Remark](p, withRemarks).validate)

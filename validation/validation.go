@@ -28,10 +28,10 @@
 // part.
 //
 // The rules are bail, required, sometimes, nullable, string, integer, numeric, boolean, array, in,
-// min, max, between, date, date_format, after, confirmed and uuid. They judge the input as Laravel
-// does: after json_decode and the skeleton's TrimStrings and ConvertEmptyStringsToNull middleware,
-// on PHP's values, with PHP's comparisons. MustNewWith also takes Options, such as a Catalog of an
-// app's own lines in its locale.
+// min, max, between, date, date_format, after, confirmed, uuid, distinct and in_array. They judge
+// the input as Laravel does: after json_decode and the skeleton's TrimStrings and
+// ConvertEmptyStringsToNull middleware, on PHP's values, with PHP's comparisons. MustNewWith also
+// takes Options, such as a Catalog of an app's own lines in its locale.
 package validation
 
 import (
@@ -180,7 +180,7 @@ type Decoder[T any] struct {
 func MustNew[T any](p Policy) *Decoder[T] { return MustNewWith[T](p, Options{}) }
 
 // MustNewWith is MustNew with Options, and panics also on a Catalog, Messages, NeverTrim or
-// Rules it can't hold, and on a MaxUploadBytes below 0.
+// Rules it can't hold, on a MaxUploadBytes below 0, and on Forms beside distinct.
 func MustNewWith[T any](p Policy, o Options) *Decoder[T] {
 	if p.AllowDateOnly && !p.ISODates {
 		panic(errors.New("validation: AllowDateOnly needs ISODates"))
@@ -206,6 +206,15 @@ func MustNewWith[T any](p Policy, o Options) *Decoder[T] {
 	s, err := compile(reflect.TypeFor[T](), apps)
 	if err != nil {
 		panic(err)
+	}
+	if o.Forms {
+		for _, d := range s.all() {
+			for _, r := range d.rules {
+				if r.name == "distinct" {
+					panic(errors.New("validation: distinct isn't carried with Forms"))
+				}
+			}
+		}
 	}
 	if c.messages, err = compileMessages(o.Messages); err != nil {
 		panic(err)

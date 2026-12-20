@@ -77,6 +77,9 @@ Route::match(['get', 'put', 'patch', 'delete', 'options', 'query'], '/entries', 
 Route::post('/notes', fn (Requests\NoteRequest $request) => response()->json(['valid' => $request->validated()]));
 Route::post('/emails', fn (Requests\EmailRequest $request) => response()->json(['valid' => $request->validated()]));
 Route::post('/stamps', fn (Requests\StampRequest $request) => response()->json(['valid' => $request->validated()]));
+Route::post('/stamp-sets', fn (Requests\StampSetRequest $request) => response()->json(['valid' => $request->validated()]));
+Route::post('/stamp-sets-named', fn (Requests\StampSetNamedRequest $request) => response()->json(['valid' => $request->validated()]));
+Route::post('/stamp-picks', fn (Requests\StampPickRequest $request) => response()->json(['valid' => $request->validated()]));
 Route::post('/recast', fn (Requests\RecastRequest $request) => response()->json(['valid' => $request->validated()]));
 Route::post('/hex/entries', function (EntryRequest $request) {
     $valid = $request->validated();
