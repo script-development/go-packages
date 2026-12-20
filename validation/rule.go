@@ -1,6 +1,7 @@
 package validation
 
 import (
+	"context"
 	"fmt"
 	"regexp"
 	"slices"
@@ -22,14 +23,48 @@ type Rule struct {
 	// Key is the rule's line in validation.php; empty, it is Name.
 	Key string
 	// ByName runs the rule as the one Laravel holds by Name in a rule string, with its message
-	// found as a built-in rule's is, and Key and Params stay empty. Held are regex, whose parameter
-	// is the rest of the tag, commas included, and image, mimes and dimensions, whose parameters
-	// are the tag's, split on commas, and which a file that failed to upload fails as "uploaded".
+	// found as a built-in rule's is, and Key and Params stay empty. regex's parameter is the rest
+	// of the tag, commas included. exists and unique take the tag's comma-separated parameters, of
+	// which there must be one or more, and are skipped on an attribute that already has a message.
+	// image, mimes and dimensions take the tag's comma-separated parameters, and a file that failed
+	// to upload fails them as "uploaded".
 	ByName bool
 	// Check reports whether value passes, given the attribute's dotted key and the tag's
 	// parameters. value is nil, a bool, an int64, a float64, a string, an []any of an array's
 	// values in order, or an Upload. It is called concurrently, and a panic in it isn't recovered.
 	Check func(attribute string, value any, params []string) bool
+	// CheckContext, given in place of Check, also gets the request's context and the rest of the
+	// input. An error stops the rules, and Decode answers 500 with it in the Refusal's Err.
+	CheckContext func(ctx context.Context, c Call) (bool, error)
+}
+
+// Call is what a Rule's CheckContext judges: Check's arguments, and the input the rules judge.
+type Call struct {
+	Attribute string
+	Value     any
+	Params    []string
+	Data      Data
+}
+
+// Data is the input as the rules judge it, as a DataAwareRule's setData is given it.
+type Data struct{ a *array }
+
+// Get returns the value at a dotted key (items.0.code), as a Check's value is given, and false
+// where the input holds none. A segment holding "*" finds nothing, as Laravel's data holds such a
+// key under a placeholder.
+func (d Data) Get(key string) (any, bool) {
+	segs := strings.Split(key, ".")
+	for _, s := range segs {
+		if strings.Contains(s, "*") {
+			return nil, false
+		}
+	}
+	v, ok := lookup(value{k: kArray, a: d.a}, keysOf(segs))
+	if !ok {
+		return nil, false
+	}
+
+	return v.check(), true
 }
 
 // Upload is a file a form sent, as a Rule's Check sees it: its size in bytes, whether it uploaded,
@@ -46,7 +81,12 @@ type Upload struct {
 
 var ruleName = regexp.MustCompile(`^[a-z][a-z0-9_]*$`)
 
-var heldByName = map[string]bool{"regex": true, "image": true, "mimes": true, "dimensions": true}
+var byName = map[string]bool{"regex": true, "exists": true, "unique": true, "image": true, "mimes": true, "dimensions": true}
+
+// presence reports whether r is one Laravel skips on an attribute that already has a message.
+func (r rule) presence() bool {
+	return r.app != nil && r.app.ByName && (r.name == "exists" || r.name == "unique")
+}
 
 // compileRules copies the rules and their Params, so that the app's slices can't change a
 // Decoder.
@@ -62,10 +102,10 @@ func compileRules(rules []Rule, c *catalog) (map[string]*Rule, error) {
 			return nil, fmt.Errorf("validation: rule %q is the package's own", r.Name)
 		case out[r.Name] != nil:
 			return nil, fmt.Errorf("validation: rule %q is given twice", r.Name)
-		case r.Check == nil:
-			return nil, fmt.Errorf("validation: rule %q has no Check", r.Name)
-		case r.ByName && !heldByName[r.Name]:
-			return nil, fmt.Errorf("validation: rule %q: only regex, image, mimes and dimensions run by name", r.Name)
+		case (r.Check == nil) == (r.CheckContext == nil):
+			return nil, fmt.Errorf("validation: rule %q needs one of Check and CheckContext", r.Name)
+		case r.ByName && !byName[r.Name]:
+			return nil, fmt.Errorf("validation: rule %q: only regex, exists, unique, image, mimes and dimensions run by name", r.Name)
 		case r.ByName && (r.Key != "" || r.Params != nil):
 			return nil, fmt.Errorf("validation: rule %q runs by name, without Key or Params", r.Name)
 		}
@@ -110,10 +150,14 @@ func parseRule(app *Rule, part, args string, hasArgs bool) (rule, error) {
 		r.params = []string{args}
 
 		return r, nil
-	case app.ByName && hasArgs && (args == "" || strings.Contains(args, `"`)):
-		// Laravel reads these parameters with str_getcsv, which takes a quote as CSV's and an
-		// empty list as one null.
-		return r, fmt.Errorf("rule %q has a parameter list that is empty or holds a quote", part)
+	case app.ByName && (app.Name == "exists" || app.Name == "unique") && (!hasArgs || args == ""):
+		return r, fmt.Errorf("rule %q needs a table", part)
+	case app.ByName && hasArgs && args == "":
+		return r, fmt.Errorf("rule %q has nothing after its colon, which Laravel's str_getcsv reads as one null", part)
+	case app.ByName && strings.ContainsAny(args, `"\`):
+		return r, fmt.Errorf("rule %q holds a quote or a backslash, which Laravel's str_getcsv takes away", part)
+	case app.ByName && app.Name == "unique" && strings.Contains(args, "*"):
+		return r, fmt.Errorf("rule %q holds a *, which Laravel fills with the item's keys", part)
 	case app.ByName:
 		if hasArgs {
 			r.params = strings.Split(args, ",")

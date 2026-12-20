@@ -308,7 +308,7 @@ func TestRuleMustNew(t *testing.T) {
 		{"a rule twice", func() { MustNewWith[One](Policy{}, Options{Rules: []Rule{maxBytes, maxBytes}}) }, "given twice"},
 		{"no Check", func() {
 			MustNewWith[One](Policy{}, Options{Rules: []Rule{{Name: "max_bytes", Params: []string{"max"}}}})
-		}, "has no Check"},
+		}, "needs one of Check and CheckContext"},
 		{"a parameter name that isn't snake case", func() {
 			MustNewWith[One](Policy{}, Options{Rules: []Rule{{Name: "max_bytes", Params: []string{"Max"}, Check: check}}})
 		}, `parameter name "Max"`},
@@ -328,7 +328,7 @@ func TestRuleMustNew(t *testing.T) {
 		}, `the Catalog holds lines under "max_bytes"`},
 		{"another rule by name", func() {
 			MustNewWith[One](Policy{}, Options{Rules: []Rule{{Name: "max_bytes", ByName: true, Check: check}}})
-		}, "only regex, image, mimes and dimensions run by name"},
+		}, "only regex, exists, unique, image, mimes and dimensions run by name"},
 		{"regex by name with Params", func() {
 			MustNewWith[One](Policy{}, Options{Rules: []Rule{{Name: "regex", ByName: true, Params: []string{"p"}, Check: check}}})
 		}, "without Key or Params"},
