@@ -652,6 +652,69 @@
             "response": "{\"message\":\"The slots.0.pick field must exist in pool.*.code_id.\",\"errors\":{\"slots.0.pick\":[\"The slots.0.pick field must exist in pool.*.code_id.\"]}}"
         },
         {
+            "name": "marks equal",
+            "path": "/api/stamp-sets",
+            "body": "{\"marks\":[1,2,1]}",
+            "status": 422,
+            "response": "{\"message\":\"The marks.0 field has a duplicate value. (and 1 more error)\",\"errors\":{\"marks.0\":[\"The marks.0 field has a duplicate value.\"],\"marks.2\":[\"The marks.2 field has a duplicate value.\"]}}"
+        },
+        {
+            "name": "marks loose",
+            "path": "/api/stamp-sets",
+            "body": "{\"marks\":[1,\"1\",1.0]}",
+            "status": 422,
+            "response": "{\"message\":\"The marks.0 field has a duplicate value. (and 2 more errors)\",\"errors\":{\"marks.0\":[\"The marks.0 field has a duplicate value.\"],\"marks.1\":[\"The marks.1 field has a duplicate value.\"],\"marks.2\":[\"The marks.2 field has a duplicate value.\"]}}"
+        },
+        {
+            "name": "marks arrays with items",
+            "path": "/api/stamp-sets",
+            "body": "{\"marks\":[[1],[1],1]}",
+            "status": 422,
+            "response": "{\"message\":\"The marks.0 field must be an integer. (and 1 more error)\",\"errors\":{\"marks.0\":[\"The marks.0 field must be an integer.\"],\"marks.1\":[\"The marks.1 field must be an integer.\"]}}"
+        },
+        {
+            "name": "marks object keys",
+            "path": "/api/stamp-sets",
+            "body": "{\"marks\":{\"a.b\":4,\"*\":4,\"c\":5}}",
+            "status": 422,
+            "response": "{\"message\":\"The marks.a.b field has a duplicate value. (and 1 more error)\",\"errors\":{\"marks.a.b\":[\"The marks.a.b field has a duplicate value.\"],\"marks.*\":[\"The marks.* field has a duplicate value.\"]}}"
+        },
+        {
+            "name": "keeps found",
+            "path": "/api/stamp-sets",
+            "body": "{\"marks\":[1,2],\"keeps\":[2]}",
+            "status": 200,
+            "response": "{\"valid\":{\"marks\":[1,2],\"keeps\":[2]}}"
+        },
+        {
+            "name": "keeps strict",
+            "path": "/api/stamp-sets",
+            "body": "{\"marks\":[1],\"keeps\":[\"1\"]}",
+            "status": 422,
+            "response": "{\"message\":\"The keeps.0 field must exist in marks.*.\",\"errors\":{\"keeps.0\":[\"The keeps.0 field must exist in marks.*.\"]}}"
+        },
+        {
+            "name": "keeps no marks",
+            "path": "/api/stamp-sets",
+            "body": "{\"keeps\":[3]}",
+            "status": 422,
+            "response": "{\"message\":\"The keeps.0 field must exist in marks.*.\",\"errors\":{\"keeps.0\":[\"The keeps.0 field must exist in marks.*.\"]}}"
+        },
+        {
+            "name": "keeps empty marks",
+            "path": "/api/stamp-sets",
+            "body": "{\"marks\":[],\"keeps\":[3]}",
+            "status": 422,
+            "response": "{\"message\":\"The keeps.0 field must exist in marks.*.\",\"errors\":{\"keeps.0\":[\"The keeps.0 field must exist in marks.*.\"]}}"
+        },
+        {
+            "name": "keeps under a nested mark",
+            "path": "/api/stamp-sets",
+            "body": "{\"marks\":[[3]],\"keeps\":[3]}",
+            "status": 422,
+            "response": "{\"message\":\"The marks.0 field must be an integer.\",\"errors\":{\"marks.0\":[\"The marks.0 field must be an integer.\"]}}"
+        },
+        {
             "name": "pick named other",
             "path": "/api/stamp-sets-named",
             "body": "{\"pool\":[{\"code_id\":1}],\"slots\":[{\"pick\":2}]}",

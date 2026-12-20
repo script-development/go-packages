@@ -14,6 +14,8 @@ import (
 type StampSet struct {
 	Slots Field[[]StampSlot] `json:"slots" rules:"sometimes|array"`
 	Pool  Field[[]StampPool] `json:"pool" rules:"sometimes|array"`
+	Marks Field[[]int64]     `json:"marks" rules:"sometimes|array" items:"integer|distinct"`
+	Keeps Field[[]int64]     `json:"keeps" rules:"sometimes|array" items:"integer|in_array:marks.*"`
 }
 
 type StampSlot struct {
