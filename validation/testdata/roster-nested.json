@@ -1,0 +1,177 @@
+{
+    "recorded_with": {
+        "laravel/framework": "v13.44.1",
+        "nesbot/carbon": "3.15.1",
+        "brick/math": "1.0.0",
+        "symfony/http-foundation": "v8.2.0",
+        "egulias/email-validator": "4.0.5",
+        "doctrine/lexer": "3.0.3",
+        "icu": "74.2",
+        "php": "8.5.12",
+        "pcre2": "10.42",
+        "post_max_size": "0"
+    },
+    "rows": [
+        {
+            "name": "valid teams",
+            "path": "/api/roster-teams",
+            "body": "{\"teams\":[{\"name\":\"a\",\"days\":[1,\" 7 \"],\"slots\":[{\"day\":\"mon\",\"open\":true}]},{\"name\":\"b\"}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"teams\":[{\"name\":\"a\",\"days\":[1,\"7\"],\"slots\":[{\"day\":\"mon\",\"open\":true}]},{\"name\":\"b\"}]}}"
+        },
+        {
+            "name": "absent teams",
+            "path": "/api/roster-teams",
+            "body": "{}",
+            "status": 200,
+            "response": "{\"valid\":[]}"
+        },
+        {
+            "name": "days empty list",
+            "path": "/api/roster-teams",
+            "body": "{\"teams\":[{\"name\":\"a\",\"days\":[],\"slots\":[]}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"teams\":[{\"name\":\"a\",\"days\":[],\"slots\":[]}]}}"
+        },
+        {
+            "name": "days keyed object",
+            "path": "/api/roster-teams",
+            "body": "{\"teams\":[{\"name\":\"a\",\"days\":{\"5\":1,\"2\":\"3\",\"x\":7}}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"teams\":[{\"name\":\"a\",\"days\":{\"5\":1,\"2\":\"3\",\"x\":7}}]}}"
+        },
+        {
+            "name": "days keyed object in error",
+            "path": "/api/roster-teams",
+            "body": "{\"teams\":[{\"name\":\"a\",\"days\":{\"x\":0,\"9\":8}}]}",
+            "status": 422,
+            "response": "{\"message\":\"The teams.0.days.x field must be at least 1. (and 1 more error)\",\"errors\":{\"teams.0.days.x\":[\"The teams.0.days.x field must be at least 1.\"],\"teams.0.days.9\":[\"Day 10 of team 1 is past 7.\"]}}"
+        },
+        {
+            "name": "days string",
+            "path": "/api/roster-teams",
+            "body": "{\"teams\":[{\"name\":\"a\",\"days\":\"x\"}]}",
+            "status": 422,
+            "response": "{\"message\":\"The teams.0.days field must be an array.\",\"errors\":{\"teams.0.days\":[\"The teams.0.days field must be an array.\"]}}"
+        },
+        {
+            "name": "days null",
+            "path": "/api/roster-teams",
+            "body": "{\"teams\":[{\"name\":\"a\",\"days\":null}]}",
+            "status": 422,
+            "response": "{\"message\":\"The teams.0.days field must be an array.\",\"errors\":{\"teams.0.days\":[\"The teams.0.days field must be an array.\"]}}"
+        },
+        {
+            "name": "teams and days objects",
+            "path": "/api/roster-teams",
+            "body": "{\"teams\":{\"q\":{\"name\":\"a\",\"days\":{\"k\":2}},\"r\":{\"name\":\"b\",\"days\":[9]}}}",
+            "status": 422,
+            "response": "{\"message\":\"Day :second-position of team 1 is past 7.\",\"errors\":{\"teams.r.days.0\":[\"Day :second-position of team 1 is past 7.\"]}}"
+        },
+        {
+            "name": "teams objects valid",
+            "path": "/api/roster-teams",
+            "body": "{\"teams\":{\"q\":{\"name\":\"a\",\"days\":{\"k\":2},\"slots\":{\"m\":{\"day\":\"mon\",\"open\":\"1\"}}}}}",
+            "status": 200,
+            "response": "{\"valid\":{\"teams\":{\"q\":{\"name\":\"a\",\"days\":{\"k\":2},\"slots\":{\"m\":{\"day\":\"mon\",\"open\":\"1\"}}}}}}"
+        },
+        {
+            "name": "team scalar",
+            "path": "/api/roster-teams",
+            "body": "{\"teams\":[5,{\"name\":\"b\"}]}",
+            "status": 422,
+            "response": "{\"message\":\"The teams.0.name field is required.\",\"errors\":{\"teams.0.name\":[\"The teams.0.name field is required.\"]}}"
+        },
+        {
+            "name": "team list",
+            "path": "/api/roster-teams",
+            "body": "{\"teams\":[[\"a\"],{\"name\":\"b\",\"days\":[1]}]}",
+            "status": 422,
+            "response": "{\"message\":\"The teams.0.name field is required.\",\"errors\":{\"teams.0.name\":[\"The teams.0.name field is required.\"]}}"
+        },
+        {
+            "name": "days array items after scalars across teams",
+            "path": "/api/roster-teams",
+            "body": "{\"teams\":[{\"name\":\"a\",\"days\":[\"a\",8,{\"x\":1},0,[]]},{\"name\":\"b\",\"days\":[[2],\"z\"]}]}",
+            "status": 422,
+            "response": "{\"message\":\"The teams.0.days.0 field must be an integer. (and 7 more errors)\",\"errors\":{\"teams.0.days.0\":[\"The teams.0.days.0 field must be an integer.\"],\"teams.0.days.1\":[\"Day 2 of team 1 is past 7.\"],\"teams.0.days.3\":[\"The teams.0.days.3 field must be at least 1.\"],\"teams.0.days.4\":[\"The teams.0.days.4 field must be an integer.\",\"The teams.0.days.4 field must be at least 1.\"],\"teams.1.days.1\":[\"The teams.1.days.1 field must be an integer.\"],\"teams.0.days.2\":[\"The teams.0.days.2 field must be an integer.\"],\"teams.1.days.0\":[\"The teams.1.days.0 field must be an integer.\"]}}"
+        },
+        {
+            "name": "days past max with items in error",
+            "path": "/api/roster-teams",
+            "body": "{\"teams\":[{\"name\":\"a\",\"days\":[1,2,3,4,5,6,7,9]}]}",
+            "status": 422,
+            "response": "{\"message\":\"The teams.0.days field must not have more than 7 items. (and 1 more error)\",\"errors\":{\"teams.0.days\":[\"The teams.0.days field must not have more than 7 items.\"],\"teams.0.days.7\":[\"Day 8 of team 1 is past 7.\"]}}"
+        },
+        {
+            "name": "days wrong item types",
+            "path": "/api/roster-teams",
+            "body": "{\"teams\":[{\"name\":\"a\",\"days\":[true,1.5,\"1.0\",null,\"\",\"3\"]}]}",
+            "status": 422,
+            "response": "{\"message\":\"The teams.0.days.1 field must be an integer. (and 5 more errors)\",\"errors\":{\"teams.0.days.1\":[\"The teams.0.days.1 field must be an integer.\"],\"teams.0.days.2\":[\"The teams.0.days.2 field must be an integer.\"],\"teams.0.days.3\":[\"The teams.0.days.3 field must be an integer.\",\"The teams.0.days.3 field must be at least 1.\"],\"teams.0.days.4\":[\"The teams.0.days.4 field must be an integer.\",\"The teams.0.days.4 field must be at least 1.\"]}}"
+        },
+        {
+            "name": "slots scalar items",
+            "path": "/api/roster-teams",
+            "body": "{\"teams\":[{\"name\":\"a\",\"slots\":[7,null]}]}",
+            "status": 422,
+            "response": "{\"message\":\"Slot 0 of team 0 needs a day. (and 3 more errors)\",\"errors\":{\"teams.0.slots.0.day\":[\"Slot 0 of team 0 needs a day.\"],\"teams.0.slots.1.day\":[\"Slot 1 of team 0 needs a day.\"],\"teams.0.slots.0.open\":[\"The teams.0.slots.0.open field is required.\"],\"teams.0.slots.1.open\":[\"The teams.0.slots.1.open field is required.\"]}}"
+        },
+        {
+            "name": "slots list item",
+            "path": "/api/roster-teams",
+            "body": "{\"teams\":[{\"name\":\"a\",\"slots\":[[\"mon\",true]]}]}",
+            "status": 422,
+            "response": "{\"message\":\"Slot 0 of team 0 needs a day. (and 1 more error)\",\"errors\":{\"teams.0.slots.0.day\":[\"Slot 0 of team 0 needs a day.\"],\"teams.0.slots.0.open\":[\"The teams.0.slots.0.open field is required.\"]}}"
+        },
+        {
+            "name": "slots keyed object",
+            "path": "/api/roster-teams",
+            "body": "{\"teams\":[{\"name\":\"a\",\"slots\":{\"m\":{\"day\":\"mon\",\"open\":\"1\"},\"t\":{\"day\":5}}}]}",
+            "status": 422,
+            "response": "{\"message\":\"The teams.0.slots.t.day field must be a string. (and 1 more error)\",\"errors\":{\"teams.0.slots.t.day\":[\"The teams.0.slots.t.day field must be a string.\"],\"teams.0.slots.t.open\":[\"The teams.0.slots.t.open field is required.\"]}}"
+        },
+        {
+            "name": "slots string",
+            "path": "/api/roster-teams",
+            "body": "{\"teams\":[{\"name\":\"a\",\"slots\":\"mon\"}]}",
+            "status": 422,
+            "response": "{\"message\":\"The teams.0.slots field must be an array.\",\"errors\":{\"teams.0.slots\":[\"The teams.0.slots field must be an array.\"]}}"
+        },
+        {
+            "name": "slot day bail",
+            "path": "/api/roster-teams",
+            "body": "{\"teams\":[{\"name\":\"a\",\"slots\":[{\"day\":5,\"open\":1},{\"day\":\"abcdefghijkl\",\"open\":false},{\"day\":\" \",\"open\":\"yes\"}]}]}",
+            "status": 422,
+            "response": "{\"message\":\"The teams.0.slots.0.day field must be a string. (and 3 more errors)\",\"errors\":{\"teams.0.slots.0.day\":[\"The teams.0.slots.0.day field must be a string.\"],\"teams.0.slots.1.day\":[\"The teams.0.slots.1.day field must not be greater than 10 characters.\"],\"teams.0.slots.2.day\":[\"Slot 2 of team 0 needs a day.\"],\"teams.0.slots.2.open\":[\"The teams.0.slots.2.open field must be true or false.\"]}}"
+        },
+        {
+            "name": "errors across two teams",
+            "path": "/api/roster-teams",
+            "body": "{\"teams\":[{\"days\":[0],\"slots\":[{}]},{\"name\":1,\"days\":[9],\"slots\":[{\"day\":\"x\",\"open\":2}]}]}",
+            "status": 422,
+            "response": "{\"message\":\"The teams.0.name field is required. (and 6 more errors)\",\"errors\":{\"teams.0.name\":[\"The teams.0.name field is required.\"],\"teams.1.name\":[\"The teams.1.name field must be a string.\"],\"teams.0.days.0\":[\"The teams.0.days.0 field must be at least 1.\"],\"teams.1.days.0\":[\"Day 1 of team 2 is past 7.\"],\"teams.0.slots.0.day\":[\"Slot 0 of team 0 needs a day.\"],\"teams.0.slots.0.open\":[\"The teams.0.slots.0.open field is required.\"],\"teams.1.slots.0.open\":[\"The teams.1.slots.0.open field must be true or false.\"]}}"
+        },
+        {
+            "name": "dotted keys at both depths",
+            "path": "/api/roster-teams",
+            "body": "{\"teams\":{\"a.b\":{\"name\":\"n\",\"days\":{\"c.d\":0}}}}",
+            "status": 422,
+            "response": "{\"message\":\"The teams.a.b.days.c.d field must be at least 1.\",\"errors\":{\"teams.a.b.days.c.d\":[\"The teams.a.b.days.c.d field must be at least 1.\"]}}"
+        },
+        {
+            "name": "twelve teams in error",
+            "path": "/api/roster-teams",
+            "body": "{\"teams\":[{\"name\":\"t\",\"days\":[9]},{\"name\":\"t\",\"days\":[9]},{\"name\":\"t\",\"days\":[9]},{\"name\":\"t\",\"days\":[9]},{\"name\":\"t\",\"days\":[9]},{\"name\":\"t\",\"days\":[9]},{\"name\":\"t\",\"days\":[9]},{\"name\":\"t\",\"days\":[9]},{\"name\":\"t\",\"days\":[9]},{\"name\":\"t\",\"days\":[9]},{\"name\":\"t\",\"days\":[9]},{\"name\":\"t\",\"days\":[9]}]}",
+            "status": 422,
+            "response": "{\"message\":\"Day 1 of team 1 is past 7. (and 11 more errors)\",\"errors\":{\"teams.0.days.0\":[\"Day 1 of team 1 is past 7.\"],\"teams.1.days.0\":[\"Day 1 of team 2 is past 7.\"],\"teams.2.days.0\":[\"Day 1 of team 3 is past 7.\"],\"teams.3.days.0\":[\"Day 1 of team 4 is past 7.\"],\"teams.4.days.0\":[\"Day 1 of team 5 is past 7.\"],\"teams.5.days.0\":[\"Day 1 of team 6 is past 7.\"],\"teams.6.days.0\":[\"Day 1 of team 7 is past 7.\"],\"teams.7.days.0\":[\"Day 1 of team 8 is past 7.\"],\"teams.8.days.0\":[\"Day 1 of team 9 is past 7.\"],\"teams.9.days.0\":[\"Day 1 of team 10 is past 7.\"],\"teams.10.days.0\":[\"Day 1 of team 11 is past 7.\"],\"teams.11.days.0\":[\"Day 1 of team 12 is past 7.\"]}}"
+        },
+        {
+            "name": "known undeclared keys at both depths",
+            "path": "/api/known/roster-teams",
+            "body": "{\"teams\":[{\"name\":\"a\",\"days\":[1,{\"z\":1}],\"slots\":[{\"day\":\"m\",\"open\":true,\"x\":1}],\"y\":2}]}",
+            "status": 422,
+            "response": "{\"message\":\"The teams.0.slots.0.x field must be missing. (and 2 more errors)\",\"errors\":{\"teams.0.slots.0.x\":[\"The teams.0.slots.0.x field must be missing.\"],\"teams.0.y\":[\"The teams.0.y field must be missing.\"],\"teams.0.days.1\":[\"The teams.0.days.1 field must be an integer.\"]}}"
+        }
+    ]
+}
