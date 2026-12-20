@@ -26,6 +26,8 @@ type Rule struct {
 	// found as a built-in rule's is, and Key and Params stay empty. regex's parameter is the rest
 	// of the tag, commas included. exists and unique take the tag's comma-separated parameters, of
 	// which there must be one or more, and are skipped on an attribute that already has a message.
+	// image, mimes and dimensions take the tag's comma-separated parameters, and a file that failed
+	// to upload fails them as "uploaded".
 	ByName bool
 	// Check reports whether value passes, given the attribute's dotted key and the tag's
 	// parameters. value is nil, a bool, an int64, a float64, a string, an []any of an array's
@@ -65,16 +67,21 @@ func (d Data) Get(key string) (any, bool) {
 	return v.check(), true
 }
 
-// Upload is a file a form sent, as a Rule's Check sees it: its size in bytes, and whether it
-// uploaded.
+// Upload is a file a form sent, as a Rule's Check sees it: its size in bytes, whether it uploaded,
+// the name the client gave it after its last "/" or "\", as getClientOriginalName gives it, and
+// the bytes it uploaded, none when it didn't. Bytes is the request body's own memory, capped at
+// its length: keeping it keeps the body, and a change to it is seen by every later Check and by
+// the filled field.
 type Upload struct {
 	Size     int64
 	Uploaded bool
+	Name     string
+	Bytes    []byte `json:"-"`
 }
 
 var ruleName = regexp.MustCompile(`^[a-z][a-z0-9_]*$`)
 
-var byName = map[string]bool{"regex": true, "exists": true, "unique": true}
+var byName = map[string]bool{"regex": true, "exists": true, "unique": true, "image": true, "mimes": true, "dimensions": true}
 
 // presence reports whether r is one Laravel skips on an attribute that already has a message.
 func (r rule) presence() bool {
@@ -98,7 +105,7 @@ func compileRules(rules []Rule, c *catalog) (map[string]*Rule, error) {
 		case (r.Check == nil) == (r.CheckContext == nil):
 			return nil, fmt.Errorf("validation: rule %q needs one of Check and CheckContext", r.Name)
 		case r.ByName && !byName[r.Name]:
-			return nil, fmt.Errorf("validation: rule %q: only regex, exists and unique run by name", r.Name)
+			return nil, fmt.Errorf("validation: rule %q: only regex, exists, unique, image, mimes and dimensions run by name", r.Name)
 		case r.ByName && (r.Key != "" || r.Params != nil):
 			return nil, fmt.Errorf("validation: rule %q runs by name, without Key or Params", r.Name)
 		}
@@ -143,14 +150,18 @@ func parseRule(app *Rule, part, args string, hasArgs bool) (rule, error) {
 		r.params = []string{args}
 
 		return r, nil
-	case app.ByName && (!hasArgs || args == ""):
+	case app.ByName && (app.Name == "exists" || app.Name == "unique") && (!hasArgs || args == ""):
 		return r, fmt.Errorf("rule %q needs a table", part)
+	case app.ByName && hasArgs && args == "":
+		return r, fmt.Errorf("rule %q has nothing after its colon, which Laravel's str_getcsv reads as one null", part)
 	case app.ByName && strings.ContainsAny(args, `"\`):
 		return r, fmt.Errorf("rule %q holds a quote or a backslash, which Laravel's str_getcsv takes away", part)
 	case app.ByName && app.Name == "unique" && strings.Contains(args, "*"):
 		return r, fmt.Errorf("rule %q holds a *, which Laravel fills with the item's keys", part)
 	case app.ByName:
-		r.params = strings.Split(args, ",")
+		if hasArgs {
+			r.params = strings.Split(args, ",")
+		}
 
 		return r, nil
 	case hasArgs:
@@ -255,7 +266,12 @@ func (v value) check() any {
 	case kString:
 		return v.s
 	case kFile:
-		return Upload{Size: v.i, Uploaded: v.b}
+		u := Upload{Size: v.i, Uploaded: v.b, Name: v.s}
+		if v.bytes != nil {
+			u.Bytes = *v.bytes
+		}
+
+		return u
 	}
 	items := make([]any, len(v.a.vals))
 	for i, item := range v.a.vals {

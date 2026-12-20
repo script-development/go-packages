@@ -32,8 +32,24 @@ Route::post('/first/known/tallies', fn (Requests\FirstKnownTallyRequest $request
 Route::post('/rules', fn (Requests\RuleRequest $request) => response()->json(['valid' => $request->validated()]));
 Route::post('/first/rules', fn (Requests\FirstRuleRequest $request) => response()->json(['valid' => $request->validated()]));
 
+Route::post('/snapshots', fn (Requests\SnapshotRequest $request) => response()->json(['valid' => $request->validated()]));
+Route::post('/snapshots/echo', function (Requests\SnapshotEchoRequest $request) {
+    $file = $request->validated()['picture'] ?? null;
+    if (! $file instanceof Illuminate\Http\UploadedFile) {
+        return response()->json(['file' => null]);
+    }
+
+    return response()->json(['file' => [
+        'name' => bin2hex($file->getClientOriginalName()),
+        'uploaded' => $file->isValid(),
+        'size' => $file->isValid() ? $file->getSize() : null,
+        'sha256' => $file->isValid() ? hash_file('sha256', $file->getRealPath()) : null,
+    ]]);
+});
+
 Route::prefix('fr')->middleware(App\Http\Middleware\French::class)->group(function () {
     Route::post('/rules', fn (Requests\RuleRequest $request) => response()->json(['valid' => $request->validated()]));
+    Route::post('/snapshots', fn (Requests\SnapshotRequest $request) => response()->json(['valid' => $request->validated()]));
 });
 
 Route::prefix('de')->middleware(App\Http\Middleware\German::class)->group(function () {
