@@ -39,7 +39,6 @@ type StampPick struct {
 // stampNames is StampSetNamedRequest's attributes().
 var stampNames = []Line{{Key: "pool.*.code_id", Text: ":OTHER codes"}}
 
-// TestStampSets holds every row of stamp-sets.json to Laravel's answer.
 func TestStampSets(t *testing.T) {
 	t.Parallel()
 
