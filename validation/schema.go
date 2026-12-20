@@ -49,13 +49,14 @@ type compiled struct {
 }
 
 // rulesFor is what the FormRequest's rules() returns for this input: the base rules, then the set
-// the selector names, when it is exactly one of the selector's values, then each set ch chooses,
-// in its order. A chosen set's rules for a path already given go after that path's own, at its
-// place. Each {name} parameter is then ch's value for it.
+// the selector names, when it is a string that is exactly one of the selector's values (a file
+// never is: rules() reads input(), which holds no files), then each set ch chooses, in its order.
+// A chosen set's rules for a path already given go after that path's own, at its place. Each
+// {name} parameter is then ch's value for it.
 func (c *compiled) rulesFor(data *array, ch Choice) ([]declared, error) {
 	rules := c.base
 	if c.selector != "" {
-		if v, ok := data.get(phpKey(c.selector)); ok {
+		if v, ok := data.get(phpKey(c.selector)); ok && v.k == kString {
 			if set, ok := c.sets[v.s]; ok {
 				rules = append(append([]declared(nil), c.base...), set...)
 			}
