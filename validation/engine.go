@@ -17,14 +17,11 @@ type rule struct {
 // attribute is one key the rules judge. path holds its segments; an attribute expanded from a
 // wildcard holds the item's own key, which may itself contain a dot.
 type attribute struct {
-	path  []key
-	rules []rule
-	name  string
-	enc   string // the key as Laravel holds it, see placeholderKey
-	// pattern is the wildcard rule an expanded attribute comes from (items.*.code), and star the
-	// index of the item's key in path.
-	pattern string
-	star    int
+	path    []key
+	rules   []rule
+	name    string
+	enc     string // the key as Laravel holds it, see placeholderKey
+	pattern string // the wildcard rule an expanded attribute comes from (items.*.code)
 }
 
 func newAttribute(path []key, rules []rule) *attribute {
@@ -132,7 +129,7 @@ func (v *validator) expand(d declared) {
 				continue
 			}
 			a := newAttribute(append(path, keysOf(suffix)...), d.rules)
-			a.pattern, a.star = pattern, indexOf(d.path, "*")
+			a.pattern = pattern
 			v.implicit[a.enc] = true
 			v.implicit[pattern] = true
 			// Laravel fills a path that ends in a key with null before it reads the keys, but not one

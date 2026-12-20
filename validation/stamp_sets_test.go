@@ -19,9 +19,14 @@ type StampSet struct {
 }
 
 type StampSlot struct {
-	ID   Field[int64]  `json:"id" rules:"integer|distinct"`
-	Tag  Field[string] `json:"tag" rules:"sometimes|string|distinct"`
-	Pick Field[int64]  `json:"pick" rules:"sometimes|integer|in_array:pool.*.code_id"`
+	ID   Field[int64]      `json:"id" rules:"integer|distinct"`
+	Tag  Field[string]     `json:"tag" rules:"sometimes|string|distinct"`
+	Pick Field[int64]      `json:"pick" rules:"sometimes|integer|in_array:pool.*.code_id"`
+	Subs Field[[]StampSub] `json:"subs" rules:"sometimes|array"`
+}
+
+type StampSub struct {
+	Code Field[int64] `json:"code" rules:"integer|distinct"`
 }
 
 type StampPool struct {

@@ -73,11 +73,11 @@ func strictIdentity(v value) (string, bool) {
 	return "", false
 }
 
-// distinctSet is what 13.46.0's distinct reads for one wildcard rule: every item's value at the
-// rule's path that Arr::dot holds, grouped as getLooseDistinctValueGroups groups them, so that a
-// value is compared only with those that may equal it.
+// distinctSet is what 13.46.0's distinct reads for one wildcard rule: every value Arr::dot holds
+// at a key the rule's path matches, each "*" one key, grouped as getLooseDistinctValueGroups
+// groups them, so that a value is compared only with those that may equal it.
 type distinctSet struct {
-	items   []key
+	keys    []string
 	vals    []value
 	groups  map[string][]int
 	equalTo map[string][]int
@@ -105,7 +105,7 @@ func (v *validator) distinct(a *attribute, val value) bool {
 			candidates = equal
 		}
 		for _, n := range candidates {
-			if set.items[n] != a.path[a.star] && looseEqual(set.vals[n], val) {
+			if set.keys[n] != a.enc && looseEqual(set.vals[n], val) {
 				return false
 			}
 		}
@@ -116,25 +116,42 @@ func (v *validator) distinct(a *attribute, val value) bool {
 
 func (v *validator) distinctSet(a *attribute) *distinctSet {
 	set := &distinctSet{groups: map[string][]int{}, equalTo: map[string][]int{}}
-	list, _ := lookup(v.root(), a.path[:a.star])
 	counts := map[string]map[string]int{}
-	for n, k := range list.a.keys {
-		item, ok := lookup(list.a.vals[n], a.path[a.star+1:])
-		if !ok || item.k == kArray && item.a.len() > 0 {
-			continue
+	var walk func(node value, rest, at []string)
+	walk = func(node value, rest, at []string) {
+		if len(rest) == 0 {
+			if node.k == kArray && node.a.len() > 0 {
+				return
+			}
+			set.keys = append(set.keys, placeholderKey(at))
+			set.vals = append(set.vals, node)
+			own, _ := distinctGroups(node)
+			for g, id := range own {
+				if counts[g] == nil {
+					counts[g] = map[string]int{}
+				}
+				if counts[g][id]++; counts[g][id] <= 2 {
+					set.groups[g] = append(set.groups[g], len(set.vals)-1)
+				}
+			}
+
+			return
 		}
-		set.items = append(set.items, k)
-		set.vals = append(set.vals, item)
-		own, _ := distinctGroups(item)
-		for g, id := range own {
-			if counts[g] == nil {
-				counts[g] = map[string]int{}
+		if node.k != kArray {
+			return
+		}
+		if rest[0] != "*" {
+			if child, ok := node.a.get(keysOf(rest[:1])[0]); ok {
+				walk(child, rest[1:], append(at[:len(at):len(at)], rest[0]))
 			}
-			if counts[g][id]++; counts[g][id] <= 2 {
-				set.groups[g] = append(set.groups[g], len(set.vals)-1)
-			}
+
+			return
+		}
+		for n, k := range node.a.keys {
+			walk(node.a.vals[n], rest[1:], append(at[:len(at):len(at)], k.text()))
 		}
 	}
+	walk(v.root(), strings.Split(a.pattern, "."), nil)
 
 	return set
 }
