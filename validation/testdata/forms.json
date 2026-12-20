@@ -2287,6 +2287,30 @@
             "body": "--b0und\r\nContent-Disposition: form-data; name=\"address\"; filename=\"a@example.test\"\r\nContent-Type: text/plain\r\n\r\na@example.test\r\n--b0und--\r\n",
             "status": 422,
             "response": "{\"message\":\"The address field must be a valid email address.\",\"errors\":{\"address\":[\"The address field must be a valid email address.\"]}}"
+        },
+        {
+            "name": "kind file named f.txt",
+            "path": "/api/entries",
+            "content_type": "multipart/form-data; boundary=b0und",
+            "body": "--b0und\r\nContent-Disposition: form-data; name=\"kind\"; filename=\"f.txt\"\r\nContent-Type: text/plain\r\n\r\naaa\r\n--b0und\r\nContent-Disposition: form-data; name=\"group\"\r\n\r\ng\r\n--b0und--\r\n",
+            "status": 422,
+            "response": "{\"message\":\"The selected kind is invalid.\",\"errors\":{\"kind\":[\"The selected kind is invalid.\"]}}"
+        },
+        {
+            "name": "kind file named sample",
+            "path": "/api/entries",
+            "content_type": "multipart/form-data; boundary=b0und",
+            "body": "--b0und\r\nContent-Disposition: form-data; name=\"kind\"; filename=\"sample\"\r\nContent-Type: text/plain\r\n\r\naaa\r\n--b0und\r\nContent-Disposition: form-data; name=\"group\"\r\n\r\ng\r\n--b0und--\r\n",
+            "status": 422,
+            "response": "{\"message\":\"The selected kind is invalid.\",\"errors\":{\"kind\":[\"The selected kind is invalid.\"]}}"
+        },
+        {
+            "name": "kind file named probe",
+            "path": "/api/entries",
+            "content_type": "multipart/form-data; boundary=b0und",
+            "body": "--b0und\r\nContent-Disposition: form-data; name=\"kind\"; filename=\"probe\"\r\nContent-Type: text/plain\r\n\r\naaa\r\n--b0und\r\nContent-Disposition: form-data; name=\"group\"\r\n\r\ng\r\n--b0und--\r\n",
+            "status": 422,
+            "response": "{\"message\":\"The selected kind is invalid.\",\"errors\":{\"kind\":[\"The selected kind is invalid.\"]}}"
         }
     ],
     "recorded_with": {
