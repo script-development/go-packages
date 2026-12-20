@@ -1,7 +1,6 @@
 package validation
 
 import (
-	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
@@ -28,7 +27,7 @@ type StampPool struct {
 	CodeID Field[int64] `json:"code_id" rules:"integer"`
 }
 
-// StampPicks is StampSet without distinct, which MustNewWith refuses beside Forms.
+// StampPicks is StampPickRequest's rules.
 type StampPicks struct {
 	Slots Field[[]StampPick] `json:"slots" rules:"sometimes|array"`
 	Pool  Field[[]StampPool] `json:"pool" rules:"sometimes|array"`
@@ -58,6 +57,22 @@ func TestStampSets(t *testing.T) {
 
 type stampTagItem struct {
 	Code Field[string] `json:"code" rules:"string|distinct"`
+}
+
+// TestStampSetForms holds distinct to Laravel's answers on uploaded files.
+func TestStampSetForms(t *testing.T) {
+	t.Parallel()
+
+	for _, b := range formBuilds {
+		for _, r := range loadFormFile(t, "stamp-set-forms.json") {
+			t.Run(b.name+"/"+r.Name, func(t *testing.T) {
+				status, body := answerForm(t, r.method(), r.Path, *r.ContentType, r.body(t), b.options)
+				if status != r.Status || body != r.Response {
+					t.Errorf("got %d %s\nLaravel %d %s", status, clip(body), r.Status, clip(r.Response))
+				}
+			})
+		}
+	}
 }
 
 // TestStampPickForms holds in_array to Laravel's answers to form keys that aren't UTF-8.
@@ -104,14 +119,6 @@ func TestStampSetTags(t *testing.T) {
 			t.Errorf("%s: %v, want %q", c.rules, err, c.want)
 		}
 	}
-	func() {
-		defer func() {
-			if r := recover(); r == nil || !strings.Contains(fmt.Sprint(r), "distinct isn't carried with Forms") {
-				t.Errorf("distinct with Forms: %v", r)
-			}
-		}()
-		MustNewWith[StampSet](Policy{MaxBytes: 1}, Options{Forms: true})
-	}()
 	for _, name := range []string{"distinct", "in_array"} {
 		if _, err := compileRules([]Rule{{Name: name, Check: func(string, any, []string) bool { return true }}}, &catalog{}); err == nil || !strings.Contains(err.Error(), "the package's own") {
 			t.Errorf("an app rule named %s: %v", name, err)
