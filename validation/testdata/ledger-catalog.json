@@ -1,0 +1,16 @@
+{
+    "lines": {
+        "exists": "Unknown :attribute (:input).",
+        "unique": ":Attribute is already in use.",
+        "ledger_span": ":attribute closes before it opens."
+    },
+    "attributes": [
+        ["account", "account number"]
+    ],
+    "custom": [
+        ["serial.exists", "No serial :input on file."]
+    ],
+    "messages": [
+        ["email.unique", "The address :input is taken."]
+    ]
+}

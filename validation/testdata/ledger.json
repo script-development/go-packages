@@ -1,0 +1,177 @@
+{
+    "rows": [
+        {
+            "name": "valid",
+            "path": "/api/ledger",
+            "body": "{\"account\":1,\"code\":2,\"serial\":2,\"bailed\":1,\"email\":\"new@example.test\",\"alias\":\"two@example.test\",\"entries\":[{\"account\":1,\"closed\":5,\"opened\":3}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"account\":1,\"code\":2,\"serial\":2,\"bailed\":1,\"email\":\"new@example.test\",\"alias\":\"two@example.test\",\"entries\":[{\"account\":1,\"closed\":5}]}}"
+        },
+        {
+            "name": "account unknown",
+            "path": "/api/ledger",
+            "body": "{\"account\":9}",
+            "status": 422,
+            "response": "{\"message\":\"The selected account is invalid.\",\"errors\":{\"account\":[\"The selected account is invalid.\"]}}"
+        },
+        {
+            "name": "account not an integer skips exists",
+            "path": "/api/ledger",
+            "body": "{\"account\":\"x\"}",
+            "status": 422,
+            "response": "{\"message\":\"The account field must be an integer.\",\"errors\":{\"account\":[\"The account field must be an integer.\"]}}"
+        },
+        {
+            "name": "account null skips exists",
+            "path": "/api/ledger",
+            "body": "{\"account\":null}",
+            "status": 200,
+            "response": "{\"valid\":{\"account\":null}}"
+        },
+        {
+            "name": "account text of a known id",
+            "path": "/api/ledger",
+            "body": "{\"account\":\" 2 \"}",
+            "status": 200,
+            "response": "{\"valid\":{\"account\":\"2\"}}"
+        },
+        {
+            "name": "code over max skips exists",
+            "path": "/api/ledger",
+            "body": "{\"code\":9}",
+            "status": 422,
+            "response": "{\"message\":\"The code field must not be greater than 5.\",\"errors\":{\"code\":[\"The code field must not be greater than 5.\"]}}"
+        },
+        {
+            "name": "serial unknown then over max",
+            "path": "/api/ledger",
+            "body": "{\"serial\":9}",
+            "status": 422,
+            "response": "{\"message\":\"The selected serial is invalid. (and 1 more error)\",\"errors\":{\"serial\":[\"The selected serial is invalid.\",\"The serial field must not be greater than 2.\"]}}"
+        },
+        {
+            "name": "bailed unknown stops before max",
+            "path": "/api/ledger",
+            "body": "{\"bailed\":9}",
+            "status": 422,
+            "response": "{\"message\":\"The selected bailed is invalid.\",\"errors\":{\"bailed\":[\"The selected bailed is invalid.\"]}}"
+        },
+        {
+            "name": "entry unknown then over max",
+            "path": "/api/ledger",
+            "body": "{\"entries\":[{\"account\":9}]}",
+            "status": 422,
+            "response": "{\"message\":\"The selected entries.0.account is invalid. (and 1 more error)\",\"errors\":{\"entries.0.account\":[\"The selected entries.0.account is invalid.\",\"The entries.0.account field must not be greater than 2.\"]}}"
+        },
+        {
+            "name": "entry key holding a dot runs exists after integer",
+            "path": "/api/ledger",
+            "body": "{\"entries\":{\"a.b\":{\"account\":\"x\"}}}",
+            "status": 422,
+            "response": "{\"message\":\"The entries.a.b.account field must be an integer. (and 1 more error)\",\"errors\":{\"entries.a.b.account\":[\"The entries.a.b.account field must be an integer.\",\"The selected entries.a.b.account is invalid.\"]}}"
+        },
+        {
+            "name": "entry key holding a star runs exists after integer",
+            "path": "/api/ledger",
+            "body": "{\"entries\":{\"a*\":{\"account\":\"x\"}}}",
+            "status": 422,
+            "response": "{\"message\":\"The entries.a*.account field must be an integer. (and 1 more error)\",\"errors\":{\"entries.a*.account\":[\"The entries.a*.account field must be an integer.\",\"The selected entries.a*.account is invalid.\"]}}"
+        },
+        {
+            "name": "entry key without either skips exists after integer",
+            "path": "/api/ledger",
+            "body": "{\"entries\":{\"ab\":{\"account\":\"x\"}}}",
+            "status": 422,
+            "response": "{\"message\":\"The entries.ab.account field must be an integer.\",\"errors\":{\"entries.ab.account\":[\"The entries.ab.account field must be an integer.\"]}}"
+        },
+        {
+            "name": "email taken after trimming",
+            "path": "/api/ledger",
+            "body": "{\"email\":\" one@example.test \"}",
+            "status": 422,
+            "response": "{\"message\":\"The address one@example.test is taken.\",\"errors\":{\"email\":[\"The address one@example.test is taken.\"]}}"
+        },
+        {
+            "name": "alias taken by another row",
+            "path": "/api/ledger",
+            "body": "{\"alias\":\"one@example.test\"}",
+            "status": 422,
+            "response": "{\"message\":\"The alias has already been taken.\",\"errors\":{\"alias\":[\"The alias has already been taken.\"]}}"
+        },
+        {
+            "name": "alias of the ignored row",
+            "path": "/api/ledger",
+            "body": "{\"alias\":\"two@example.test\"}",
+            "status": 200,
+            "response": "{\"valid\":{\"alias\":\"two@example.test\"}}"
+        },
+        {
+            "name": "span reads the item beside it",
+            "path": "/api/ledger",
+            "body": "{\"entries\":[{\"account\":1,\"closed\":2,\"opened\":3},{\"account\":1,\"closed\":4,\"opened\":3}]}",
+            "status": 422,
+            "response": "{\"message\":\"validation.ledger_span\",\"errors\":{\"entries.0.closed\":[\"validation.ledger_span\"]}}"
+        },
+        {
+            "name": "span without the item beside it",
+            "path": "/api/ledger",
+            "body": "{\"entries\":[{\"account\":1,\"closed\":2}]}",
+            "status": 422,
+            "response": "{\"message\":\"validation.ledger_span\",\"errors\":{\"entries.0.closed\":[\"validation.ledger_span\"]}}"
+        },
+        {
+            "name": "span on a key holding a dot",
+            "path": "/api/ledger",
+            "body": "{\"entries\":{\"a.b\":{\"account\":1,\"closed\":4,\"opened\":3}}}",
+            "status": 422,
+            "response": "{\"message\":\"validation.ledger_span\",\"errors\":{\"entries.a.b.closed\":[\"validation.ledger_span\"]}}"
+        },
+        {
+            "name": "span on a key holding a star",
+            "path": "/api/ledger",
+            "body": "{\"entries\":{\"a*\":{\"account\":1,\"closed\":4,\"opened\":3}}}",
+            "status": 422,
+            "response": "{\"message\":\"validation.ledger_span\",\"errors\":{\"entries.a*.closed\":[\"validation.ledger_span\"]}}"
+        },
+        {
+            "name": "query error after a message",
+            "path": "/api/ledger",
+            "body": "{\"account\":9,\"broken\":1}",
+            "status": 500,
+            "response": "{\n    \"message\": \"Server Error\"\n}"
+        },
+        {
+            "name": "query error skipped after integer",
+            "path": "/api/ledger",
+            "body": "{\"account\":9,\"broken\":\"x\"}",
+            "status": 422,
+            "response": "{\"message\":\"The selected account is invalid. (and 1 more error)\",\"errors\":{\"account\":[\"The selected account is invalid.\"],\"broken\":[\"The broken field must be an integer.\"]}}"
+        },
+        {
+            "name": "catalog lines",
+            "path": "/api/ledger/catalog",
+            "body": "{\"account\":9,\"serial\":9,\"email\":\"one@example.test\",\"alias\":\"one@example.test\",\"entries\":[{\"account\":1,\"closed\":2,\"opened\":3}]}",
+            "status": 422,
+            "response": "{\"message\":\"Unknown account number (9). (and 5 more errors)\",\"errors\":{\"account\":[\"Unknown account number (9).\"],\"serial\":[\"No serial 9 on file.\",\"The serial field must not be greater than 2.\"],\"email\":[\"The address one@example.test is taken.\"],\"alias\":[\"Alias is already in use.\"],\"entries.0.closed\":[\"entries.0.closed closes before it opens.\"]}}"
+        },
+        {
+            "name": "a rule object named exists runs after integer",
+            "path": "/api/ledger/object",
+            "body": "{\"account\":\"x\"}",
+            "status": 422,
+            "response": "{\"message\":\"The account field must be an integer. (and 1 more error)\",\"errors\":{\"account\":[\"The account field must be an integer.\",\"The selected account is invalid.\"]}}"
+        }
+    ],
+    "recorded_with": {
+        "laravel/framework": "v13.46.0",
+        "nesbot/carbon": "3.15.2",
+        "brick/math": "1.0.0",
+        "symfony/http-foundation": "v8.2.2",
+        "egulias/email-validator": "4.0.5",
+        "doctrine/lexer": "3.0.3",
+        "icu": "74.2",
+        "php": "8.5.12",
+        "pcre2": "10.42",
+        "post_max_size": "0"
+    }
+}

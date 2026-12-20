@@ -208,11 +208,15 @@ type Refusal struct {
 	Status int
 	Body   []byte
 	errors []byte
+	err    error
 }
 
 // Errors is the errors value as Body holds it, for an app that builds its own 422 body around it,
 // or nil for a refusal that has none. Each call returns a new copy.
 func (f *Refusal) Errors() []byte { return bytes.Clone(f.errors) }
+
+// Err is the error a Rule's CheckContext returned, for a refusal that answers 500 for it, or nil.
+func (f *Refusal) Err() error { return f.err }
 
 func (f *Refusal) Write(w http.ResponseWriter) {
 	w.Header().Set("Content-Type", "application/json")
@@ -271,7 +275,11 @@ func (d *Decoder[T]) validate(r *http.Request) (*array, *Refusal) {
 	v.isoDates = d.policy.ISODates
 	v.dateOnly = d.policy.AllowDateOnly
 	v.firstFailure = d.stop
+	v.ctx = r.Context()
 	if !v.passes() {
+		if v.err != nil {
+			return nil, &Refusal{Status: serverError.Status, Body: serverError.Body, err: v.err}
+		}
 		if v.exhausted {
 			return nil, serverError
 		}

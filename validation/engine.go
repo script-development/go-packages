@@ -1,6 +1,7 @@
 package validation
 
 import (
+	"context"
 	"strconv"
 	"strings"
 	"unicode"
@@ -65,6 +66,8 @@ type validator struct {
 	grown     int
 	scanned   int
 	exhausted bool
+	ctx       context.Context
+	err       error // a CheckContext's, which ends the rules as an exception thrown in one does
 }
 
 // maxGrowth bounds what replacing placeholders inside a request's keys may add to its messages:
@@ -161,7 +164,7 @@ func (v *validator) passes() bool {
 		}
 		for _, r := range a.rules {
 			v.validate(a, r)
-			if v.exhausted {
+			if v.exhausted || v.err != nil {
 				return false
 			}
 			if v.stop(a) {
@@ -205,6 +208,13 @@ func (v *validator) validatable(a *attribute, r rule, val value) bool {
 	}
 	if !implicitRule(r) && a.has("nullable") && v.present(a) && val.k == kNull {
 		return false
+	}
+	// Laravel asks the message bag under the attribute as it holds it, with a placeholder for
+	// each "." and "*" inside a key, which no message is under.
+	if r.presence() && a.name == a.enc {
+		if _, ok := v.errors.get(phpKey(a.name)); ok {
+			return false
+		}
 	}
 
 	return true
@@ -279,6 +289,16 @@ func strIs(pattern, s string) bool {
 }
 
 func (v *validator) check(a *attribute, r rule, val value) bool {
+	if r.app != nil && r.app.CheckContext != nil {
+		ok, err := r.app.CheckContext(v.ctx, Call{Attribute: a.name, Value: val.check(), Params: r.params, Data: Data{v.data}})
+		if err != nil {
+			v.err = err
+
+			return true
+		}
+
+		return ok
+	}
 	if r.app != nil {
 		return r.app.Check(a.name, val.check(), r.params)
 	}
@@ -453,6 +473,8 @@ var lines = map[string]string{
 	"after":     "The :attribute field must be a date after :date.",
 	"confirmed": "The :attribute field confirmation does not match.",
 	"uploaded":  "The :attribute failed to upload.",
+	"exists":    "The selected :attribute is invalid.",
+	"unique":    "The :attribute has already been taken.",
 
 	"min.numeric": "The :attribute field must be at least :min.",
 	"min.array":   "The :attribute field must have at least :min items.",
