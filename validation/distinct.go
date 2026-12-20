@@ -37,8 +37,8 @@ func (v *validator) inArray(other string, val value) bool {
 		lead := strings.TrimRight(other[:strings.IndexByte(other, '*')], ".")
 		if root, found := lookup(v.root(), keysOf(strings.Split(lead, "."))); found {
 			for _, l := range leaves(root, placeholderKey(strings.Split(lead, ".")), true, nil) {
-				// Str::is matches with /u, so a key that isn't UTF-8 matches only itself.
-				if other == l.key || l.utf8 && strIs(other, l.key) {
+				// Str::is matches with /u, so a key that isn't UTF-8 matches nothing.
+				if l.utf8 && strIs(other, l.key) {
 					if id, ok := strictIdentity(l.v); ok {
 						set[id] = true
 					}
@@ -63,10 +63,6 @@ func strictIdentity(v value) (string, bool) {
 	case kInt:
 		return "i" + strconv.FormatInt(v.i, 10), true
 	case kFloat:
-		if math.IsNaN(v.f) {
-			return "", false
-		}
-
 		return "f" + strconv.FormatUint(math.Float64bits(v.f+0), 10), true
 	case kString:
 		return "s" + v.s, true
@@ -118,10 +114,7 @@ func (v *validator) distinct(a *attribute, val value) bool {
 
 func (v *validator) distinctSet(a *attribute) *distinctSet {
 	set := &distinctSet{groups: map[string][]int{}, equalTo: map[string][]int{}}
-	list, ok := lookup(v.root(), a.path[:a.star])
-	if !ok || list.k != kArray {
-		return set
-	}
+	list, _ := lookup(v.root(), a.path[:a.star])
 	counts := map[string]map[string]int{}
 	for n, k := range list.a.keys {
 		item, ok := lookup(list.a.vals[n], a.path[a.star+1:])
@@ -160,7 +153,7 @@ func distinctGroups(v value) (own map[string]string, compare []string) {
 	case kInt:
 		f = float64(v.i)
 	case kFloat:
-		if math.IsInf(v.f, 0) || math.IsNaN(v.f) {
+		if math.IsInf(v.f, 0) {
 			return distinctIdentity(v)
 		}
 		f = v.f
@@ -246,13 +239,13 @@ func integerText(s string) bool {
 	return true
 }
 
-// number is what is_numeric_string reads from a numeric string: an int, or a float, with oflow
-// the sign of a text whose whole part is past int64, which it reads from 20 digits as a float.
+// number is what is_numeric_string reads from a numeric string: an int, or a float, with past
+// set for a text whose whole part is past int64, which it reads from 20 digits as a float.
 type number struct {
 	isInt bool
 	i     int64
 	f     float64
-	oflow int
+	past  bool
 }
 
 func phpNumber(s string) (number, bool) {
@@ -260,10 +253,6 @@ func phpNumber(s string) (number, bool) {
 		return number{}, false
 	}
 	t := strings.TrimRight(strings.TrimLeft(s, " \t\n\v\f\r"), " \t\n\v\f\r")
-	sign := 1
-	if t[0] == '-' {
-		sign = -1
-	}
 	f, _ := strconv.ParseFloat(t, 64)
 	whole := strings.TrimLeft(strings.TrimLeft(t, "+-"), "0")
 	digits := len(whole) - len(strings.TrimLeft(whole, "0123456789"))
@@ -272,17 +261,18 @@ func phpNumber(s string) (number, bool) {
 			return number{isInt: true, i: i, f: float64(i)}, true
 		}
 
-		return number{f: f, oflow: sign}, true
+		return number{f: f, past: true}, true
 	}
 	if digits >= 20 {
-		return number{f: f, oflow: sign}, true
+		return number{f: f, past: true}, true
 	}
 
 	return number{f: f}, true
 }
 
-// looseEqual is PHP 8's ==. A file is only ever beside text, null and arrays, as a form sends
-// them, and equals none of them.
+// looseEqual is PHP 8's == between the values distinct compares. A file is only ever beside
+// text, null and arrays, as a form sends them, and equals none of them; an array with items is
+// only ever beside values that aren't, so two arrays are equal only when both are empty.
 func looseEqual(a, b value) bool {
 	switch {
 	case a.k == kFile || b.k == kFile:
@@ -296,17 +286,7 @@ func looseEqual(a, b value) bool {
 	case b.k == kNull:
 		return nullEqual(a)
 	case a.k == kArray || b.k == kArray:
-		if a.k != b.k || a.a.len() != b.a.len() {
-			return false
-		}
-		for n, k := range a.a.keys {
-			other, ok := b.a.get(k)
-			if !ok || !looseEqual(a.a.vals[n], other) {
-				return false
-			}
-		}
-
-		return true
+		return a.k == b.k && a.a.len() == 0 && b.a.len() == 0
 	case a.k == kString && b.k == kString:
 		return stringsEqual(a.s, b.s)
 	case a.k == kString:
@@ -371,21 +351,21 @@ func numberEqualsString(v value, s string) bool {
 }
 
 // stringsEqual is zendi_smart_str_equals: two numeric strings compare as numbers, except two
-// integer texts past int64 on the same side, or two that overflow to the same infinity, which
-// compare as text.
+// past int64 at the same float, or two floats at the same infinity, which compare as text, and
+// an int beside one past int64, which is never equal to it.
 func stringsEqual(s1, s2 string) bool {
 	n1, ok1 := phpNumber(s1)
 	n2, ok2 := phpNumber(s2)
 	switch {
 	case !ok1 || !ok2:
 		return s1 == s2
-	case n1.oflow != 0 && n1.oflow == n2.oflow && n1.f-n2.f == 0:
+	case n1.past && n2.past && n1.f == n2.f:
 		return s1 == s2
 	case n1.isInt && n2.isInt:
 		return n1.i == n2.i
-	case n1.isInt && n2.oflow != 0, n2.isInt && n1.oflow != 0:
+	case n1.isInt && n2.past, n2.isInt && n1.past:
 		return false
-	case !n1.isInt && !n2.isInt && n1.f == n2.f && (math.IsInf(n1.f, 0) || math.IsNaN(n1.f)):
+	case !n1.isInt && !n2.isInt && n1.f == n2.f && math.IsInf(n1.f, 0):
 		return s1 == s2
 	}
 

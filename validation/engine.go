@@ -582,13 +582,51 @@ func (v *validator) message(a *attribute, r rule) string {
 	case "after":
 		m = replace(m, ":date", v.displayable(r.params[0]))
 	case "in_array":
-		other := v.displayable(r.params[0])
-		m = replace(m, ":other", other)
-		m = replace(m, ":OTHER", strings.ToUpper(other))
-		m = replace(m, ":Other", ucfirst(other))
+		m = v.fillCases(line, m, "other", v.displayable(r.params[0]))
 	}
 
 	return m
+}
+
+// fillCases is replaceWhileKeepingCase: ":name", and its Str::upper and Str::ucfirst, replaced
+// in one pass, as strtr replaces them, counted against maxGrowth as fill counts.
+func (v *validator) fillCases(line, m, name, repl string) string {
+	pairs := map[string]string{
+		":" + name: repl, ":" + strings.ToUpper(name): strings.ToUpper(repl), ":" + ucfirst(name): ucfirst(repl),
+	}
+	for k, r := range pairs {
+		if d := len(r) - len(k); d > 0 {
+			v.grown -= d * strings.Count(line, k)
+		}
+	}
+	if v.exhausted {
+		return m
+	}
+	var b strings.Builder
+	last, n := 0, len(name)+1
+	for i := 0; i+n <= len(m); {
+		r, ok := pairs[m[i:i+n]]
+		if !ok {
+			i++
+
+			continue
+		}
+		if v.grown += len(r) - n; v.grown > maxGrowth {
+			v.exhausted = true
+
+			return m
+		}
+		b.WriteString(m[last:i])
+		b.WriteString(r)
+		i += n
+		last = i
+	}
+	if last == 0 {
+		return m
+	}
+	b.WriteString(m[last:])
+
+	return b.String()
 }
 
 // fill is str_replace, counting against maxGrowth only what it adds at matches in the request's

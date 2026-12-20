@@ -456,6 +456,83 @@
             "response": "{\"valid\":{\"slots\":[{\"tag\":\"-123456789012345678901.5\"},{\"tag\":\"-123456789012345678901.50\"}]}}"
         },
         {
+            "name": "id zero and missing",
+            "path": "/api/stamp-sets",
+            "body": "{\"slots\":[{\"id\":0},{}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"slots\":[{\"id\":0}]}}"
+        },
+        {
+            "name": "id 21 digits beside its float",
+            "path": "/api/stamp-sets",
+            "body": "{\"slots\":[{\"id\":\"123456789012345678901.5\"},{\"id\":\"123456789012345678901.50\"},{\"id\":123456789012345678901.5},{\"id\":\"123456789012345678901\"}]}",
+            "status": 422,
+            "response": "{\"message\":\"The slots.0.id field must be an integer. (and 4 more errors)\",\"errors\":{\"slots.0.id\":[\"The slots.0.id field must be an integer.\"],\"slots.1.id\":[\"The slots.1.id field must be an integer.\"],\"slots.2.id\":[\"The slots.2.id field must be an integer.\",\"The slots.2.id field has a duplicate value.\"],\"slots.3.id\":[\"The slots.3.id field must be an integer.\"]}}"
+        },
+        {
+            "name": "tag 21 digits twice then exponent",
+            "path": "/api/stamp-sets",
+            "body": "{\"slots\":[{\"tag\":\"123456789012345678901.5\"},{\"tag\":\"123456789012345678901.50\"},{\"tag\":\"1.234567890123456789015e20\"}]}",
+            "status": 422,
+            "response": "{\"message\":\"The slots.2.tag field has a duplicate value.\",\"errors\":{\"slots.2.tag\":[\"The slots.2.tag field has a duplicate value.\"]}}"
+        },
+        {
+            "name": "pick minus zero float",
+            "path": "/api/stamp-sets",
+            "body": "{\"pool\":[{\"code_id\":0.0}],\"slots\":[{\"pick\":-0.0}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"slots\":[{\"pick\":-0}],\"pool\":[{\"code_id\":0}]}}"
+        },
+        {
+            "name": "pick array beside an empty one",
+            "path": "/api/stamp-sets",
+            "body": "{\"pool\":[{\"code_id\":[]}],\"slots\":[{\"pick\":[1]}]}",
+            "status": 422,
+            "response": "{\"message\":\"The slots.0.pick field must be an integer. (and 2 more errors)\",\"errors\":{\"slots.0.pick\":[\"The slots.0.pick field must be an integer.\",\"The slots.0.pick field must exist in pool.*.code_id.\"],\"pool.0.code_id\":[\"The pool.0.code_id field must be an integer.\"]}}"
+        },
+        {
+            "name": "id array and an empty one",
+            "path": "/api/stamp-sets",
+            "body": "{\"slots\":[{\"id\":[1]},{\"id\":[]}]}",
+            "status": 422,
+            "response": "{\"message\":\"The slots.0.id field must be an integer. (and 1 more error)\",\"errors\":{\"slots.0.id\":[\"The slots.0.id field must be an integer.\"],\"slots.1.id\":[\"The slots.1.id field must be an integer.\"]}}"
+        },
+        {
+            "name": "id empty array and 0",
+            "path": "/api/stamp-sets",
+            "body": "{\"slots\":[{\"id\":[]},{\"id\":0}]}",
+            "status": 422,
+            "response": "{\"message\":\"The slots.0.id field must be an integer.\",\"errors\":{\"slots.0.id\":[\"The slots.0.id field must be an integer.\"]}}"
+        },
+        {
+            "name": "id big int and a near string",
+            "path": "/api/stamp-sets",
+            "body": "{\"slots\":[{\"id\":9007199254740993},{\"id\":\"9007199254740992\"}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"slots\":[{\"id\":9007199254740993},{\"id\":\"9007199254740992\"}]}}"
+        },
+        {
+            "name": "id overflowing string once of three twice",
+            "path": "/api/stamp-sets",
+            "body": "{\"slots\":[{\"id\":\"9223372036854775808\"},{\"id\":\"9223372036854775809\"},{\"id\":\"9223372036854775808\"}]}",
+            "status": 422,
+            "response": "{\"message\":\"The slots.0.id field must be an integer. (and 4 more errors)\",\"errors\":{\"slots.0.id\":[\"The slots.0.id field must be an integer.\",\"The slots.0.id field has a duplicate value.\"],\"slots.1.id\":[\"The slots.1.id field must be an integer.\"],\"slots.2.id\":[\"The slots.2.id field must be an integer.\",\"The slots.2.id field has a duplicate value.\"]}}"
+        },
+        {
+            "name": "tag one of three twice",
+            "path": "/api/stamp-sets",
+            "body": "{\"slots\":[{\"tag\":\"a\"},{\"tag\":\"b\"},{\"tag\":\"a\"}]}",
+            "status": 422,
+            "response": "{\"message\":\"The slots.0.tag field has a duplicate value. (and 1 more error)\",\"errors\":{\"slots.0.tag\":[\"The slots.0.tag field has a duplicate value.\"],\"slots.2.tag\":[\"The slots.2.tag field has a duplicate value.\"]}}"
+        },
+        {
+            "name": "tag int max and past it",
+            "path": "/api/stamp-sets",
+            "body": "{\"slots\":[{\"tag\":\"9223372036854775807\"},{\"tag\":\"9223372036854775808\"}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"slots\":[{\"tag\":\"9223372036854775807\"},{\"tag\":\"9223372036854775808\"}]}}"
+        },
+        {
             "name": "pick found",
             "path": "/api/stamp-sets",
             "body": "{\"pool\":[{\"code_id\":1},{\"code_id\":2}],\"slots\":[{\"pick\":2}]}",
@@ -559,6 +636,20 @@
             "body": "{\"pool\":[{\"code_id\":9007199254740993}],\"slots\":[{\"pick\":9007199254740992}]}",
             "status": 422,
             "response": "{\"message\":\"The slots.0.pick field must exist in pool.*.code_id.\",\"errors\":{\"slots.0.pick\":[\"The slots.0.pick field must exist in pool.*.code_id.\"]}}"
+        },
+        {
+            "name": "pick named other",
+            "path": "/api/stamp-sets-named",
+            "body": "{\"pool\":[{\"code_id\":1}],\"slots\":[{\"pick\":2}]}",
+            "status": 422,
+            "response": "{\"message\":\"The slots.0.pick field must exist in :OTHER codes.\",\"errors\":{\"slots.0.pick\":[\"The slots.0.pick field must exist in :OTHER codes.\"]}}"
+        },
+        {
+            "name": "pool named",
+            "path": "/api/stamp-sets-named",
+            "body": "{\"pool\":[{\"code_id\":\"x\"}],\"slots\":[{\"pick\":1}]}",
+            "status": 422,
+            "response": "{\"message\":\"The slots.0.pick field must exist in :OTHER codes. (and 1 more error)\",\"errors\":{\"slots.0.pick\":[\"The slots.0.pick field must exist in :OTHER codes.\"],\"pool.0.code_id\":[\"The :OTHER codes field must be an integer.\"]}}"
         }
     ],
     "recorded_with": {
