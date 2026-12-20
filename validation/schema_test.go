@@ -433,8 +433,8 @@ func TestFieldHoldsNoInterface(t *testing.T) {
 
 // TestPlaceholderGrowth holds what keys' own placeholders add to messages to maxGrowth: an item key
 // that holds ":index" n times, under a numeric segment of 19 digits, makes a message of about three
-// times the key, once for each :attribute in the line, and past the bound the answer is the 500 PHP
-// gives once memory_limit stops it.
+// times the key, once for each :attribute in the line and not at all for a line without one, and
+// past the bound the answer is the 500 PHP gives once memory_limit stops it.
 func TestPlaceholderGrowth(t *testing.T) {
 	t.Parallel()
 
@@ -447,6 +447,8 @@ func TestPlaceholderGrowth(t *testing.T) {
 		{1_300_000, "", http.StatusInternalServerError},
 		{1_000_000, ":attribute.", http.StatusUnprocessableEntity},
 		{1_000_000, ":attribute, :attribute.", http.StatusInternalServerError},
+		{1_300_000, "Invalid input.", http.StatusUnprocessableEntity},
+		{1_300_000, "Invalid :attribute.", http.StatusInternalServerError},
 	} {
 		key := strings.Repeat(":index", c.repeat)
 		req := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(`{"kind":"sample","group":"g","weight":1,"readings":{"9223372036854775807":{"label":"a","value":1,"`+key+`":1}}}`))

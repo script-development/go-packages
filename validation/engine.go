@@ -552,17 +552,19 @@ func (v *validator) line(a *attribute, r rule) string {
 func (v *validator) message(a *attribute, r rule) string {
 	line := v.line(a, r)
 	key := a.name
-	written := v.displayable(key)
-	shown := v.indexPlaceholder("", written, key, "index", func(n int64) string { return strconv.FormatInt(n, 10) })
-	shown = v.indexPlaceholder("", shown, key, "position", func(n int64) string { return strconv.FormatInt(n+1, 10) })
-	shown = v.indexPlaceholder("", shown, key, "ordinal-position", func(n int64) string { return ordinal(n + 1) })
-	// The expansion was counted once; each further copy the line holds adds it again.
-	if copies := strings.Count(line, ":attribute") + strings.Count(line, ":ATTRIBUTE") + strings.Count(line, ":Attribute"); copies > 1 {
+	values := map[string]string{}
+	// The expansion counts against maxGrowth once for each copy the line shows, and not at all for a
+	// line that shows none, since no copy of it reaches the answer.
+	if copies := strings.Count(line, ":attribute") + strings.Count(line, ":ATTRIBUTE") + strings.Count(line, ":Attribute"); copies > 0 {
+		written := v.displayable(key)
+		shown := v.indexPlaceholder("", written, key, "index", func(n int64) string { return strconv.FormatInt(n, 10) })
+		shown = v.indexPlaceholder("", shown, key, "position", func(n int64) string { return strconv.FormatInt(n+1, 10) })
+		shown = v.indexPlaceholder("", shown, key, "ordinal-position", func(n int64) string { return ordinal(n + 1) })
 		if v.grown += (copies - 1) * (len(shown) - len(written)); v.grown > maxGrowth {
 			v.exhausted = true
 		}
+		values[":attribute"], values[":ATTRIBUTE"], values[":Attribute"] = shown, strings.ToUpper(shown), ucfirst(shown)
 	}
-	values := map[string]string{":attribute": shown, ":ATTRIBUTE": strings.ToUpper(shown), ":Attribute": ucfirst(shown)}
 	if strings.Contains(line, ":input") {
 		if val, _ := v.value(a); val.k != kArray && val.k != kFile {
 			values[":input"] = displayableValue(val)
