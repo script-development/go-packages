@@ -1,6 +1,7 @@
 package validation
 
 import (
+	"context"
 	"strconv"
 	"strings"
 	"unicode"
@@ -65,6 +66,8 @@ type validator struct {
 	grown     int
 	scanned   int
 	exhausted bool
+	ctx       context.Context
+	err       error // a CheckContext's, which ends the rules as an exception thrown in one does
 }
 
 // maxGrowth bounds what replacing placeholders inside a request's keys may add to its messages:
@@ -181,7 +184,7 @@ func (v *validator) passes() bool {
 		}
 		for _, r := range a.rules {
 			v.validate(a, r)
-			if v.exhausted {
+			if v.exhausted || v.err != nil {
 				return false
 			}
 			if v.stop(a) {
@@ -226,6 +229,13 @@ func (v *validator) validatable(a *attribute, r rule, val value) bool {
 	if !implicitRule(r) && a.has("nullable") && v.present(a) && val.k == kNull {
 		return false
 	}
+	// Laravel asks the message bag under the attribute as it holds it, with a placeholder for
+	// each "." and "*" inside a key, which no message is under.
+	if r.presence() && a.name == a.enc {
+		if _, ok := v.errors.get(phpKey(a.name)); ok {
+			return false
+		}
+	}
 
 	return true
 }
@@ -241,10 +251,24 @@ func (v *validator) stop(a *attribute) bool {
 }
 
 // uploadFailed is validateAttribute's first test: a file that didn't upload fails every rule of an
-// attribute that has a size rule or an implicit one. Laravel stops the attribute there; each rule
-// after it would only add the same message again.
+// attribute that has a size rule, a file rule or an implicit one. Laravel stops the attribute
+// there; each rule after it would only add the same message again.
 func (v *validator) uploadFailed(a *attribute, val value) bool {
-	return val.k == kFile && !val.b && (a.has("min") || a.has("max") || a.has("required") || a.has("missing"))
+	if val.k != kFile || val.b {
+		return false
+	}
+	for _, r := range a.rules {
+		switch r.name {
+		case "min", "max", "required", "missing":
+			return true
+		case "image", "mimes", "dimensions":
+			if r.app.ByName {
+				return true
+			}
+		}
+	}
+
+	return false
 }
 
 // hasMessages is MessageBag::has: the key's own messages, or for a key holding "*", any key it
@@ -299,6 +323,16 @@ func strIs(pattern, s string) bool {
 }
 
 func (v *validator) check(a *attribute, r rule, val value) bool {
+	if r.app != nil && r.app.CheckContext != nil {
+		ok, err := r.app.CheckContext(v.ctx, Call{Attribute: a.name, Value: val.check(), Params: r.params, Data: Data{v.data}})
+		if err != nil {
+			v.err = err
+
+			return true
+		}
+
+		return ok
+	}
 	if r.app != nil {
 		return r.app.Check(a.name, val.check(), r.params)
 	}
@@ -473,6 +507,12 @@ var lines = map[string]string{
 	"after":     "The :attribute field must be a date after :date.",
 	"confirmed": "The :attribute field confirmation does not match.",
 	"uploaded":  "The :attribute failed to upload.",
+	"exists":    "The selected :attribute is invalid.",
+	"unique":    "The :attribute has already been taken.",
+
+	"image":      "The :attribute field must be an image.",
+	"mimes":      "The :attribute field must be a file of type: :values.",
+	"dimensions": "The :attribute field has invalid image dimensions.",
 
 	"min.numeric": "The :attribute field must be at least :min.",
 	"min.array":   "The :attribute field must have at least :min items.",
@@ -560,9 +600,39 @@ func (v *validator) message(a *attribute, r rule) string {
 		m = replace(m, ":Values", strings.Join(titled, ", "))
 	case "after":
 		m = replace(m, ":date", v.displayable(r.params[0]))
+	case "mimes":
+		if r.app.ByName {
+			m = replace(m, ":values", strings.Join(r.params, ", "))
+		}
+	case "dimensions":
+		if r.app.ByName {
+			for _, p := range namedParameters(r.params) {
+				m = replace(m, ":"+p[0], p[1])
+			}
+		}
 	}
 
 	return m
+}
+
+// namedParameters is parseNamedParameters: each parameter split at its first "=", a key given
+// again keeping its first place and taking the later value, and a value without "=" null, which
+// str_replace takes as "".
+func namedParameters(params []string) [][2]string {
+	var out [][2]string
+	at := map[string]int{}
+	for _, p := range params {
+		k, val, _ := strings.Cut(p, "=")
+		if i, ok := at[k]; ok {
+			out[i][1] = val
+
+			continue
+		}
+		at[k] = len(out)
+		out = append(out, [2]string{k, val})
+	}
+
+	return out
 }
 
 // fill is str_replace, counting against maxGrowth only what it adds at matches in the request's

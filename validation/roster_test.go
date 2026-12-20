@@ -1,10 +1,12 @@
 package validation
 
 import (
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
 	"strings"
+	"sync/atomic"
 	"testing"
 )
 
@@ -41,13 +43,18 @@ func answerRoster(t *testing.T, r fixtureRow) (int, string) {
 		o.Messages = append(o.Messages, Line{l[0], l[1]})
 	}
 	for path, p := range map[string]Policy{
-		"/api/roster": {}, "/api/plain/roster": {PlainText: true}, "/api/known/roster": {KnownFields: true},
+		"/api/roster":       {MaxBytes: noBound},
+		"/api/plain/roster": {PlainText: true, MaxBytes: noBound},
+		"/api/known/roster": {KnownFields: true, MaxBytes: noBound},
 	} {
 		if r.Path == path {
 			return serveBody(t, MustNewWith[Roster](p, o).validate, r.body(t))
 		}
 	}
-	for path, p := range map[string]Policy{"/api/roster-teams": {}, "/api/known/roster-teams": {KnownFields: true}} {
+	for path, p := range map[string]Policy{
+		"/api/roster-teams":       {MaxBytes: noBound},
+		"/api/known/roster-teams": {KnownFields: true, MaxBytes: noBound},
+	} {
 		if r.Path == path {
 			return serveBody(t, MustNewWith[RosterTeams](p, o).validate, r.body(t))
 		}
@@ -89,7 +96,7 @@ func TestRosterTeamRows(t *testing.T) {
 func TestRosterTeamFill(t *testing.T) {
 	t.Parallel()
 
-	in, refusal := MustNew[RosterTeams](Policy{}).Decode(rosterRequest(
+	in, refusal := MustNew[RosterTeams](Policy{MaxBytes: noBound}).Decode(rosterRequest(
 		`{"teams":{"q":{"name":"a","days":{"k":2,"0":"5"},"slots":[{"day":"mon","open":"1"},{"day":"tue","open":false}]},"r":{"name":"b"}}}`))
 	if refusal != nil {
 		t.Fatal(string(refusal.Body))
@@ -115,7 +122,7 @@ func TestRosterTeamFill(t *testing.T) {
 func TestRosterFill(t *testing.T) {
 	t.Parallel()
 
-	d := MustNewWith[Roster](Policy{}, Options{Rules: appRules()})
+	d := MustNewWith[Roster](Policy{MaxBytes: noBound}, Options{Rules: appRules()})
 	for _, c := range []struct {
 		body  string
 		names []string
@@ -160,40 +167,40 @@ func TestRosterMustNewRefuses(t *testing.T) {
 		{"items on a string", func() {
 			MustNew[struct {
 				A Field[string] `json:"a" rules:"string" items:"string"`
-			}](Policy{})
+			}](Policy{MaxBytes: noBound})
 		}, "takes an items tag beside rules"},
 		{"items on a list of structs", func() {
 			MustNew[struct {
 				A Field[[]struct {
 					B Field[string] `json:"b" rules:"string"`
 				}] `json:"a" rules:"array" items:"array"`
-			}](Policy{})
+			}](Policy{MaxBytes: noBound})
 		}, "takes an items tag beside rules"},
 		{"items beside a rule set", func() {
 			MustNew[struct {
 				K Field[string]   `json:"k" select:"x" rules:"string"`
 				A Field[[]string] `json:"a" rules.x:"array" items:"string"`
-			}](Policy{})
+			}](Policy{MaxBytes: noBound})
 		}, "takes an items tag beside rules"},
 		{"nullable items", func() {
 			MustNew[struct {
 				A Field[[]string] `json:"a" rules:"array" items:"nullable|string"`
-			}](Policy{})
+			}](Policy{MaxBytes: noBound})
 		}, "items: nullable has no form"},
 		{"items of the wrong type", func() {
 			MustNew[struct {
 				A Field[[]int64] `json:"a" rules:"array" items:"string"`
-			}](Policy{})
+			}](Policy{MaxBytes: noBound})
 		}, "items: its rules don't fit a Field[int64]"},
 		{"items with two types", func() {
 			MustNew[struct {
 				A Field[[]int64] `json:"a" rules:"array" items:"integer|numeric"`
-			}](Policy{})
+			}](Policy{MaxBytes: noBound})
 		}, "items: its rules need exactly one of"},
 		{"an empty items tag", func() {
 			MustNew[struct {
 				A Field[[]string] `json:"a" rules:"array" items:""`
-			}](Policy{})
+			}](Policy{MaxBytes: noBound})
 		}, "items: an empty rules tag"},
 		{"a list three deep", func() {
 			MustNew[struct {
@@ -202,12 +209,12 @@ func TestRosterMustNewRefuses(t *testing.T) {
 						C Field[[]string] `json:"c" rules:"array" items:"string"`
 					}] `json:"b" rules:"array"`
 				}] `json:"a" rules:"array"`
-			}](Policy{})
+			}](Policy{MaxBytes: noBound})
 		}, "is a list inside a list inside a list's items"},
 		{"a list of booleans", func() {
 			MustNew[struct {
 				A Field[[]bool] `json:"a" rules:"array" items:"boolean"`
-			}](Policy{})
+			}](Policy{MaxBytes: noBound})
 		}, "don't fit a Field[[]bool]"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
@@ -219,5 +226,43 @@ func TestRosterMustNewRefuses(t *testing.T) {
 			}()
 			c.new()
 		})
+	}
+}
+
+// TestRosterMaxBytes holds a list of scalars to MaxBytes: a body read past it is answered 413
+// before any item is judged.
+func TestRosterMaxBytes(t *testing.T) {
+	t.Parallel()
+
+	var judged atomic.Int64
+	counted := Rule{Name: "counted", Check: func(string, any, []string) bool {
+		judged.Add(1)
+
+		return true
+	}}
+	type list struct {
+		Names Field[[]string] `json:"names" rules:"array" items:"string|counted"`
+	}
+	body := `{"names":[` + strings.Repeat(`"a",`, 999) + `"a"]}`
+	for _, c := range []struct {
+		max    int64
+		status int
+		judged int64
+	}{
+		{noBound, http.StatusOK, 1000},
+		{1024, http.StatusRequestEntityTooLarge, 0},
+	} {
+		judged.Store(0)
+		// A body of unknown length, so that only the bytes read can find it too long.
+		req := httptest.NewRequest(http.MethodPost, "/", io.MultiReader(strings.NewReader(body)))
+		req.Header.Set("Content-Type", "application/json")
+		_, refusal := MustNewWith[list](Policy{MaxBytes: c.max}, Options{Rules: []Rule{counted}}).validate(req)
+		status := http.StatusOK
+		if refusal != nil {
+			status = refusal.Status
+		}
+		if status != c.status || judged.Load() != c.judged {
+			t.Errorf("MaxBytes %d: got %d with %d items judged, want %d with %d", c.max, status, judged.Load(), c.status, c.judged)
+		}
 	}
 }

@@ -187,7 +187,7 @@ func TestRuleSees(t *testing.T) {
 	req.Header.Set("Content-Type", "multipart/form-data; boundary=b")
 	d.validate(req)
 	wantAttrs := []string{"items.0.v a,b", "items.1.v a,b", "items.2.v a,b", "items.3.v a,b", "items.4.v a,b", "items.5.v a,b", "blob c,d"}
-	wantValues := []any{nil, true, int64(7), 1.5, "s", []any{int64(1), []any{"x"}}, Upload{Size: 5, Uploaded: true}}
+	wantValues := []any{nil, true, int64(7), 1.5, "s", []any{int64(1), []any{"x"}}, Upload{Size: 5, Uploaded: true, Name: "f", Bytes: []byte("hello")}}
 	if !reflect.DeepEqual(got, wantAttrs) || !reflect.DeepEqual(values, wantValues) {
 		t.Errorf("got %q %#v\nwant %q %#v", got, values, wantAttrs, wantValues)
 	}
@@ -202,7 +202,7 @@ func TestRuleCopied(t *testing.T) {
 		A Field[string] `json:"a" rules:"string|never:5"`
 	}
 	rules := []Rule{{Name: "never", Params: []string{"max"}, Check: func(string, any, []string) bool { return false }}}
-	d := MustNewWith[Input](Policy{}, Options{Rules: rules, Catalog: Catalog{Lines: map[string]string{"never": "At most :max."}}})
+	d := MustNewWith[Input](Policy{MaxBytes: noBound}, Options{Rules: rules, Catalog: Catalog{Lines: map[string]string{"never": "At most :max."}}})
 	rules[0].Check = func(string, any, []string) bool { return true }
 	rules[0].Params[0] = "min"
 	if status, body := serveBody(t, d.validate, []byte(`{"a":"x"}`)); status != http.StatusUnprocessableEntity || !strings.Contains(body, `"a":["At most 5."]`) {
@@ -217,7 +217,7 @@ func TestRuleCheckPanic(t *testing.T) {
 	type Input struct {
 		A Field[string] `json:"a" rules:"string|boom"`
 	}
-	d := MustNewWith[Input](Policy{}, Options{Rules: []Rule{{Name: "boom", Check: func(string, any, []string) bool { panic("boom") }}}})
+	d := MustNewWith[Input](Policy{MaxBytes: noBound}, Options{Rules: []Rule{{Name: "boom", Check: func(string, any, []string) bool { panic("boom") }}}})
 	defer func() {
 		if recover() != "boom" {
 			t.Error("the panic didn't reach Decode's caller")
@@ -264,7 +264,7 @@ func TestRuleKey(t *testing.T) {
 		{Catalog{}, "The a field must be a string."},
 		{Catalog{Lines: map[string]string{"string": ":Attribute ist kein Text."}}, "A ist kein Text."},
 	} {
-		d := MustNewWith[Input](Policy{}, Options{Catalog: c.catalog, Rules: []Rule{{Name: "plain", Key: "string", Check: never}}})
+		d := MustNewWith[Input](Policy{MaxBytes: noBound}, Options{Catalog: c.catalog, Rules: []Rule{{Name: "plain", Key: "string", Check: never}}})
 		if _, body := serveBody(t, d.validate, []byte(`{"a":"x"}`)); !strings.Contains(body, `"a":["`+c.want+`"]`) {
 			t.Errorf("got %s, want %q", body, c.want)
 		}
@@ -296,49 +296,59 @@ func TestRuleMustNew(t *testing.T) {
 		f    func()
 		want string
 	}{
-		{"an unregistered rule", func() { MustNew[One](Policy{}) }, `rule "max_bytes" isn't carried`},
+		{"an unregistered rule", func() { MustNew[One](Policy{MaxBytes: noBound}) }, `rule "max_bytes" isn't carried`},
 		{"a name that isn't snake case", func() {
-			MustNewWith[One](Policy{}, Options{Rules: []Rule{{Name: "MaxBytes", Check: check}}})
+			MustNewWith[One](Policy{MaxBytes: noBound}, Options{Rules: []Rule{{Name: "MaxBytes", Check: check}}})
 		}, "isn't snake case"},
-		{"a built-in's name", func() { MustNewWith[One](Policy{}, Options{Rules: []Rule{{Name: "max", Check: check}}}) }, "the package's own"},
-		{"bail's name", func() { MustNewWith[One](Policy{}, Options{Rules: []Rule{{Name: "bail", Check: check}}}) }, "the package's own"},
-		{"missing's name", func() { MustNewWith[One](Policy{}, Options{Rules: []Rule{{Name: "missing", Check: check}}}) }, "the package's own"},
-		{"not_regex's name", func() { MustNewWith[One](Policy{}, Options{Rules: []Rule{{Name: "not_regex", Check: check}}}) }, "the package's own"},
-		{"uploaded's name", func() { MustNewWith[One](Policy{}, Options{Rules: []Rule{{Name: "uploaded", Check: check}}}) }, "the package's own"},
-		{"a rule twice", func() { MustNewWith[One](Policy{}, Options{Rules: []Rule{maxBytes, maxBytes}}) }, "given twice"},
+		{"a built-in's name", func() {
+			MustNewWith[One](Policy{MaxBytes: noBound}, Options{Rules: []Rule{{Name: "max", Check: check}}})
+		}, "the package's own"},
+		{"bail's name", func() {
+			MustNewWith[One](Policy{MaxBytes: noBound}, Options{Rules: []Rule{{Name: "bail", Check: check}}})
+		}, "the package's own"},
+		{"missing's name", func() {
+			MustNewWith[One](Policy{MaxBytes: noBound}, Options{Rules: []Rule{{Name: "missing", Check: check}}})
+		}, "the package's own"},
+		{"not_regex's name", func() {
+			MustNewWith[One](Policy{MaxBytes: noBound}, Options{Rules: []Rule{{Name: "not_regex", Check: check}}})
+		}, "the package's own"},
+		{"uploaded's name", func() {
+			MustNewWith[One](Policy{MaxBytes: noBound}, Options{Rules: []Rule{{Name: "uploaded", Check: check}}})
+		}, "the package's own"},
+		{"a rule twice", func() { MustNewWith[One](Policy{MaxBytes: noBound}, Options{Rules: []Rule{maxBytes, maxBytes}}) }, "given twice"},
 		{"no Check", func() {
-			MustNewWith[One](Policy{}, Options{Rules: []Rule{{Name: "max_bytes", Params: []string{"max"}}}})
-		}, "has no Check"},
+			MustNewWith[One](Policy{MaxBytes: noBound}, Options{Rules: []Rule{{Name: "max_bytes", Params: []string{"max"}}}})
+		}, "needs one of Check and CheckContext"},
 		{"a parameter name that isn't snake case", func() {
-			MustNewWith[One](Policy{}, Options{Rules: []Rule{{Name: "max_bytes", Params: []string{"Max"}, Check: check}}})
+			MustNewWith[One](Policy{MaxBytes: noBound}, Options{Rules: []Rule{{Name: "max_bytes", Params: []string{"Max"}, Check: check}}})
 		}, `parameter name "Max"`},
 		{"a parameter name twice", func() {
-			MustNewWith[One](Policy{}, Options{Rules: []Rule{{Name: "max_bytes", Params: []string{"max", "max"}, Check: check}}})
+			MustNewWith[One](Policy{MaxBytes: noBound}, Options{Rules: []Rule{{Name: "max_bytes", Params: []string{"max", "max"}, Check: check}}})
 		}, `parameter name "max"`},
-		{"too few parameters", func() { MustNewWith[Bare](Policy{}, Options{Rules: []Rule{maxBytes}}) }, "has the wrong parameters"},
+		{"too few parameters", func() { MustNewWith[Bare](Policy{MaxBytes: noBound}, Options{Rules: []Rule{maxBytes}}) }, "has the wrong parameters"},
 		{"too many parameters", func() {
-			MustNewWith[One](Policy{}, Options{Rules: []Rule{{Name: "max_bytes", Check: check}}})
+			MustNewWith[One](Policy{MaxBytes: noBound}, Options{Rules: []Rule{{Name: "max_bytes", Check: check}}})
 		}, "has the wrong parameters"},
-		{"a parameter that isn't ASCII", func() { MustNewWith[Accented](Policy{}, Options{Rules: []Rule{maxBytes}}) }, "isn't ASCII"},
+		{"a parameter that isn't ASCII", func() { MustNewWith[Accented](Policy{MaxBytes: noBound}, Options{Rules: []Rule{maxBytes}}) }, "isn't ASCII"},
 		{"a Key whose line is an array", func() {
-			MustNewWith[One](Policy{}, Options{Rules: []Rule{{Name: "max_bytes", Params: []string{"max"}, Key: "size", Check: check}}})
+			MustNewWith[One](Policy{MaxBytes: noBound}, Options{Rules: []Rule{{Name: "max_bytes", Params: []string{"max"}, Key: "size", Check: check}}})
 		}, `line "size" is an array`},
 		{"a Key the Catalog nests lines under", func() {
-			MustNewWith[One](Policy{}, Options{Rules: []Rule{maxBytes}, Catalog: Catalog{Lines: map[string]string{"max_bytes.string": "x"}}})
+			MustNewWith[One](Policy{MaxBytes: noBound}, Options{Rules: []Rule{maxBytes}, Catalog: Catalog{Lines: map[string]string{"max_bytes.string": "x"}}})
 		}, `the Catalog holds lines under "max_bytes"`},
 		{"another rule by name", func() {
-			MustNewWith[One](Policy{}, Options{Rules: []Rule{{Name: "max_bytes", ByName: true, Check: check}}})
-		}, "only regex runs by name"},
+			MustNewWith[One](Policy{MaxBytes: noBound}, Options{Rules: []Rule{{Name: "max_bytes", ByName: true, Check: check}}})
+		}, "only regex, exists, unique, image, mimes and dimensions run by name"},
 		{"regex by name with Params", func() {
-			MustNewWith[One](Policy{}, Options{Rules: []Rule{{Name: "regex", ByName: true, Params: []string{"p"}, Check: check}}})
+			MustNewWith[One](Policy{MaxBytes: noBound}, Options{Rules: []Rule{{Name: "regex", ByName: true, Params: []string{"p"}, Check: check}}})
 		}, "without Key or Params"},
 		{"regex by name with a Key", func() {
-			MustNewWith[One](Policy{}, Options{Rules: []Rule{{Name: "regex", ByName: true, Key: "x", Check: check}}})
+			MustNewWith[One](Policy{MaxBytes: noBound}, Options{Rules: []Rule{{Name: "regex", ByName: true, Key: "x", Check: check}}})
 		}, "without Key or Params"},
 		{"an empty pattern", func() {
-			MustNewWith[Regex](Policy{}, Options{Rules: []Rule{{Name: "regex", ByName: true, Check: check}}})
+			MustNewWith[Regex](Policy{MaxBytes: noBound}, Options{Rules: []Rule{{Name: "regex", ByName: true, Check: check}}})
 		}, `rule "regex:" needs a pattern`},
-		{"a field whose only typed rule is an app rule", func() { MustNewWith[Only](Policy{}, Options{Rules: []Rule{maxBytes}}) }, "exactly one of"},
+		{"a field whose only typed rule is an app rule", func() { MustNewWith[Only](Policy{MaxBytes: noBound}, Options{Rules: []Rule{maxBytes}}) }, "exactly one of"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			defer func() {
