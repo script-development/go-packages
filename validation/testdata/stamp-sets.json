@@ -715,6 +715,41 @@
             "response": "{\"message\":\"The marks.0 field must be an integer.\",\"errors\":{\"marks.0\":[\"The marks.0 field must be an integer.\"]}}"
         },
         {
+            "name": "subs equal across slots",
+            "path": "/api/stamp-sets",
+            "body": "{\"slots\":[{\"id\":1,\"subs\":[{\"code\":5},{\"code\":6}]},{\"id\":2,\"subs\":[{\"code\":5}]}]}",
+            "status": 422,
+            "response": "{\"message\":\"The slots.0.subs.0.code field has a duplicate value. (and 1 more error)\",\"errors\":{\"slots.0.subs.0.code\":[\"The slots.0.subs.0.code field has a duplicate value.\"],\"slots.1.subs.0.code\":[\"The slots.1.subs.0.code field has a duplicate value.\"]}}"
+        },
+        {
+            "name": "subs equal within a slot",
+            "path": "/api/stamp-sets",
+            "body": "{\"slots\":[{\"id\":1,\"subs\":[{\"code\":7},{\"code\":\"7\"}]}]}",
+            "status": 422,
+            "response": "{\"message\":\"The slots.0.subs.0.code field has a duplicate value. (and 1 more error)\",\"errors\":{\"slots.0.subs.0.code\":[\"The slots.0.subs.0.code field has a duplicate value.\"],\"slots.0.subs.1.code\":[\"The slots.0.subs.1.code field has a duplicate value.\"]}}"
+        },
+        {
+            "name": "subs distinct",
+            "path": "/api/stamp-sets",
+            "body": "{\"slots\":[{\"id\":1,\"subs\":[{\"code\":1}]},{\"id\":2,\"subs\":[{\"code\":2}]}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"slots\":[{\"id\":1,\"subs\":[{\"code\":1}]},{\"id\":2,\"subs\":[{\"code\":2}]}]}}"
+        },
+        {
+            "name": "subs with odd keys",
+            "path": "/api/stamp-sets",
+            "body": "{\"slots\":{\"a.b\":{\"id\":1,\"subs\":{\"*\":{\"code\":3}}},\"c\":{\"id\":2,\"subs\":{\"d\":{\"code\":3}}}}}",
+            "status": 422,
+            "response": "{\"message\":\"The slots.a.b.subs.*.code field has a duplicate value. (and 1 more error)\",\"errors\":{\"slots.a.b.subs.*.code\":[\"The slots.a.b.subs.*.code field has a duplicate value.\"],\"slots.c.subs.d.code\":[\"The slots.c.subs.d.code field has a duplicate value.\"]}}"
+        },
+        {
+            "name": "subs not a list",
+            "path": "/api/stamp-sets",
+            "body": "{\"slots\":[{\"id\":1,\"subs\":[{\"code\":3}]},{\"id\":2,\"subs\":3}]}",
+            "status": 422,
+            "response": "{\"message\":\"The slots.1.subs field must be an array.\",\"errors\":{\"slots.1.subs\":[\"The slots.1.subs field must be an array.\"]}}"
+        },
+        {
             "name": "pick named other",
             "path": "/api/stamp-sets-named",
             "body": "{\"pool\":[{\"code_id\":1}],\"slots\":[{\"pick\":2}]}",

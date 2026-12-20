@@ -212,8 +212,8 @@ func (c *compiled) walk(t reflect.Type, prefix []string, setRules map[string][]d
 			return nil, fmt.Errorf("validation: %s: a Field[[]string] or Field[[]int64] takes an items tag beside rules, and nothing else does", where)
 		}
 		switch {
-		case f.kind == kindList && indexOf(prefix, "*") >= 0:
-			return nil, fmt.Errorf("validation: %s is a list inside a list's items", where)
+		case f.kind == kindList && strings.Count(strings.Join(prefix, "."), "*") > 1:
+			return nil, fmt.Errorf("validation: %s is a list inside a list inside a list's items", where)
 		case scalars:
 			if f.item, err = c.items(items, elem.Elem(), path); err != nil {
 				return nil, fmt.Errorf("validation: %s: items: %w", where, err)

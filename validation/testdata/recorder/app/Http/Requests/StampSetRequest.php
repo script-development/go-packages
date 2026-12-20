@@ -13,6 +13,8 @@ class StampSetRequest extends FormRequest
             'slots.*.id' => ['integer', 'distinct'],
             'slots.*.tag' => ['sometimes', 'string', 'distinct'],
             'slots.*.pick' => ['sometimes', 'integer', 'in_array:pool.*.code_id'],
+            'slots.*.subs' => ['sometimes', 'array'],
+            'slots.*.subs.*.code' => ['integer', 'distinct'],
             'pool' => ['sometimes', 'array'],
             'pool.*.code_id' => ['integer'],
             'marks' => ['sometimes', 'array'],
