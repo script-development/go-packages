@@ -431,24 +431,24 @@ func TestFieldHoldsNoInterface(t *testing.T) {
 	}
 }
 
-// TestPlaceholderGrowth holds what keys' own placeholders add to messages to maxGrowth: a key that
-// holds ":ATTRIBUTE" n times makes a message of about n times the key, and past the bound the
-// answer is the 500 PHP gives once memory_limit stops it.
+// TestPlaceholderGrowth holds what keys' own placeholders add to messages to maxGrowth: an item key
+// that holds ":index" n times, under a numeric segment of 19 digits, makes a message of about three
+// times the key, and past the bound the answer is the 500 PHP gives once memory_limit stops it.
 func TestPlaceholderGrowth(t *testing.T) {
 	t.Parallel()
 
 	for _, c := range []struct {
 		repeat int
 		status int
-	}{{100, http.StatusUnprocessableEntity}, {2000, http.StatusInternalServerError}} {
-		key := strings.Repeat(":ATTRIBUTE", c.repeat)
-		req := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(`{"kind":"sample","group":"g","weight":1,"readings":{"`+key+`":{"value":1}}}`))
+	}{{1000, http.StatusUnprocessableEntity}, {1_300_000, http.StatusInternalServerError}} {
+		key := strings.Repeat(":index", c.repeat)
+		req := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(`{"kind":"sample","group":"g","weight":1,"readings":{"9223372036854775807":{"label":"a","value":1,"`+key+`":1}}}`))
 		req.Header.Set("Content-Type", "application/json")
-		_, refusal := MustNew[Entry](Policy{}).Decode(req)
+		_, refusal := MustNew[Entry](Policy{KnownFields: true}).Decode(req)
 		if refusal == nil || refusal.Status != c.status {
 			t.Fatalf("%d placeholders: %+v", c.repeat, refusal)
 		}
-		if c.status == http.StatusUnprocessableEntity && strings.Count(string(refusal.Body), "READINGS.:ATTRIBUTE") != 2*c.repeat {
+		if c.status == http.StatusUnprocessableEntity && strings.Count(string(refusal.Body), "9223372036854775807") != 2*c.repeat+3 {
 			t.Errorf("the key's placeholders weren't filled: %.300s", refusal.Body)
 		}
 	}

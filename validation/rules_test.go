@@ -35,7 +35,7 @@ func answerOf[T any](t *testing.T, target, body string) string {
 	return got
 }
 
-// TestRulesBeyondTheShapes holds what the recorded shapes can't reach to Laravel 13.44.1's
+// TestRulesBeyondTheShapes holds what the recorded shapes can't reach to Laravel 13.46.0's
 // answers for the same rules and data.
 func TestRulesBeyondTheShapes(t *testing.T) {
 	t.Parallel()

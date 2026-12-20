@@ -1671,14 +1671,14 @@
             "path": "/api/entries",
             "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":{\":input.0\":{\"value\":1},\"x:ATTRIBUTE.y\":{\"value\":1},\"x:Attribute.y\":{\"value\":1}}}",
             "status": 422,
-            "response": "{\"message\":\"The readings.empty.0.label field is required. (and 2 more errors)\",\"errors\":{\"readings.:input.0.label\":[\"The readings.empty.0.label field is required.\"],\"readings.x:ATTRIBUTE.y.label\":[\"The readings.x: a t t r i b u t e.y.label field is required.\"],\"readings.x:Attribute.y.label\":[\"The readings.x: attribute.y.label field is required.\"]}}"
+            "response": "{\"message\":\"The readings.:input.0.label field is required. (and 2 more errors)\",\"errors\":{\"readings.:input.0.label\":[\"The readings.:input.0.label field is required.\"],\"readings.x:ATTRIBUTE.y.label\":[\"The readings.x: a t t r i b u t e.y.label field is required.\"],\"readings.x:Attribute.y.label\":[\"The readings.x: attribute.y.label field is required.\"]}}"
         },
         {
             "name": "sample readings object with a max placeholder key past max",
             "path": "/api/entries",
             "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":{\"a:max.b\":{\"label\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"value\":1}}}",
             "status": 422,
-            "response": "{\"message\":\"The readings.a128.b.label field must not be greater than 128 characters.\",\"errors\":{\"readings.a:max.b.label\":[\"The readings.a128.b.label field must not be greater than 128 characters.\"]}}"
+            "response": "{\"message\":\"The readings.a:max.b.label field must not be greater than 128 characters.\",\"errors\":{\"readings.a:max.b.label\":[\"The readings.a:max.b.label field must not be greater than 128 characters.\"]}}"
         },
         {
             "name": "sample readings object with an eleventh numbered key",
@@ -2416,8 +2416,24 @@
             "path": "/api/entries",
             "content_type": "APPLICATION/JSON",
             "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
-            "status": 422,
-            "response": "{\"message\":\"The kind field is required. (and 1 more error)\",\"errors\":{\"kind\":[\"The kind field is required.\"],\"group\":[\"The group field is required.\"]}}"
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}}"
+        },
+        {
+            "name": "content type in mixed case with a parameter",
+            "path": "/api/entries",
+            "content_type": "Application/Vnd.Example+Json; Charset=UTF-8",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}}"
+        },
+        {
+            "name": "content type in upper case with a letter outside ASCII",
+            "path": "/api/entries",
+            "content_type": "APPLICATION/JSON; CHARSET=İ",
+            "body": "{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}",
+            "status": 200,
+            "response": "{\"valid\":{\"kind\":\"sample\",\"group\":\"g\",\"weight\":1,\"readings\":[{\"label\":\"a\",\"value\":1}]}}"
         },
         {
             "name": "content type with charset",
@@ -2560,10 +2576,13 @@
         }
     ],
     "recorded_with": {
-        "laravel/framework": "v13.44.1",
-        "nesbot/carbon": "3.15.1",
+        "laravel/framework": "v13.46.0",
+        "nesbot/carbon": "3.15.2",
         "brick/math": "1.0.0",
-        "symfony/http-foundation": "v8.2.0",
+        "symfony/http-foundation": "v8.2.2",
+        "egulias/email-validator": "4.0.5",
+        "doctrine/lexer": "3.0.3",
+        "icu": "74.2",
         "php": "8.5.12",
         "pcre2": "10.42",
         "post_max_size": "0"
