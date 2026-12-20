@@ -15,7 +15,7 @@ class LedgerOnlyRequest extends FormRequest
         ];
         $ids = $this->input('ids');
         if (! (is_array($ids) && count($ids) > 100)) {
-            $rules['ids.*'] = ['integer', 'exists:ledger_accounts,id'];
+            $rules['ids.*'] = ['integer', 'numeric', 'exists:ledger_accounts,id'];
         }
 
         return $rules;

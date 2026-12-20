@@ -29,7 +29,7 @@ type LedgerIds struct {
 }
 
 type LedgerOnly struct {
-	Ids   Field[[]int64] `json:"ids" rules:"nullable|array|max:100" items.within:"integer|exists:ledger_accounts,id"`
+	Ids   Field[[]int64] `json:"ids" rules:"nullable|array|max:100" items.within:"integer|numeric|exists:ledger_accounts,id"`
 	Picks Field[[]int64] `json:"picks" rules:"sometimes|array" items:"integer"`
 }
 

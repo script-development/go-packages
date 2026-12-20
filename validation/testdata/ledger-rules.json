@@ -117,14 +117,14 @@
             "path": "/api/ledger/only",
             "body": "{\"ids\":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,\"x\",9]}",
             "status": 422,
-            "response": "{\"message\":\"The ids.98 field must be an integer. (and 1 more error)\",\"errors\":{\"ids.98\":[\"The ids.98 field must be an integer.\"],\"ids.99\":[\"The selected ids.99 is invalid.\"]}}"
+            "response": "{\"message\":\"The ids.98 field must be an integer. (and 2 more errors)\",\"errors\":{\"ids.98\":[\"The ids.98 field must be an integer.\",\"The ids.98 field must be a number.\"],\"ids.99\":[\"The selected ids.99 is invalid.\"]}}"
         },
         {
             "name": "set-only items within the cap are judged",
             "path": "/api/ledger/only",
             "body": "{\"ids\":[1,\"x\",9]}",
             "status": 422,
-            "response": "{\"message\":\"The ids.1 field must be an integer. (and 1 more error)\",\"errors\":{\"ids.1\":[\"The ids.1 field must be an integer.\"],\"ids.2\":[\"The selected ids.2 is invalid.\"]}}"
+            "response": "{\"message\":\"The ids.1 field must be an integer. (and 2 more errors)\",\"errors\":{\"ids.1\":[\"The ids.1 field must be an integer.\",\"The ids.1 field must be a number.\"],\"ids.2\":[\"The selected ids.2 is invalid.\"]}}"
         },
         {
             "name": "set-only items within the cap pass",
@@ -138,7 +138,7 @@
             "path": "/api/ledger/only",
             "body": "{\"ids\":[1,\"x\"],\"picks\":[\"y\"]}",
             "status": 422,
-            "response": "{\"message\":\"The picks.0 field must be an integer. (and 1 more error)\",\"errors\":{\"picks.0\":[\"The picks.0 field must be an integer.\"],\"ids.1\":[\"The ids.1 field must be an integer.\"]}}"
+            "response": "{\"message\":\"The picks.0 field must be an integer. (and 2 more errors)\",\"errors\":{\"picks.0\":[\"The picks.0 field must be an integer.\"],\"ids.1\":[\"The ids.1 field must be an integer.\",\"The ids.1 field must be a number.\"]}}"
         }
     ],
     "recorded_with": {
