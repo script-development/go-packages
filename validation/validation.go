@@ -76,7 +76,7 @@ func (f Field[T]) Get() (T, bool) { return f.v, f.state == present }
 // holds, in Get's order, an int key as its decimal text, and whether that array is a list, as
 // PHP's array_is_list asks and json_encode writes it. It returns nil and false for any other
 // field, and for one absent or null.
-func (f Field[T]) Keys() (keys []string, list bool) { return f.keys, f.list }
+func (f Field[T]) Keys() (keys []string, list bool) { return slices.Clone(f.keys), f.list }
 
 func (f *Field[T]) setNull() { f.state = null }
 

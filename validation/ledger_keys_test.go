@@ -206,6 +206,13 @@ func TestLedgerKeysField(t *testing.T) {
 		}
 	}
 
+	keyed := decodeKeys(t, `{"names":{"b":"x","a":"y"}}`)
+	keys, _ := keyed.Keys()
+	keys[0] = "z"
+	if again, _ := keyed.Keys(); !slices.Equal(again, []string{"b", "a"}) {
+		t.Errorf("an edit to Keys' slice gave %q on the next call", again)
+	}
+
 	type Untyped struct {
 		Ids Field[[]int64] `json:"ids" rules.extra:"array" rules.more:"min:1" items.extra:"integer"`
 	}
@@ -218,4 +225,16 @@ func TestLedgerKeysField(t *testing.T) {
 	if keys, list := in.Ids.Keys(); refusal != nil || !in.Ids.Absent() || keys != nil || list {
 		t.Errorf("a string no type rule judged gave keys %q %v, refusal %v", keys, list, refusal)
 	}
+}
+
+func decodeKeys(t *testing.T, body string) Field[[]string] {
+	t.Helper()
+	req := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+	in, refusal := MustNew[LedgerKeys](Policy{MaxBytes: noBound}).Decode(req)
+	if refusal != nil {
+		t.Fatalf("refused %s", refusal.Body)
+	}
+
+	return in.Names
 }
