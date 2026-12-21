@@ -2,7 +2,8 @@
     "lines": {
         "exists": "Unknown :attribute (:input).",
         "unique": ":Attribute is already in use.",
-        "ledger_span": ":attribute closes before it opens."
+        "ledger_span": ":attribute closes before it opens.",
+        "ledger_distinct": ":Attribute holds a date twice."
     },
     "attributes": [
         ["account", "account number"]

@@ -120,6 +120,18 @@ Route::post('/trimform/hex', function (Requests\TrimFormRequest $request) {
     return response()->json(['valid' => $hex($valid)]);
 });
 
+Route::post('/ledger/distinct', fn (Requests\LedgerDistinctRequest $request) => response()->json(['valid' => $request->validated()]))
+    ->middleware(App\Http\Middleware\LedgerLocale::class);
+Route::post('/ledger/keys', function (Requests\LedgerKeysRequest $request) {
+    $names = $request->validated()['names'];
+
+    return response()->json([
+        'valid' => $request->validated(),
+        'keys' => array_map('strval', array_keys($names)),
+        'list' => array_is_list($names),
+    ]);
+});
+
 Route::middleware(App\Http\Middleware\LedgerTables::class)->group(function () {
     Route::post('/ledger', fn (Requests\LedgerRequest $request) => response()->json(['valid' => $request->validated()]));
     Route::post('/ledger/object', fn (Requests\LedgerObjectRequest $request) => response()->json(['valid' => $request->validated()]));

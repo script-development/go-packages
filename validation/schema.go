@@ -629,6 +629,9 @@ func fill(dst reflect.Value, s *schema, node value, prefix string) error {
 		if ok {
 			into.set(x)
 		}
+		if ok && f.kind == kindList && f.elem == nil {
+			into.setKeys(v.a.keyTexts(), v.a.isList())
+		}
 	}
 
 	return nil

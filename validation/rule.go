@@ -83,6 +83,44 @@ func (d Data) List(key string) ([]any, bool) {
 	return items, true
 }
 
+// Keys returns the keys of the array at a dotted key, read as Get reads it, in order: an int key
+// as its decimal text, a string key as the request wrote it. Item finds each item under its key.
+func (d Data) Keys(key string) ([]string, bool) {
+	a, ok := d.array(key)
+	if !ok {
+		return nil, false
+	}
+
+	return a.keyTexts(), true
+}
+
+// Item returns the array under the key k of the array at a dotted key, k read as PHP reads an
+// array key whatever it holds, dots and "*" included, and false where there is no array.
+func (d Data) Item(key, k string) (Data, bool) {
+	a, ok := d.array(key)
+	if !ok {
+		return Data{}, false
+	}
+	v, ok := a.get(phpKey(k))
+	if !ok || v.k != kArray {
+		return Data{}, false
+	}
+
+	return Data{v.a}, true
+}
+
+func (d Data) array(key string) (*array, bool) {
+	segs := strings.Split(key, ".")
+	for _, s := range segs {
+		if strings.Contains(s, "*") {
+			return nil, false
+		}
+	}
+	v, ok := lookup(value{k: kArray, a: d.a}, keysOf(segs))
+
+	return v.a, ok && v.k == kArray
+}
+
 // Upload is a file a form sent, as a Rule's Check sees it: its size in bytes, whether it uploaded,
 // the name the client gave it after its last "/" or "\", as getClientOriginalName gives it, and
 // the bytes it uploaded, none when it didn't. Bytes is the request body's own memory, capped at
