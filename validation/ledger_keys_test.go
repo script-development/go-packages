@@ -14,7 +14,7 @@ import (
 )
 
 type LedgerDistinctInput struct {
-	Entries Field[[]LedgerDistinctEntry] `json:"entries" rules:"required|array|ledger_distinct"`
+	Entries Field[[]LedgerDistinctEntry] `json:"entries" rules:"required|array|max:100|ledger_distinct"`
 }
 
 type LedgerDistinctEntry struct {
@@ -23,7 +23,7 @@ type LedgerDistinctEntry struct {
 }
 
 type LedgerKeys struct {
-	Names Field[[]string] `json:"names" rules:"required|array" items:"string"`
+	Names Field[[]string] `json:"names" rules:"required|array|max:100" items:"string"`
 }
 
 // ledgerDistinct is the recorder's LedgerDistinct: array_column($value, 'date') holds no date

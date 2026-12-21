@@ -8,6 +8,6 @@ class LedgerKeysRequest extends FormRequest
 {
     public function rules(): array
     {
-        return ['names' => ['required', 'array'], 'names.*' => ['string']];
+        return ['names' => ['required', 'array', 'max:100'], 'names.*' => ['string']];
     }
 }
