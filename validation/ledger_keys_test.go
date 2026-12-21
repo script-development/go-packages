@@ -14,7 +14,7 @@ import (
 )
 
 type LedgerDistinctInput struct {
-	Entries Field[[]LedgerDistinctEntry] `json:"entries" rules:"required|array|max:100|ledger_distinct"`
+	Entries Field[[]LedgerDistinctEntry] `json:"entries" rules:"bail|required|array|max:100|ledger_distinct"`
 }
 
 type LedgerDistinctEntry struct {

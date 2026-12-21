@@ -10,7 +10,7 @@ class LedgerDistinctRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'entries' => ['required', 'array', 'max:100', new LedgerDistinct],
+            'entries' => ['bail', 'required', 'array', 'max:100', new LedgerDistinct],
             'entries.*.date' => ['required', 'string'],
             'entries.*.is_present' => ['required', 'boolean'],
         ];
