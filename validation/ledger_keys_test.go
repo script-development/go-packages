@@ -213,6 +213,25 @@ func TestLedgerKeysField(t *testing.T) {
 		t.Errorf("an edit to Keys' slice gave %q on the next call", again)
 	}
 
+	for _, c := range []struct {
+		body string
+		keys []string
+		list bool
+	}{
+		{`{"ids":[5,6]}`, []string{"0", "1"}, true},
+		{`{"ids":{"b":1,"a":2}}`, []string{"b", "a"}, false},
+	} {
+		type Ints struct {
+			Ids Field[[]int64] `json:"ids" rules:"required|array" items:"integer"`
+		}
+		req := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(c.body))
+		req.Header.Set("Content-Type", "application/json")
+		in, refusal := MustNew[Ints](Policy{MaxBytes: noBound}).Decode(req)
+		if keys, list := in.Ids.Keys(); refusal != nil || !slices.Equal(keys, c.keys) || list != c.list {
+			t.Errorf("%s gave keys %q %v, refusal %v", c.body, keys, list, refusal)
+		}
+	}
+
 	type Untyped struct {
 		Ids Field[[]int64] `json:"ids" rules.extra:"array" rules.more:"min:1" items.extra:"integer"`
 	}
