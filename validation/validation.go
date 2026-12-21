@@ -61,6 +61,8 @@ const (
 type Field[T any] struct {
 	state uint8
 	v     T
+	keys  []string
+	list  bool
 }
 
 func (f Field[T]) Absent() bool { return f.state == absent }
@@ -70,7 +72,15 @@ func (f Field[T]) Null() bool { return f.state == null }
 // Get returns the value, and false when the field is absent or null.
 func (f Field[T]) Get() (T, bool) { return f.v, f.state == present }
 
+// Keys returns, for a Field[[]string] or Field[[]int64], the keys of the array validated()
+// holds, in Get's order, an int key as its decimal text, and whether that array is a list, as
+// PHP's array_is_list asks and json_encode writes it. It returns nil and false for any other
+// field, and for one absent or null.
+func (f Field[T]) Keys() (keys []string, list bool) { return f.keys, f.list }
+
 func (f *Field[T]) setNull() { f.state = null }
+
+func (f *Field[T]) setKeys(keys []string, list bool) { f.keys, f.list = keys, list }
 
 func (f *Field[T]) set(v reflect.Value) {
 	reflect.ValueOf(&f.v).Elem().Set(v)
@@ -82,6 +92,7 @@ func (f *Field[T]) elem() reflect.Type { return reflect.TypeFor[T]() }
 type filler interface {
 	setNull()
 	set(reflect.Value)
+	setKeys([]string, bool)
 	elem() reflect.Type
 }
 

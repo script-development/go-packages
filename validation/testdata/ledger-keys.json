@@ -1,0 +1,107 @@
+{
+    "rows": [
+        {
+            "name": "distinct dates repeated in a list",
+            "path": "/api/ledger/distinct",
+            "body": "{\"entries\":[{\"date\":\"2026-01-01\",\"is_present\":true},{\"date\":\"2026-01-01\",\"is_present\":false}]}",
+            "status": 422,
+            "response": "{\"message\":\"Entries holds a date twice.\",\"errors\":{\"entries\":[\"Entries holds a date twice.\"]}}"
+        },
+        {
+            "name": "distinct dates repeated under string keys",
+            "path": "/api/ledger/distinct",
+            "body": "{\"entries\":{\"a\":{\"date\":\"2026-01-01\",\"is_present\":true},\"b\":{\"date\":\"2026-01-01\",\"is_present\":false}}}",
+            "status": 422,
+            "response": "{\"message\":\"Entries holds a date twice.\",\"errors\":{\"entries\":[\"Entries holds a date twice.\"]}}"
+        },
+        {
+            "name": "distinct dates repeated under int keys out of order",
+            "path": "/api/ledger/distinct",
+            "body": "{\"entries\":{\"1\":{\"date\":\"2026-01-01\",\"is_present\":true},\"0\":{\"date\":\"2026-01-01\",\"is_present\":false}}}",
+            "status": 422,
+            "response": "{\"message\":\"Entries holds a date twice.\",\"errors\":{\"entries\":[\"Entries holds a date twice.\"]}}"
+        },
+        {
+            "name": "distinct dates repeated under dotted keys",
+            "path": "/api/ledger/distinct",
+            "body": "{\"entries\":{\"a.b\":{\"date\":\"2026-01-01\",\"is_present\":true},\"c.d\":{\"date\":\"2026-01-01\",\"is_present\":false}}}",
+            "status": 422,
+            "response": "{\"message\":\"Entries holds a date twice.\",\"errors\":{\"entries\":[\"Entries holds a date twice.\"]}}"
+        },
+        {
+            "name": "distinct dates repeated under a key holding a star",
+            "path": "/api/ledger/distinct",
+            "body": "{\"entries\":{\"a*\":{\"date\":\"2026-01-01\",\"is_present\":true},\"b\":{\"date\":\"2026-01-01\",\"is_present\":false}}}",
+            "status": 422,
+            "response": "{\"message\":\"Entries holds a date twice.\",\"errors\":{\"entries\":[\"Entries holds a date twice.\"]}}"
+        },
+        {
+            "name": "distinct dates differ under string keys",
+            "path": "/api/ledger/distinct",
+            "body": "{\"entries\":{\"a\":{\"date\":\"2026-01-01\",\"is_present\":true},\"b\":{\"date\":\"2026-01-02\",\"is_present\":false}}}",
+            "status": 200,
+            "response": "{\"valid\":{\"entries\":{\"a\":{\"date\":\"2026-01-01\",\"is_present\":true},\"b\":{\"date\":\"2026-01-02\",\"is_present\":false}}}}"
+        },
+        {
+            "name": "distinct dates differ under dotted keys",
+            "path": "/api/ledger/distinct",
+            "body": "{\"entries\":{\"a.b\":{\"date\":\"2026-01-01\",\"is_present\":true},\"c.d\":{\"date\":\"2026-01-02\",\"is_present\":false}}}",
+            "status": 200,
+            "response": "{\"valid\":{\"entries\":{\"a.b\":{\"date\":\"2026-01-01\",\"is_present\":true},\"c.d\":{\"date\":\"2026-01-02\",\"is_present\":false}}}}"
+        },
+        {
+            "name": "keys of a list",
+            "path": "/api/ledger/keys",
+            "body": "{\"names\":[\"x\",\"y\"]}",
+            "status": 200,
+            "response": "{\"valid\":{\"names\":[\"x\",\"y\"]},\"keys\":[\"0\",\"1\"],\"list\":true}"
+        },
+        {
+            "name": "keys of an object",
+            "path": "/api/ledger/keys",
+            "body": "{\"names\":{\"a\":\"x\",\"b\":\"y\"}}",
+            "status": 200,
+            "response": "{\"valid\":{\"names\":{\"a\":\"x\",\"b\":\"y\"}},\"keys\":[\"a\",\"b\"],\"list\":false}"
+        },
+        {
+            "name": "int keys out of order",
+            "path": "/api/ledger/keys",
+            "body": "{\"names\":{\"1\":\"x\",\"0\":\"y\"}}",
+            "status": 200,
+            "response": "{\"valid\":{\"names\":{\"1\":\"x\",\"0\":\"y\"}},\"keys\":[\"1\",\"0\"],\"list\":false}"
+        },
+        {
+            "name": "int keys in order make a list",
+            "path": "/api/ledger/keys",
+            "body": "{\"names\":{\"0\":\"y\",\"1\":\"x\"}}",
+            "status": 200,
+            "response": "{\"valid\":{\"names\":[\"y\",\"x\"]},\"keys\":[\"0\",\"1\"],\"list\":true}"
+        },
+        {
+            "name": "int keys with a gap",
+            "path": "/api/ledger/keys",
+            "body": "{\"names\":{\"0\":\"x\",\"2\":\"y\"}}",
+            "status": 200,
+            "response": "{\"valid\":{\"names\":{\"0\":\"x\",\"2\":\"y\"}},\"keys\":[\"0\",\"2\"],\"list\":false}"
+        },
+        {
+            "name": "keys PHP keeps as strings, and a negative int",
+            "path": "/api/ledger/keys",
+            "body": "{\"names\":{\"01\":\"x\",\"-1\":\"y\",\"1.5\":\"z\",\"a.b\":\"w\",\"a*\":\"v\"}}",
+            "status": 200,
+            "response": "{\"valid\":{\"names\":{\"01\":\"x\",\"-1\":\"y\",\"1.5\":\"z\",\"a.b\":\"w\",\"a*\":\"v\"}},\"keys\":[\"01\",\"-1\",\"1.5\",\"a.b\",\"a*\"],\"list\":false}"
+        }
+    ],
+    "recorded_with": {
+        "laravel/framework": "v13.46.0",
+        "nesbot/carbon": "3.15.2",
+        "brick/math": "1.0.0",
+        "symfony/http-foundation": "v8.2.2",
+        "egulias/email-validator": "4.0.5",
+        "doctrine/lexer": "3.0.3",
+        "icu": "74.2",
+        "php": "8.5.12",
+        "pcre2": "10.42",
+        "post_max_size": "0"
+    }
+}

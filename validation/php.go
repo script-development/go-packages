@@ -134,6 +134,15 @@ func (a *array) isList() bool {
 	return true
 }
 
+func (a *array) keyTexts() []string {
+	keys := make([]string, len(a.keys))
+	for n, k := range a.keys {
+		keys[n] = k.text()
+	}
+
+	return keys
+}
+
 // phpKey is the key PHP stores for a string: a canonical decimal int within int64 becomes an int.
 func phpKey(s string) key {
 	if canonicalInt(s) {
